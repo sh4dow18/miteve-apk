@@ -17,9 +17,10 @@ This skill covers ONLY Gradle build/run/sign config for the native app. It does 
   [versions]
   agp = "8.9.1"
   kotlin = "2.1.20"
+  ksp = "2.1.20-1.0.31"
   composeBom = "2025.04.00"
   media3 = "1.5.1"
-  room = "2.6.1"
+  room = "2.7.2"
   hilt = "2.55"
   [libraries]
   androidx-tv-foundation = { module = "androidx.tv:tv-foundation:1.0.0" }
