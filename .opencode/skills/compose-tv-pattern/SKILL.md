@@ -11,15 +11,15 @@ This skill covers ONLY TV composables (`*TvScreen.kt`, `*TV.kt`). Phone UI is go
 
 ## Rules
 
-- TV foundation/material only in TV files: `androidx.tv.foundation.lazy.list.TvLazyRow/TvLazyColumn`, `androidx.tv.material3.*`. Never `androidx.compose.foundation.lazy.LazyRow` for the TV focus path — it breaks D-pad focus restoration.
+- Standard `LazyRow`/`LazyColumn` from `androidx.compose.foundation.lazy` for TV lists (compose-foundation 1.7+ handles D-pad focus natively; `TvLazy*` was removed in `tv-foundation` 1.0.0 stable). TV-only material components stay in `androidx.tv.material3.*`: `Surface`, `Text`, `Button`, `Card`.
   ```kotlin
   // app/src/main/kotlin/app/miteve/presentation/feature/home/HomeTvScreen.kt
   @Composable
   fun HomeTvScreen(state: HomeUiState, onIntent: (HomeIntent) -> Unit) {
       val focusRequester = remember { FocusRequester() }
-      TvLazyRow(modifier = Modifier.onPreviewKeyEvent { event ->
-          if (event.key == Key.DirectionCenter && event.type == KeyEventType.KeyUp) { /* select focused */ false } else false
-      }) {
+      LazyRow(
+          modifier = Modifier.focusRequester(focusRequester),
+      ) {
           items(state.items, key = { it.id }) { item ->
               ContentCardTv(title = item.title, artworkUrl = item.artworkUrl, onClick = { onIntent(HomeIntent.Open(item.id)) })
           }
