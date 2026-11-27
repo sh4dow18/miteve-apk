@@ -31,8 +31,10 @@ class DownloadButtonTest {
                 progress = 42,
                 onDownload = {},
                 onRemove = {},
+                onPause = {},
+                onResume = {},
             )
         }
-        compose.onNodeWithText("Descargando 42%").assertIsDisplayed()
+        compose.onNodeWithText("Descargando 42% II").assertIsDisplayed()
     }
 }

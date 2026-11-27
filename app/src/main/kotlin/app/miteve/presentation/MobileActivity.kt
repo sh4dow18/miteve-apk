@@ -10,7 +10,9 @@ import androidx.activity.compose.setContent
 import androidx.core.content.ContextCompat
 import app.miteve.core.device.isTvDevice
 import app.miteve.core.ui.theme.MiteveTheme
+import dagger.hilt.android.AndroidEntryPoint
 
+@AndroidEntryPoint
 class MobileActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

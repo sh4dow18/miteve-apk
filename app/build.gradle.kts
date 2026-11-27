@@ -12,6 +12,14 @@ val localProps = Properties().apply {
     rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
 }
 
+// Firebase solo si existe google-services.json (se crea en la consola de Firebase).
+// Sin ese archivo el build sigue verde y el crash reporting queda en Logcat.
+val hasGoogleServices = rootProject.file("app/google-services.json").exists()
+if (hasGoogleServices) {
+    apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
+}
+
 android {
     namespace = "app.vercel.miteve.twa"
     compileSdk = 36
@@ -22,6 +30,7 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
@@ -121,6 +130,12 @@ dependencies {
     ksp(libs.hilt.compiler)
     ksp(libs.hilt.work.compiler)
 
+    if (hasGoogleServices) {
+        implementation(platform(libs.firebase.bom))
+        implementation(libs.firebase.crashlytics)
+        implementation(libs.firebase.analytics)
+    }
+
     testImplementation(libs.junit)
     testImplementation(libs.turbine)
     testImplementation(libs.coroutines.test)
@@ -129,6 +144,7 @@ dependencies {
     testImplementation(libs.test.core)
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.test.ext.junit)
+    androidTestImplementation(libs.test.runner)
     androidTestImplementation(libs.compose.ui.test.junit4)
     debugImplementation(libs.compose.ui.test.manifest)
 }

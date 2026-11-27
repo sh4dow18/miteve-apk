@@ -66,6 +66,11 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
+        <!-- Firebase desactivado por defecto: se enciende en runtime según opt-in. -->
+        <meta-data
+            android:name="firebase_crashlytics_collection_enabled"
+            android:value="false" />
+
         <provider
             android:name="androidx.startup.InitializationProvider"
             android:authorities="${applicationId}.androidx-startup"
