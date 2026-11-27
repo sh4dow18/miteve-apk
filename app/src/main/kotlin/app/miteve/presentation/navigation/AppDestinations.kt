@@ -19,6 +19,9 @@ fun genreRoute(genreId: Long? = null): String =
     if (genreId == null) ROUTE_GENRE.substringBefore("?") else "genre?genreId=$genreId"
 const val ROUTE_DOWNLOADS = "downloads"
 const val ROUTE_PROFILE = "profile"
+const val ROUTE_PROFILE_DETAIL = "profile/{profileId}"
+
+fun profileDetailRoute(profileId: String): String = "profile/$profileId"
 const val ROUTE_DETAIL = "content/{contentId}"
 const val ROUTE_PLAYER = "player/{contentId}?season={season}&episode={episode}&time={time}"
 const val ROUTE_ADMIN = "admin"
@@ -102,6 +105,6 @@ val PROFILE_DESTINATION = AppDestination(
     requiresAuth = true,
 )
 
-val AUTH_REQUIRED = setOf(ROUTE_DOWNLOADS, ROUTE_PROFILE, ROUTE_ADMIN, ROUTE_BUG, ROUTE_SUGGEST, ROUTE_BROWSE)
+val AUTH_REQUIRED = setOf(ROUTE_DOWNLOADS, ROUTE_PROFILE, ROUTE_PROFILE_DETAIL, ROUTE_ADMIN, ROUTE_BUG, ROUTE_SUGGEST, ROUTE_BROWSE)
 val ADMIN_REQUIRED = setOf(ROUTE_ADMIN)
 val FULLSCREEN_ROUTES = setOf(ROUTE_PLAYER, ROUTE_DETAIL)

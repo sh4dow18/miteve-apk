@@ -104,6 +104,19 @@ class ContentRemoteDataSource @Inject constructor(
             null
         }
 
+    suspend fun history(profileId: Long): List<app.miteve.domain.model.HistoryEntry> =
+        api.historyByProfile(profileId).map {
+            app.miteve.domain.model.HistoryEntry(
+                id = it.id,
+                contentId = it.content.id,
+                title = it.content.title,
+                cover = it.content.cover,
+                timeSeconds = it.time,
+                viewedAt = it.viewedAt,
+                viewCount = it.viewCount,
+            )
+        }
+
     suspend fun seasonsByContentId(id: String): List<Season> =
         api.seasonsByContentId(id).map { it.toDomain() }
 }

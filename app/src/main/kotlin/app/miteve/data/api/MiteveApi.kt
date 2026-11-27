@@ -7,9 +7,11 @@ import app.miteve.data.api.dto.ContentDto
 import app.miteve.data.api.dto.ContinueWatchingDto
 import app.miteve.data.api.dto.EpisodeMetadataDto
 import app.miteve.data.api.dto.GenreDto
+import app.miteve.data.api.dto.HistoryDto
 import app.miteve.data.api.dto.NextEpisodeDto
 import app.miteve.data.api.dto.PageResponseDto
 import app.miteve.data.api.dto.SeasonDto
+import app.miteve.data.api.dto.UpdateProfileNameRequest
 import app.miteve.data.api.dto.BugReportRequestDto
 import app.miteve.data.api.dto.SuggestRequestDto
 import retrofit2.http.Body
@@ -116,4 +118,13 @@ interface MiteveApi {
 
     @POST("suggested-content-reports")
     suspend fun postSuggest(@Body body: SuggestRequestDto)
+
+    @GET("history/profile/{profileId}")
+    suspend fun historyByProfile(@Path("profileId") profileId: Long): List<HistoryDto>
+
+    @PUT("profiles/{id}")
+    suspend fun updateProfile(
+        @Path("id") id: Long,
+        @Body body: UpdateProfileNameRequest,
+    ): retrofit2.Response<Unit>
 }

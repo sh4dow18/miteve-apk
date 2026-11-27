@@ -12,6 +12,8 @@ interface AuthRepository {
 
     suspend fun createProfile(name: String): ApiResult<Profile>
 
+    suspend fun updateProfile(id: Long, name: String): ApiResult<Unit>
+
     suspend fun selectProfile(profile: Profile)
 
     suspend fun logout()

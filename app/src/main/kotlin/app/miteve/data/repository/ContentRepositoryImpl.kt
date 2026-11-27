@@ -11,6 +11,7 @@ import app.miteve.domain.model.Content
 import app.miteve.domain.model.ContinueWatchingEntry
 import app.miteve.domain.model.EpisodeMetadata
 import app.miteve.domain.model.Genre
+import app.miteve.domain.model.HistoryEntry
 import app.miteve.domain.model.NextEpisode
 import app.miteve.domain.model.PagedContent
 import app.miteve.domain.model.Season
@@ -154,6 +155,10 @@ class ContentRepositoryImpl @Inject constructor(
 
     override suspend fun nextEpisode(episodeId: String): ApiResult<NextEpisode?> = runCatchingApi {
         remote.nextEpisode(episodeId)
+    }
+
+    override suspend fun history(profileId: Long): ApiResult<List<HistoryEntry>> = runCatchingApi {
+        remote.history(profileId)
     }
 
     private suspend fun <T> runCatchingApi(block: suspend () -> T): ApiResult<T> = try {

@@ -74,6 +74,30 @@ class AuthRepositoryImpl @Inject constructor(
         tokenStore.saveProfile(profile.id, profile.name)
     }
 
+    override suspend fun updateProfile(id: Long, name: String): ApiResult<Unit> = try {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) {
+            ApiResult.Error("El nombre no puede estar vacío")
+        } else {
+            val response = api.updateProfile(id, mapOf("name" to trimmed))
+            if (!response.isSuccessful) {
+                ApiResult.Error("No se pudo actualizar el perfil")
+            } else {
+                // Refrescar el nombre guardado si es el perfil activo.
+                try {
+                    val currentId = tokenStore.profileIdFlow().first()
+                    if (currentId == id.toString()) {
+                        tokenStore.saveProfile(id.toString(), trimmed)
+                    }
+                } catch (_: Exception) {
+                }
+                ApiResult.Success(Unit)
+            }
+        }
+    } catch (throwable: Throwable) {
+        ApiResult.Error(errorHandler.userMessage(throwable), throwable)
+    }
+
     override suspend fun logout() {
         tokenStore.clear()
     }

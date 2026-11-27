@@ -23,4 +23,11 @@ class FakeAuthRepository(
     override suspend fun selectProfile(profile: Profile) = Unit
 
     override suspend fun logout() = Unit
+
+    var lastRename: Pair<Long, String>? = null
+
+    override suspend fun updateProfile(id: Long, name: String): ApiResult<Unit> {
+        lastRename = id to name
+        return if (fail || name.isBlank()) ApiResult.Error("error") else ApiResult.Success(Unit)
+    }
 }

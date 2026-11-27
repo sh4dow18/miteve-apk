@@ -7,6 +7,7 @@ import app.miteve.domain.model.Content
 import app.miteve.domain.model.ContinueWatchingEntry
 import app.miteve.domain.model.EpisodeMetadata
 import app.miteve.domain.model.Genre
+import app.miteve.domain.model.HistoryEntry
 import app.miteve.domain.model.NextEpisode
 import app.miteve.domain.model.PagedContent
 import app.miteve.domain.model.Season
@@ -62,4 +63,6 @@ interface ContentRepository {
     suspend fun episodeMetadata(episodeId: String): ApiResult<EpisodeMetadata>
 
     suspend fun nextEpisode(episodeId: String): ApiResult<NextEpisode?>
+
+    suspend fun history(profileId: Long): ApiResult<List<HistoryEntry>>
 }

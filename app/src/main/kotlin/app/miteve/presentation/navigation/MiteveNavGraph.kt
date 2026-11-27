@@ -37,6 +37,8 @@ import app.miteve.presentation.feature.movies.MoviesTvScreen
 import app.miteve.presentation.feature.player.PlayerEntryPoint
 import app.miteve.presentation.feature.profile.ProfileScreen
 import app.miteve.presentation.feature.profile.ProfileTvScreen
+import app.miteve.presentation.feature.profiledetail.ProfileDetailScreen
+import app.miteve.presentation.feature.profiledetail.ProfileDetailTvScreen
 import app.miteve.presentation.feature.maintenance.MaintenanceScreen
 import app.miteve.presentation.feature.maintenance.MaintenanceTvScreen
 import app.miteve.presentation.feature.notfound.NotFoundScreen
@@ -287,6 +289,19 @@ fun MiteveNavGraph(
                 ProfileTvScreen(onNavigate = navController::navigate)
             } else {
                 ProfileScreen(onNavigate = navController::navigate)
+            }
+        }
+        guardedComposable(
+            route = ROUTE_PROFILE_DETAIL,
+            navController = navController,
+            session = session,
+            sessionReady = sessionReady,
+            onGuardDenied = onGuardDenied,
+        ) {
+            if (isTv) {
+                ProfileDetailTvScreen(onNavigate = navController::navigate)
+            } else {
+                ProfileDetailScreen(onNavigate = navController::navigate)
             }
         }
         guardedComposable(

@@ -25,6 +25,7 @@ import app.miteve.presentation.navigation.ROUTE_FAQ
 import app.miteve.presentation.navigation.ROUTE_HOME
 import app.miteve.presentation.navigation.ROUTE_SUGGEST
 import app.miteve.presentation.navigation.ROUTE_SWITCH
+import app.miteve.presentation.navigation.profileDetailRoute
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -58,6 +59,14 @@ fun ProfileTvScreen(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(text = "Cambiar perfil")
+        }
+        state.session.profile?.let { profile ->
+            OutlinedButton(
+                onClick = { onNavigate(profileDetailRoute(profile.id)) },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(text = "Ver historial")
+            }
         }
         OutlinedButton(
             onClick = { viewModel.onIntent(ProfileIntent.Logout) },

@@ -38,6 +38,12 @@ class SelectProfileUseCase @Inject constructor(
     suspend operator fun invoke(profile: Profile) = auth.selectProfile(profile)
 }
 
+class UpdateProfileNameUseCase @Inject constructor(
+    private val auth: AuthRepository,
+) {
+    suspend operator fun invoke(id: Long, name: String): ApiResult<Unit> = auth.updateProfile(id, name)
+}
+
 class LogoutUseCase @Inject constructor(
     private val session: SessionRepository,
     private val auth: AuthRepository,

@@ -6,6 +6,7 @@ import app.miteve.domain.model.Content
 import app.miteve.domain.model.ContinueWatchingEntry
 import app.miteve.domain.model.EpisodeMetadata
 import app.miteve.domain.model.Genre
+import app.miteve.domain.model.HistoryEntry
 import app.miteve.domain.model.NextEpisode
 import app.miteve.domain.model.PagedContent
 import app.miteve.domain.model.Season
@@ -139,4 +140,11 @@ class GetNextEpisodeUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(episodeId: String): ApiResult<NextEpisode?> =
         repository.nextEpisode(episodeId)
+}
+
+class GetHistoryUseCase @Inject constructor(
+    private val repository: ContentRepository,
+) {
+    suspend operator fun invoke(profileId: Long): ApiResult<List<HistoryEntry>> =
+        repository.history(profileId)
 }

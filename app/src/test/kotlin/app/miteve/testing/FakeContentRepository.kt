@@ -7,6 +7,7 @@ import app.miteve.domain.model.Content
 import app.miteve.domain.model.ContinueWatchingEntry
 import app.miteve.domain.model.EpisodeMetadata
 import app.miteve.domain.model.Genre
+import app.miteve.domain.model.HistoryEntry
 import app.miteve.domain.model.NextEpisode
 import app.miteve.domain.model.PagedContent
 import app.miteve.domain.model.Season
@@ -22,6 +23,7 @@ class FakeContentRepository(
     var genres: List<Genre> = listOf(Genre(id = 1, name = "Drama")),
     var seasons: List<Season> = emptyList(),
     var next: NextEpisode? = null,
+    var history: List<HistoryEntry> = emptyList(),
     var fail: Boolean = false,
 ) : ContentRepository {
     override fun continueWatching(): Flow<ApiResult<List<Content>>> =
@@ -88,6 +90,9 @@ class FakeContentRepository(
 
     override suspend fun postBugReport(userId: Long, message: String): ApiResult<Unit> =
         ApiResult.Success(Unit)
+
+    override suspend fun history(profileId: Long): ApiResult<List<HistoryEntry>> =
+        if (fail) ApiResult.Error("error") else ApiResult.Success(history)
 
     override suspend fun postSuggest(userId: Long, message: String, movie: Boolean, tmdbId: Long): ApiResult<Unit> =
         ApiResult.Success(Unit)

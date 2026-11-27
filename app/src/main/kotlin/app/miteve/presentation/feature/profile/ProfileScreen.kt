@@ -27,6 +27,7 @@ import app.miteve.presentation.navigation.ROUTE_FAQ
 import app.miteve.presentation.navigation.ROUTE_HOME
 import app.miteve.presentation.navigation.ROUTE_SUGGEST
 import app.miteve.presentation.navigation.ROUTE_SWITCH
+import app.miteve.presentation.navigation.profileDetailRoute
 
 @Composable
 fun ProfileScreen(
@@ -75,6 +76,16 @@ private fun ProfileContent(
                 .padding(top = 24.dp),
         ) {
             Text(text = "Cambiar perfil")
+        }
+        state.session.profile?.let { profile ->
+            OutlinedButton(
+                onClick = { onOpen(profileDetailRoute(profile.id)) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp),
+            ) {
+                Text(text = "Ver historial")
+            }
         }
         if (state.session.isAdmin) {
             Button(
