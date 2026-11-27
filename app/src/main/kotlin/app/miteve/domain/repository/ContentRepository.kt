@@ -54,7 +54,9 @@ interface ContentRepository {
 
     suspend fun comments(contentId: String): ApiResult<List<Comment>>
 
-    suspend fun postComment(profileId: Long, contentId: String, message: String): ApiResult<Unit>
+    suspend fun postComment(profileId: Long, contentId: String, message: String, rating: Int): ApiResult<Unit>
+
+    suspend fun removeContinueWatching(id: Long): ApiResult<Unit>
 
     suspend fun postBugReport(userId: Long, message: String): ApiResult<Unit>
 

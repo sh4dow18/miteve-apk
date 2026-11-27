@@ -137,6 +137,14 @@ private fun DetailTvContent(
                         ) {
                             Text(text = if (state.isFavorite) "★ Favorito" else "☆ Favorito")
                         }
+                        if (state.continueWatchingId != null) {
+                            Button(
+                                onClick = { onIntent(DetailIntent.RemoveContinueWatching) },
+                                modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp),
+                            ) {
+                                Text(text = if (state.removingCw) "Quitando…" else "Quitar de Continuar viendo")
+                            }
+                        }
                     }
                 }
             }
@@ -216,7 +224,52 @@ private fun DetailTvContent(
                     modifier = Modifier.padding(vertical = 8.dp),
                 ) {
                     Text(text = comment.profileName)
+                    Text(text = "★ ${comment.rating}/10")
                     Text(text = comment.message)
+                }
+            }
+            item(key = "comment-input") {
+                Column {
+                    Text(text = "Tu valoración: ${state.commentRating}/10")
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(vertical = 8.dp),
+                    ) {
+                        Button(
+                            onClick = {
+                                onIntent(
+                                    DetailIntent.CommentRate(
+                                        (state.commentRating - 1).coerceIn(0, 10),
+                                    ),
+                                )
+                            },
+                        ) {
+                            Text(text = "−")
+                        }
+                        Button(
+                            onClick = {
+                                onIntent(
+                                    DetailIntent.CommentRate(
+                                        (state.commentRating + 1).coerceIn(0, 10),
+                                    ),
+                                )
+                            },
+                        ) {
+                            Text(text = "+")
+                        }
+                    }
+                    androidx.compose.material3.OutlinedTextField(
+                        value = state.commentDraft,
+                        onValueChange = { onIntent(DetailIntent.CommentChange(it)) },
+                        label = { androidx.compose.material3.Text(text = "Escribe un comentario") },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Button(
+                        onClick = { onIntent(DetailIntent.SendComment) },
+                        modifier = Modifier.padding(top = 8.dp),
+                    ) {
+                        Text(text = "Enviar")
+                    }
                 }
             }
         }

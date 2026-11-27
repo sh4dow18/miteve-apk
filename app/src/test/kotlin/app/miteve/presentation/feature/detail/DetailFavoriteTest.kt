@@ -8,6 +8,7 @@ import app.miteve.domain.model.Profile
 import app.miteve.domain.usecase.EnqueueEpisodeDownloadUseCase
 import app.miteve.domain.usecase.EnqueueMovieDownloadUseCase
 import app.miteve.domain.usecase.GetCommentsUseCase
+import app.miteve.domain.usecase.GetContinueWatchingEntriesUseCase
 import app.miteve.domain.usecase.GetDetailUseCase
 import app.miteve.domain.usecase.GetFavoritesUseCase
 import app.miteve.domain.usecase.GetSeasonsUseCase
@@ -15,6 +16,7 @@ import app.miteve.domain.usecase.GetSimilarUseCase
 import app.miteve.domain.usecase.ObserveDownloadsUseCase
 import app.miteve.domain.usecase.PauseDownloadUseCase
 import app.miteve.domain.usecase.PostCommentUseCase
+import app.miteve.domain.usecase.RemoveContinueWatchingUseCase
 import app.miteve.domain.usecase.RemoveDownloadUseCase
 import app.miteve.domain.usecase.ResumeDownloadUseCase
 import app.miteve.domain.usecase.ToggleFavoriteUseCase
@@ -75,6 +77,8 @@ class DetailFavoriteTest {
             PauseDownloadUseCase(dl),
             ResumeDownloadUseCase(dl),
             RemoveDownloadUseCase(dl),
+            GetContinueWatchingEntriesUseCase(repo),
+            RemoveContinueWatchingUseCase(repo),
             SavedStateHandle(mapOf("contentId" to "c1")),
         )
         dispatcher.scheduler.advanceUntilIdle()

@@ -9,6 +9,7 @@ import app.miteve.domain.session.SessionRepository
 import app.miteve.domain.usecase.EnqueueEpisodeDownloadUseCase
 import app.miteve.domain.usecase.EnqueueMovieDownloadUseCase
 import app.miteve.domain.usecase.GetCommentsUseCase
+import app.miteve.domain.usecase.GetContinueWatchingEntriesUseCase
 import app.miteve.domain.usecase.GetDetailUseCase
 import app.miteve.domain.usecase.GetFavoritesUseCase
 import app.miteve.domain.usecase.GetSeasonsUseCase
@@ -16,6 +17,7 @@ import app.miteve.domain.usecase.GetSimilarUseCase
 import app.miteve.domain.usecase.ObserveDownloadsUseCase
 import app.miteve.domain.usecase.PauseDownloadUseCase
 import app.miteve.domain.usecase.PostCommentUseCase
+import app.miteve.domain.usecase.RemoveContinueWatchingUseCase
 import app.miteve.domain.usecase.RemoveDownloadUseCase
 import app.miteve.domain.usecase.ResumeDownloadUseCase
 import app.miteve.domain.usecase.ToggleFavoriteUseCase
@@ -44,6 +46,8 @@ class DetailViewModel @Inject constructor(
     private val pauseDownload: PauseDownloadUseCase,
     private val resumeDownload: ResumeDownloadUseCase,
     private val removeDownload: RemoveDownloadUseCase,
+    private val getContinueWatching: GetContinueWatchingEntriesUseCase,
+    private val removeContinueWatching: RemoveContinueWatchingUseCase,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     private val contentId: String = checkNotNull(savedStateHandle["contentId"]) {
@@ -65,7 +69,11 @@ class DetailViewModel @Inject constructor(
             }
             is DetailIntent.ToggleFavorite -> toggleFav()
             is DetailIntent.CommentChange -> _uiState.update { it.copy(commentDraft = intent.value) }
+            is DetailIntent.CommentRate -> _uiState.update {
+                it.copy(commentRating = intent.value.coerceIn(0, 10))
+            }
             is DetailIntent.SendComment -> sendComment()
+            is DetailIntent.RemoveContinueWatching -> removeContinueWatchingEntry()
             is DetailIntent.DownloadMovie -> downloadMovie()
             is DetailIntent.DownloadEpisode -> downloadEpisode(intent.season, intent.episode)
             is DetailIntent.DownloadSeason -> downloadSeason()
@@ -99,6 +107,13 @@ class DetailViewModel @Inject constructor(
             } else {
                 false
             }
+            val cwId = if (profileId != null) {
+                val entries = (getContinueWatching(profileId) as? ApiResult.Success)?.data.orEmpty()
+                val episodeIds = seasons.flatMap { season -> season.episodes.map { it.id } }.toSet()
+                resolveContinueWatchingEntry(entries, contentId, episodeIds)
+            } else {
+                null
+            }
             _uiState.update {
                 it.copy(
                     isLoading = false,
@@ -108,6 +123,7 @@ class DetailViewModel @Inject constructor(
                     similar = similar,
                     isFavorite = isFav,
                     comments = comments,
+                    continueWatchingId = cwId,
                 )
             }
         }
@@ -138,18 +154,42 @@ class DetailViewModel @Inject constructor(
             if (draft.length < 2) {
                 return@launch
             }
+            val rating = _uiState.value.commentRating
+            if (rating !in 1..10) {
+                _uiState.update { it.copy(message = "Elige una valoración de 1 a 10") }
+                return@launch
+            }
             val profileId = try {
                 sessionRepository.session.first().profile?.id?.toLongOrNull()
             } catch (_: Exception) {
                 null
             } ?: return@launch
-            when (postComment(profileId, contentId, draft)) {
+            when (postComment(profileId, contentId, draft, rating)) {
                 is ApiResult.Success -> {
-                    _uiState.update { it.copy(commentDraft = "") }
+                    _uiState.update { it.copy(commentDraft = "", commentRating = 0) }
                     val comments = (getComments(contentId) as? ApiResult.Success)?.data.orEmpty()
-                    _uiState.update { it.copy(comments = comments) }
+                    _uiState.update { it.copy(comments = comments, message = null) }
                 }
                 else -> Unit
+            }
+        }
+    }
+
+    private fun removeContinueWatchingEntry() {
+        val id = _uiState.value.continueWatchingId ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(removingCw = true) }
+            when (removeContinueWatching(id)) {
+                is ApiResult.Success -> _uiState.update {
+                    it.copy(continueWatchingId = null, removingCw = false)
+                }
+                is ApiResult.Error -> _uiState.update {
+                    it.copy(
+                        removingCw = false,
+                        message = "No se pudo quitar de Continuar viendo",
+                    )
+                }
+                is ApiResult.Loading -> Unit
             }
         }
     }
@@ -290,4 +330,24 @@ class DetailViewModel @Inject constructor(
             }
         }
     }
+}
+
+/**
+ * Resuelve el id de la entrada de Continuar viendo del contenido actual:
+ * película por contentId sin episodio; serie por episodeId dentro de sus temporadas
+ * (con fallback a coincidencia de contenido).
+ */
+fun resolveContinueWatchingEntry(
+    entries: List<app.miteve.domain.model.ContinueWatchingEntry>,
+    contentId: String,
+    episodeIds: Set<String>,
+): Long? {
+    val mine = entries.filter { it.content.id == contentId }
+    if (mine.isEmpty()) {
+        return null
+    }
+    if (episodeIds.isEmpty()) {
+        return mine.firstOrNull { it.episodeId == null }?.id
+    }
+    return mine.firstOrNull { it.episodeId != null && episodeIds.contains(it.episodeId) }?.id
 }

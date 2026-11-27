@@ -110,8 +110,14 @@ class GetCommentsUseCase @Inject constructor(
 class PostCommentUseCase @Inject constructor(
     private val repository: ContentRepository,
 ) {
-    suspend operator fun invoke(profileId: Long, contentId: String, message: String): ApiResult<Unit> =
-        repository.postComment(profileId, contentId, message)
+    suspend operator fun invoke(profileId: Long, contentId: String, message: String, rating: Int): ApiResult<Unit> =
+        repository.postComment(profileId, contentId, message, rating)
+}
+
+class RemoveContinueWatchingUseCase @Inject constructor(
+    private val repository: ContentRepository,
+) {
+    suspend operator fun invoke(id: Long): ApiResult<Unit> = repository.removeContinueWatching(id)
 }
 
 class SubmitBugUseCase @Inject constructor(

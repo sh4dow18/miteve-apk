@@ -14,6 +14,9 @@ data class DetailUiState(
     val isFavorite: Boolean = false,
     val comments: List<Comment> = emptyList(),
     val commentDraft: String = "",
+    val commentRating: Int = 0,
+    val continueWatchingId: Long? = null,
+    val removingCw: Boolean = false,
     val downloads: List<Download> = emptyList(),
     val message: String? = null,
 ) {
@@ -31,7 +34,11 @@ sealed interface DetailIntent {
 
     data class CommentChange(val value: String) : DetailIntent
 
+    data class CommentRate(val value: Int) : DetailIntent
+
     data object SendComment : DetailIntent
+
+    data object RemoveContinueWatching : DetailIntent
 
     data object DownloadMovie : DetailIntent
 

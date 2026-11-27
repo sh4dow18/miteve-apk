@@ -85,8 +85,12 @@ class ContentRemoteDataSource @Inject constructor(
     suspend fun comments(contentId: String): List<app.miteve.domain.model.Comment> =
         api.commentsByContent(contentId).map { it.toDomain() }
 
-    suspend fun postComment(profileId: Long, contentId: String, message: String): Unit =
-        api.postComment(CommentRequestDto(profileId, contentId, message, 5))
+    suspend fun postComment(profileId: Long, contentId: String, message: String, rating: Int): Unit =
+        api.postComment(CommentRequestDto(profileId, contentId, message, rating.coerceIn(1, 10)))
+
+    suspend fun removeContinueWatching(id: Long) {
+        api.removeContinueWatching(id)
+    }
 
     suspend fun postBugReport(userId: Long, message: String): Unit =
         api.postBugReport(BugReportRequestDto(userId, message))

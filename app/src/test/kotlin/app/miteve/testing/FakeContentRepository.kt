@@ -24,6 +24,9 @@ class FakeContentRepository(
     var seasons: List<Season> = emptyList(),
     var next: NextEpisode? = null,
     var history: List<HistoryEntry> = emptyList(),
+    var cwEntries: List<ContinueWatchingEntry> = emptyList(),
+    var removedCwIds: MutableList<Long> = mutableListOf(),
+    var lastComment: Triple<Long, String, Int>? = null,
     var fail: Boolean = false,
 ) : ContentRepository {
     override fun continueWatching(): Flow<ApiResult<List<Content>>> =
@@ -67,7 +70,12 @@ class FakeContentRepository(
     override suspend fun watchAgain(profileId: Long): ApiResult<List<Content>> = ApiResult.Success(contents)
 
     override suspend fun continueWatchingEntries(profileId: Long): ApiResult<List<ContinueWatchingEntry>> =
-        ApiResult.Success(emptyList())
+        if (fail) ApiResult.Error("error") else ApiResult.Success(cwEntries)
+
+    override suspend fun removeContinueWatching(id: Long): ApiResult<Unit> {
+        removedCwIds.add(id)
+        return if (fail) ApiResult.Error("error") else ApiResult.Success(Unit)
+    }
 
     override suspend fun favorites(profileId: Long): ApiResult<List<Content>> = ApiResult.Success(contents)
 
@@ -85,8 +93,10 @@ class FakeContentRepository(
     override suspend fun comments(contentId: String): ApiResult<List<Comment>> =
         ApiResult.Success(emptyList())
 
-    override suspend fun postComment(profileId: Long, contentId: String, message: String): ApiResult<Unit> =
-        ApiResult.Success(Unit)
+    override suspend fun postComment(profileId: Long, contentId: String, message: String, rating: Int): ApiResult<Unit> {
+        lastComment = Triple(profileId, message, rating)
+        return ApiResult.Success(Unit)
+    }
 
     override suspend fun postBugReport(userId: Long, message: String): ApiResult<Unit> =
         ApiResult.Success(Unit)

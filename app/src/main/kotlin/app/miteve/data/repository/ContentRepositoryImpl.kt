@@ -137,8 +137,12 @@ class ContentRepositoryImpl @Inject constructor(
         remote.comments(contentId)
     }
 
-    override suspend fun postComment(profileId: Long, contentId: String, message: String): ApiResult<Unit> = runCatchingApi {
-        remote.postComment(profileId, contentId, message)
+    override suspend fun postComment(profileId: Long, contentId: String, message: String, rating: Int): ApiResult<Unit> = runCatchingApi {
+        remote.postComment(profileId, contentId, message, rating)
+    }
+
+    override suspend fun removeContinueWatching(id: Long): ApiResult<Unit> = runCatchingApi {
+        remote.removeContinueWatching(id)
     }
 
     override suspend fun postBugReport(userId: Long, message: String): ApiResult<Unit> = runCatchingApi {

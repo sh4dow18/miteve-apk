@@ -42,6 +42,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.miteve.core.ui.components.MiteveError
 import app.miteve.core.ui.components.MiteveLoading
 import app.miteve.core.ui.components.MiteveStars
+import app.miteve.core.ui.components.MiteveStarsInput
 import app.miteve.core.ui.theme.MiteveTheme
 import app.miteve.domain.model.Content
 import app.miteve.presentation.components.ContentRow
@@ -110,12 +111,15 @@ private fun DetailContent(
                     content = state.content,
                     isFavorite = state.isFavorite,
                     downloads = state.downloads,
+                    continueWatchingId = state.continueWatchingId,
+                    removingCw = state.removingCw,
                     onPlay = { onIntent(DetailIntent.Play(state.content.id)) },
                     onToggleFavorite = { onIntent(DetailIntent.ToggleFavorite) },
                     onDownloadMovie = { onIntent(DetailIntent.DownloadMovie) },
                     onPauseDownload = { onIntent(DetailIntent.PauseDownload(it)) },
                     onResumeDownload = { onIntent(DetailIntent.ResumeDownload(it)) },
                     onRemoveDownload = { onIntent(DetailIntent.RemoveDownload(it)) },
+                    onRemoveContinueWatching = { onIntent(DetailIntent.RemoveContinueWatching) },
                     onBack = onBack,
                 )
             }
@@ -245,24 +249,34 @@ private fun DetailContent(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 ) {
                     Text(text = comment.profileName, style = MaterialTheme.typography.titleSmall)
+                    MiteveStars(rating = comment.rating.toFloat(), showValue = false)
                     Text(text = comment.message, style = MaterialTheme.typography.bodyMedium)
                 }
             }
             item(key = "comment-input") {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                ) {
-                    OutlinedTextField(
-                        value = state.commentDraft,
-                        onValueChange = { onIntent(DetailIntent.CommentChange(it)) },
-                        label = { Text(text = "Escribe un comentario") },
-                        modifier = Modifier.weight(1f),
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = "Tu valoración",
+                        style = MaterialTheme.typography.titleSmall,
                     )
-                    Button(
-                        onClick = { onIntent(DetailIntent.SendComment) },
-                        modifier = Modifier.padding(start = 8.dp),
-                    ) {
-                        Text(text = "Enviar")
+                    MiteveStarsInput(
+                        value = state.commentRating,
+                        onValueChange = { onIntent(DetailIntent.CommentRate(it)) },
+                    )
+                    Row {
+                        OutlinedTextField(
+                            value = state.commentDraft,
+                            onValueChange = { onIntent(DetailIntent.CommentChange(it)) },
+                            label = { Text(text = "Escribe un comentario") },
+                            modifier = Modifier.weight(1f),
+                        )
+                        Button(
+                            onClick = { onIntent(DetailIntent.SendComment) },
+                            enabled = state.commentDraft.trim().length >= 2 && state.commentRating in 1..10,
+                            modifier = Modifier.padding(start = 8.dp),
+                        ) {
+                            Text(text = "Enviar")
+                        }
                     }
                 }
             }
@@ -282,12 +296,15 @@ private fun DetailHeader(
     content: Content,
     isFavorite: Boolean,
     downloads: List<app.miteve.domain.model.Download>,
+    continueWatchingId: Long?,
+    removingCw: Boolean,
     onPlay: () -> Unit,
     onToggleFavorite: () -> Unit,
     onDownloadMovie: () -> Unit,
     onPauseDownload: (String) -> Unit,
     onResumeDownload: (String) -> Unit,
     onRemoveDownload: (String) -> Unit,
+    onRemoveContinueWatching: () -> Unit,
     onBack: () -> Unit,
 ) {
     Column {
@@ -379,6 +396,15 @@ private fun DetailHeader(
                     onPause = { dl?.let { onPauseDownload(it.key) } },
                     onResume = { dl?.let { onResumeDownload(it.key) } },
                 )
+            }
+        }
+        if (continueWatchingId != null) {
+            OutlinedButton(
+                onClick = onRemoveContinueWatching,
+                enabled = !removingCw,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            ) {
+                Text(text = if (removingCw) "Quitando…" else "Quitar de Continuar viendo")
             }
         }
     }

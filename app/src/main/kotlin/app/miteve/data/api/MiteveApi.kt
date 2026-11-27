@@ -95,6 +95,9 @@ interface MiteveApi {
     @POST("continue-watching")
     suspend fun addContinueWatching(@Body body: Map<String, Any?>)
 
+    @DELETE("continue-watching/{id}")
+    suspend fun removeContinueWatching(@Path("id") id: Long)
+
     @PUT("continue-watching/{id}/time")
     suspend fun updateContinueWatchingTime(
         @Path("id") id: Long,

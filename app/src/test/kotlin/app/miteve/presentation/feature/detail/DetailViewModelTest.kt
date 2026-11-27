@@ -7,6 +7,7 @@ import app.miteve.domain.session.SessionRepository
 import app.miteve.domain.usecase.EnqueueEpisodeDownloadUseCase
 import app.miteve.domain.usecase.EnqueueMovieDownloadUseCase
 import app.miteve.domain.usecase.GetCommentsUseCase
+import app.miteve.domain.usecase.GetContinueWatchingEntriesUseCase
 import app.miteve.domain.usecase.GetDetailUseCase
 import app.miteve.domain.usecase.GetFavoritesUseCase
 import app.miteve.domain.usecase.GetSeasonsUseCase
@@ -14,6 +15,7 @@ import app.miteve.domain.usecase.GetSimilarUseCase
 import app.miteve.domain.usecase.ObserveDownloadsUseCase
 import app.miteve.domain.usecase.PauseDownloadUseCase
 import app.miteve.domain.usecase.PostCommentUseCase
+import app.miteve.domain.usecase.RemoveContinueWatchingUseCase
 import app.miteve.domain.usecase.RemoveDownloadUseCase
 import app.miteve.domain.usecase.ResumeDownloadUseCase
 import app.miteve.domain.usecase.ToggleFavoriteUseCase
@@ -27,8 +29,14 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import app.miteve.domain.model.ContinueWatchingEntry
+import app.miteve.domain.model.Content
+import app.miteve.domain.model.Episode
+import app.miteve.domain.model.Profile
+import app.miteve.domain.model.Season
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 
@@ -41,7 +49,11 @@ private class FakeSession : SessionRepository {
     override suspend fun logout() = Unit
 }
 
-private fun buildVm(repo: FakeContentRepository = FakeContentRepository(), dl: FakeDownloadRepository = FakeDownloadRepository()) = DetailViewModel(
+private fun buildVm(
+    repo: FakeContentRepository = FakeContentRepository(),
+    dl: FakeDownloadRepository = FakeDownloadRepository(),
+    session: SessionRepository = FakeSession(),
+) = DetailViewModel(
     GetDetailUseCase(repo),
     GetSeasonsUseCase(repo),
     GetSimilarUseCase(repo),
@@ -49,13 +61,15 @@ private fun buildVm(repo: FakeContentRepository = FakeContentRepository(), dl: F
     ToggleFavoriteUseCase(repo),
     GetCommentsUseCase(repo),
     PostCommentUseCase(repo),
-    FakeSession(),
+    session,
     ObserveDownloadsUseCase(dl),
     EnqueueMovieDownloadUseCase(dl),
     EnqueueEpisodeDownloadUseCase(dl),
     PauseDownloadUseCase(dl),
     ResumeDownloadUseCase(dl),
     RemoveDownloadUseCase(dl),
+    GetContinueWatchingEntriesUseCase(repo),
+    RemoveContinueWatchingUseCase(repo),
     SavedStateHandle(mapOf("contentId" to "c1")),
 )
 
@@ -110,5 +124,89 @@ class DetailViewModelTest {
         dispatcher.scheduler.advanceUntilIdle()
         assertEquals(1, dl.enqueueCalls)
         assertEquals(null, vm.uiState.value.message)
+    }
+
+    private fun loggedSession() = object : SessionRepository {
+        override val session: Flow<Session> =
+            flowOf(Session(isLoggedIn = true, profile = Profile(id = "7", name = "Ana")))
+        override val userId: Flow<Long?> = flowOf(7)
+        override val analyticsEnabled: Flow<Boolean> = flowOf(true)
+
+        override suspend fun setAnalyticsEnabled(enabled: Boolean) = Unit
+        override suspend fun logout() = Unit
+    }
+
+    @Test
+    fun `comentario pasa el rating elegido`() = runTest(dispatcher) {
+        val repo = FakeContentRepository()
+        val vm = buildVm(repo = repo, session = loggedSession())
+        dispatcher.scheduler.advanceUntilIdle()
+        vm.onIntent(DetailIntent.CommentRate(8))
+        vm.onIntent(DetailIntent.CommentChange("Muy buena"))
+        vm.onIntent(DetailIntent.SendComment)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(Triple(7L, "Muy buena", 8), repo.lastComment)
+        assertEquals("", vm.uiState.value.commentDraft)
+        assertEquals(0, vm.uiState.value.commentRating)
+    }
+
+    @Test
+    fun `comentario sin rating se bloquea`() = runTest(dispatcher) {
+        val repo = FakeContentRepository()
+        val vm = buildVm(repo = repo, session = loggedSession())
+        dispatcher.scheduler.advanceUntilIdle()
+        vm.onIntent(DetailIntent.CommentChange("Muy buena"))
+        vm.onIntent(DetailIntent.SendComment)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertNull(repo.lastComment)
+        assertEquals("Elige una valoración de 1 a 10", vm.uiState.value.message)
+    }
+
+    @Test
+    fun `quitar de continuar viendo limpia el estado`() = runTest(dispatcher) {
+        val repo = FakeContentRepository(
+            cwEntries = listOf(
+                ContinueWatchingEntry(
+                    id = 42,
+                    timeSeconds = 120,
+                    content = Content(id = "c1", title = "Dune"),
+                ),
+            ),
+        )
+        val vm = buildVm(repo = repo, session = loggedSession())
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(42L, vm.uiState.value.continueWatchingId)
+        vm.onIntent(DetailIntent.RemoveContinueWatching)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(listOf(42L), repo.removedCwIds)
+        assertNull(vm.uiState.value.continueWatchingId)
+        assertEquals(false, vm.uiState.value.removingCw)
+    }
+
+    @Test
+    fun `resolver entrada de pelicula por contenido`() {
+        val entries = listOf(
+            ContinueWatchingEntry(id = 1, timeSeconds = 10, content = Content(id = "other", title = "X")),
+            ContinueWatchingEntry(id = 2, timeSeconds = 20, content = Content(id = "c1", title = "Dune")),
+        )
+        assertEquals(2L, resolveContinueWatchingEntry(entries, "c1", emptySet()))
+        assertNull(resolveContinueWatchingEntry(entries, "missing", emptySet()))
+    }
+
+    @Test
+    fun `resolver entrada de serie por episodio`() {
+        val entries = listOf(
+            ContinueWatchingEntry(
+                id = 7,
+                timeSeconds = 30,
+                content = Content(id = "s1", title = "Serie"),
+                episodeId = "ep9",
+            ),
+        )
+        assertEquals(
+            7L,
+            resolveContinueWatchingEntry(entries, "s1", setOf("ep1", "ep9")),
+        )
+        assertNull(resolveContinueWatchingEntry(entries, "s1", setOf("ep1")))
     }
 }
