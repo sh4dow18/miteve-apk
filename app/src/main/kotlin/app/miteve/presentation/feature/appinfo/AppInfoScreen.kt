@@ -67,6 +67,14 @@ private fun AppInfoContent(state: AppInfoUiState) {
         item {
             Card(modifier = Modifier.padding(top = 12.dp)) {
                 Column(modifier = Modifier.padding(16.dp)) {
+                    Text(text = "Problema que Resuelve", style = MaterialTheme.typography.titleLarge)
+                    Text(text = state.problem, modifier = Modifier.padding(top = 8.dp))
+                }
+            }
+        }
+        item {
+            Card(modifier = Modifier.padding(top = 12.dp)) {
+                Column(modifier = Modifier.padding(16.dp)) {
                     Text(text = "Beneficio Principal", style = MaterialTheme.typography.titleLarge)
                     Text(text = state.benefit, modifier = Modifier.padding(top = 8.dp))
                 }

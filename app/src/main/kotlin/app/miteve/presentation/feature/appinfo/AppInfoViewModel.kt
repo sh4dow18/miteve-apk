@@ -15,6 +15,7 @@ data class AppInfoUiState(
     val githubUrl: String = "https://github.com/sh4dow18/miteve-web",
     val description: String = "Miteve es una plataforma de streaming para ver películas y series en un solo lugar a través de internet, con experiencia moderna e intuitiva.",
     val audience: String = "Usuarios que buscan streaming centralizado sin múltiples suscripciones.",
+    val problem: String = "Elimina la necesidad de navegar entre múltiples plataformas para encontrar contenido, ofreciendo un catálogo unificado con reproducción directa.",
     val benefit: String = "Acceso inmediato al catálogo con alta calidad y navegación optimizada.",
     val frontend: List<String> = listOf("Next.js 16", "React 19", "TypeScript", "Tailwind CSS v4", "Framer Motion", "Lucide Icons", "Vitest"),
     val backend: List<String> = listOf("Next.js API Routes", "TMDB API"),

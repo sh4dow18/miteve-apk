@@ -38,8 +38,16 @@ fun AppInfoTvScreen(
         }
         item {
             Card(onClick = {}) {
+                Text(text = "Problema: ${state.problem}")
+            }
+        }
+        item {
+            Card(onClick = {}) {
                 Text(text = "Beneficio: ${state.benefit}")
             }
+        }
+        item {
+            Text(text = "Tecnologías: ${(state.frontend + state.backend + state.deployment).joinToString(", ")}")
         }
         item {
             Text(text = "Licencia: ${state.license}")
