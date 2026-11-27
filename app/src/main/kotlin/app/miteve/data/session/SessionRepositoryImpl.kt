@@ -1,16 +1,40 @@
 package app.miteve.data.session
 
+import app.miteve.core.auth.JwtDecoder
 import app.miteve.data.store.TokenStore
+import app.miteve.domain.model.Profile
 import app.miteve.domain.session.Session
 import app.miteve.domain.session.SessionRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
 class SessionRepositoryImpl @Inject constructor(
     private val tokenStore: TokenStore,
 ) : SessionRepository {
-    override val session: Flow<Session> = tokenStore.tokenFlow().map { token ->
-        Session(isLoggedIn = !token.isNullOrBlank(), isAdmin = false)
+    override val session: Flow<Session> = combine(
+        tokenStore.tokenFlow(),
+        tokenStore.profileIdFlow(),
+        tokenStore.profileNameFlow(),
+    ) { token, profileId, profileName ->
+        val loggedIn = !token.isNullOrBlank()
+        Session(
+            isLoggedIn = loggedIn,
+            isAdmin = token?.let { JwtDecoder.isAdmin(it) } == true,
+            profile = if (profileId != null) {
+                Profile(id = profileId, name = profileName.orEmpty())
+            } else {
+                null
+            },
+        )
+    }
+
+    override val userId: Flow<Long?> = tokenStore.tokenFlow().map { token ->
+        token?.let { JwtDecoder.userId(it) }
+    }
+
+    override suspend fun logout() {
+        tokenStore.clear()
     }
 }

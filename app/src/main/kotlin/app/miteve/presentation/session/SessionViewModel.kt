@@ -16,6 +16,7 @@ import javax.inject.Inject
 
 data class SessionUiState(
     val session: Session = Session(),
+    val isReady: Boolean = false,
 )
 
 @HiltViewModel
@@ -23,7 +24,7 @@ class SessionViewModel @Inject constructor(
     sessionRepository: SessionRepository,
 ) : ViewModel() {
     val uiState: StateFlow<SessionUiState> = sessionRepository.session
-        .map { SessionUiState(session = it) }
+        .map { SessionUiState(session = it, isReady = true) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SessionUiState())
 
     private val _deniedEvent = MutableSharedFlow<String>(extraBufferCapacity = 1)

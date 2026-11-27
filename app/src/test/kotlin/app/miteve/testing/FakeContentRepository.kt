@@ -1,0 +1,99 @@
+package app.miteve.testing
+
+import app.miteve.core.result.ApiResult
+import app.miteve.domain.model.Comment
+import app.miteve.domain.model.Container
+import app.miteve.domain.model.Content
+import app.miteve.domain.model.ContinueWatchingEntry
+import app.miteve.domain.model.EpisodeMetadata
+import app.miteve.domain.model.Genre
+import app.miteve.domain.model.NextEpisode
+import app.miteve.domain.model.PagedContent
+import app.miteve.domain.model.Season
+import app.miteve.domain.repository.ContentRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+
+class FakeContentRepository(
+    var containers: List<Container> = listOf(
+        Container(id = 1, name = "Acción", items = listOf(Content(id = "c1", title = "Dune"))),
+    ),
+    var contents: List<Content> = listOf(Content(id = "c1", title = "Dune")),
+    var genres: List<Genre> = listOf(Genre(id = 1, name = "Drama")),
+    var seasons: List<Season> = emptyList(),
+    var fail: Boolean = false,
+) : ContentRepository {
+    override fun continueWatching(): Flow<ApiResult<List<Content>>> =
+        flowOf(ApiResult.Success(contents))
+
+    override suspend fun contentById(id: String): ApiResult<Content> =
+        if (fail) {
+            ApiResult.Error("error")
+        } else {
+            ApiResult.Success(contents.firstOrNull { it.id == id } ?: Content(id = id, title = "T"))
+        }
+
+    override suspend fun recentContents(): ApiResult<List<Content>> =
+        if (fail) ApiResult.Error("error") else ApiResult.Success(contents)
+
+    override suspend fun comingSoon(): ApiResult<List<Content>> = ApiResult.Success(emptyList())
+
+    override suspend fun topWatched(): ApiResult<List<Content>> = ApiResult.Success(contents)
+
+    override suspend fun moviesContainers(): ApiResult<List<Container>> =
+        if (fail) ApiResult.Error("error") else ApiResult.Success(containers)
+
+    override suspend fun seriesContainers(): ApiResult<List<Container>> =
+        if (fail) ApiResult.Error("error") else ApiResult.Success(containers)
+
+    override suspend fun search(title: String): ApiResult<List<Content>> =
+        ApiResult.Success(contents.filter { it.title.contains(title, ignoreCase = true) })
+
+    override suspend fun genres(): ApiResult<List<Genre>> = ApiResult.Success(genres)
+
+    override suspend fun contentsByGenre(genreId: Long, page: Int): ApiResult<PagedContent> =
+        ApiResult.Success(PagedContent(items = contents, page = page, totalPages = 1))
+
+    override suspend fun seasonsByContentId(id: String): ApiResult<List<Season>> =
+        ApiResult.Success(seasons)
+
+    override suspend fun similar(id: String): ApiResult<List<Content>> = ApiResult.Success(contents)
+
+    override suspend fun recommendations(profileId: Long): ApiResult<List<Content>> = ApiResult.Success(contents)
+
+    override suspend fun watchAgain(profileId: Long): ApiResult<List<Content>> = ApiResult.Success(contents)
+
+    override suspend fun continueWatchingEntries(profileId: Long): ApiResult<List<ContinueWatchingEntry>> =
+        ApiResult.Success(emptyList())
+
+    override suspend fun favorites(profileId: Long): ApiResult<List<Content>> = ApiResult.Success(contents)
+
+    override suspend fun addFavorite(profileId: Long, contentId: String): ApiResult<Unit> = ApiResult.Success(Unit)
+
+    override suspend fun removeFavorite(profileId: Long, contentId: String): ApiResult<Unit> = ApiResult.Success(Unit)
+
+    override suspend fun trackProgress(
+        profileId: Long,
+        contentId: String,
+        episodeId: String?,
+        timeSeconds: Long,
+    ): ApiResult<Unit> = ApiResult.Success(Unit)
+
+    override suspend fun comments(contentId: String): ApiResult<List<Comment>> =
+        ApiResult.Success(emptyList())
+
+    override suspend fun postComment(profileId: Long, contentId: String, message: String): ApiResult<Unit> =
+        ApiResult.Success(Unit)
+
+    override suspend fun postBugReport(userId: Long, message: String): ApiResult<Unit> =
+        ApiResult.Success(Unit)
+
+    override suspend fun postSuggest(userId: Long, message: String, movie: Boolean, tmdbId: Long): ApiResult<Unit> =
+        ApiResult.Success(Unit)
+
+    override suspend fun episodeMetadata(episodeId: String): ApiResult<EpisodeMetadata> =
+        ApiResult.Error("no metadata")
+
+    override suspend fun nextEpisode(episodeId: String): ApiResult<NextEpisode?> =
+        ApiResult.Success(null)
+}

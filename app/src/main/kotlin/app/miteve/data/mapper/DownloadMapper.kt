@@ -1,0 +1,17 @@
+package app.miteve.data.mapper
+
+import app.miteve.data.db.DownloadEntity
+import app.miteve.domain.model.Download
+
+fun DownloadEntity.toDomain(): Download = Download(
+    key = key,
+    contentId = contentId,
+    title = title,
+    cover = cover,
+    type = type,
+    seasonNumber = seasonNumber,
+    episodeNumber = episodeNumber,
+    localUri = localUri,
+    progress = progress,
+    state = state,
+)

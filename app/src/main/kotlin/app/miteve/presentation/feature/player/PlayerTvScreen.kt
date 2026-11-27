@@ -1,54 +1,136 @@
 package app.miteve.presentation.feature.player
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.ui.PlayerView
+import androidx.tv.material3.Button
 import androidx.tv.material3.ExperimentalTvMaterial3Api
+import androidx.tv.material3.Text
+import app.miteve.core.ui.theme.MiteveDimens
 import app.miteve.core.ui.theme.TvMiteveTheme
 import app.miteve.domain.model.Content
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 fun PlayerTvScreen(
     state: PlayerUiState,
     onIntent: (PlayerIntent) -> Unit,
+    onBack: () -> Unit = {},
 ) {
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        focusRequester.requestFocus()
+    }
     when (state) {
         is PlayerUiState.Loading -> Box(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 27.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(
+                    horizontal = MiteveDimens.OverscanHorizontalTv,
+                    vertical = MiteveDimens.OverscanVerticalTv,
+                ),
             contentAlignment = Alignment.Center,
         ) {
-            Text(text = "Loading")
+            Text(text = "Cargando")
         }
         is PlayerUiState.Error -> PlayerError(
             message = state.message,
             onRetry = { onIntent(PlayerIntent.Retry) },
         )
-        is PlayerUiState.Ready -> PlayerMobileScreen(
-            state = state,
-            onIntent = onIntent,
-        )
-    }
-}
-
-@Composable
-fun PlayerError(
-    message: String,
-    onRetry: () -> Unit,
-) {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center,
-    ) {
-        Button(onClick = onRetry) {
-            Text(text = message)
+        is PlayerUiState.Ready -> {
+            var showSkip by remember(state.skipIntro) { mutableStateOf(false) }
+            state.skipIntro?.let { range ->
+                LaunchedEffect(range, state.player) {
+                    while (true) {
+                        val pos = state.player?.currentPosition ?: 0
+                        showSkip = pos in range.first * 1000..range.second * 1000
+                        delay(500)
+                    }
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(
+                        horizontal = MiteveDimens.OverscanHorizontalTv,
+                        vertical = MiteveDimens.OverscanVerticalTv,
+                    )
+                    .focusRequester(focusRequester),
+            ) {
+            AndroidView(
+                factory = { context ->
+                    PlayerView(context).apply {
+                        this.player = state.player
+                        useController = true
+                    }
+                },
+                update = { view ->
+                    if (view.player !== state.player) {
+                        view.player = state.player
+                    }
+                },
+                onRelease = { view ->
+                    view.player = null
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
+            if (state.season > 0) {
+                Text(
+                    text = "T${state.season} E${state.episode} • ${state.content.title}",
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(16.dp),
+                )
+            }
+            if (showSkip) {
+                Button(
+                    onClick = { onIntent(PlayerIntent.SkipIntro) },
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(16.dp),
+                ) {
+                    Text(text = "Saltar intro")
+                }
+            }
+            if (state.ended) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(text = "Fin de ${state.content.title}")
+                        Button(
+                            onClick = { onIntent(PlayerIntent.TogglePlay) },
+                            modifier = Modifier.padding(top = 12.dp),
+                        ) {
+                            Text(text = "Ver de nuevo")
+                        }
+                        Button(
+                            onClick = onBack,
+                            modifier = Modifier.padding(top = 8.dp),
+                        ) {
+                            Text(text = if (state.nextEpisode != null) "Siguiente episodio" else "Volver")
+                        }
+                    }
+                }
+            }
+        }
         }
     }
 }

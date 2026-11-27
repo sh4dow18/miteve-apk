@@ -7,23 +7,55 @@ import app.miteve.domain.model.Content
 fun ContentDto.toDomain(): Content = Content(
     id = id,
     title = title,
-    artworkUrl = artworkUrl,
+    cover = cover,
+    background = background,
+    description = description,
+    tagline = tagline,
+    rating = rating,
+    age = age,
+    year = year,
+    type = type,
+    trailer = trailer,
+    comingSoon = comingSoon,
+    artworkUrl = artworkUrl.ifBlank { cover },
     playbackUrl = playbackUrl,
     progress = progress,
+    note = note,
+    genres = genresList.map { it.toDomain() },
 )
 
 fun ContentEntity.toDomain(): Content = Content(
     id = id,
     title = title,
-    artworkUrl = artworkUrl,
-    playbackUrl = playbackUrl,
+    cover = cover,
+    background = background,
+    description = description,
+    tagline = tagline,
+    rating = rating,
+    age = age,
+    year = year,
+    type = type,
+    artworkUrl = cover,
     progress = progress,
+    note = note,
+    genres = genresCsv.split("|").filter { it.isNotBlank() }.map {
+        val parts = it.split(":", limit = 2)
+        app.miteve.domain.model.Genre(parts.getOrNull(0)?.toLongOrNull() ?: 0, parts.getOrNull(1).orEmpty())
+    },
 )
 
 fun Content.toEntity(): ContentEntity = ContentEntity(
     id = id,
     title = title,
-    artworkUrl = artworkUrl,
-    playbackUrl = playbackUrl,
+    cover = cover.ifBlank { artworkUrl },
+    background = background,
+    description = description,
+    tagline = tagline,
+    note = note,
+    genresCsv = genres.joinToString("|") { "${it.id}:${it.name}" },
+    rating = rating,
+    age = age,
+    year = year,
+    type = type,
     progress = progress,
 )

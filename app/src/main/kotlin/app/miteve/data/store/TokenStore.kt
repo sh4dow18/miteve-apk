@@ -17,6 +17,8 @@ class TokenStore @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
     private val tokenKey = stringPreferencesKey("miteve_token")
+    private val profileIdKey = stringPreferencesKey("miteve_profile_id")
+    private val profileNameKey = stringPreferencesKey("miteve_profile_name")
 
     fun tokenFlow(): Flow<String?> = context.sessionDataStore.data.map { it[tokenKey] }
 
@@ -25,6 +27,28 @@ class TokenStore @Inject constructor(
     }
 
     suspend fun clear() {
-        context.sessionDataStore.edit { it.remove(tokenKey) }
+        context.sessionDataStore.edit {
+            it.remove(tokenKey)
+            it.remove(profileIdKey)
+            it.remove(profileNameKey)
+        }
+    }
+
+    fun profileIdFlow(): Flow<String?> = context.sessionDataStore.data.map { it[profileIdKey] }
+
+    fun profileNameFlow(): Flow<String?> = context.sessionDataStore.data.map { it[profileNameKey] }
+
+    suspend fun saveProfile(id: String, name: String) {
+        context.sessionDataStore.edit {
+            it[profileIdKey] = id
+            it[profileNameKey] = name
+        }
+    }
+
+    suspend fun clearProfile() {
+        context.sessionDataStore.edit {
+            it.remove(profileIdKey)
+            it.remove(profileNameKey)
+        }
     }
 }

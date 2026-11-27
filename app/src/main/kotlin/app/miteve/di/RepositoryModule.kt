@@ -1,8 +1,18 @@
 package app.miteve.di
 
+import app.miteve.data.repository.AdminRepositoryImpl
+import app.miteve.data.repository.AuthRepositoryImpl
 import app.miteve.data.repository.ContentRepositoryImpl
+import app.miteve.data.repository.DownloadRepositoryImpl
+import app.miteve.data.repository.HealthRepositoryImpl
+import app.miteve.data.repository.TmdbRepositoryImpl
 import app.miteve.data.session.SessionRepositoryImpl
+import app.miteve.domain.repository.AdminRepository
+import app.miteve.domain.repository.AuthRepository
 import app.miteve.domain.repository.ContentRepository
+import app.miteve.domain.repository.DownloadRepository
+import app.miteve.domain.repository.HealthRepository
+import app.miteve.domain.repository.TmdbRepository
 import app.miteve.domain.session.SessionRepository
 import dagger.Binds
 import dagger.Module
@@ -16,6 +26,26 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindContentRepository(impl: ContentRepositoryImpl): ContentRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindAuthRepository(impl: AuthRepositoryImpl): AuthRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindDownloadRepository(impl: DownloadRepositoryImpl): DownloadRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindTmdbRepository(impl: TmdbRepositoryImpl): TmdbRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindAdminRepository(impl: AdminRepositoryImpl): AdminRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindHealthRepository(impl: HealthRepositoryImpl): HealthRepository
 
     @Binds
     @Singleton

@@ -1,0 +1,103 @@
+package app.miteve.presentation.navigation
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Tv
+import androidx.compose.ui.graphics.vector.ImageVector
+
+const val ROUTE_HOME = "home"
+const val ROUTE_MOVIES = "movies"
+const val ROUTE_SERIES = "tv-shows"
+const val ROUTE_SEARCH = "search"
+const val ROUTE_GENRE = "genre"
+const val ROUTE_DOWNLOADS = "downloads"
+const val ROUTE_PROFILE = "profile"
+const val ROUTE_DETAIL = "content/{contentId}"
+const val ROUTE_PLAYER = "player/{contentId}?season={season}&episode={episode}&time={time}"
+const val ROUTE_ADMIN = "admin"
+const val ROUTE_LOGIN = "login"
+const val ROUTE_REGISTER = "register"
+const val ROUTE_SWITCH = "profile/switch"
+const val ROUTE_FAQ = "faq"
+const val ROUTE_APP_INFO = "app-info"
+const val ROUTE_BUG = "bug-report"
+const val ROUTE_SUGGEST = "suggest-content"
+const val ROUTE_BROWSE = "browse/{type}/{tmdbId}"
+const val ROUTE_MAINTENANCE = "maintenance"
+
+fun browseRoute(movie: Boolean, tmdbId: Long): String =
+    "browse/${if (movie) "movie" else "tv"}/$tmdbId"
+
+fun detailRoute(contentId: String): String = "content/$contentId"
+
+fun playerRoute(
+    contentId: String,
+    season: Int? = null,
+    episode: Int? = null,
+    timeSeconds: Long? = null,
+): String {
+    val query = listOfNotNull(
+        season?.let { "season=$it" },
+        episode?.let { "episode=$it" },
+        timeSeconds?.let { "time=$it" },
+    ).joinToString("&")
+    return if (query.isEmpty()) "player/$contentId" else "player/$contentId?$query"
+}
+
+data class AppDestination(
+    val route: String,
+    val label: String,
+    val icon: ImageVector,
+    val showInBottomBar: Boolean = false,
+    val requiresAuth: Boolean = false,
+    val requiresAdmin: Boolean = false,
+)
+
+val BOTTOM_BAR_DESTINATIONS = listOf(
+    AppDestination(
+        route = ROUTE_HOME,
+        label = "Inicio",
+        icon = Icons.Filled.Home,
+        showInBottomBar = true,
+    ),
+    AppDestination(
+        route = ROUTE_MOVIES,
+        label = "Películas",
+        icon = Icons.Filled.Movie,
+        showInBottomBar = true,
+    ),
+    AppDestination(
+        route = ROUTE_SERIES,
+        label = "Series",
+        icon = Icons.Filled.Tv,
+        showInBottomBar = true,
+    ),
+    AppDestination(
+        route = ROUTE_SEARCH,
+        label = "Buscar",
+        icon = Icons.Filled.Search,
+        showInBottomBar = true,
+    ),
+    AppDestination(
+        route = ROUTE_DOWNLOADS,
+        label = "Descargas",
+        icon = Icons.Filled.Download,
+        showInBottomBar = true,
+        requiresAuth = true,
+    ),
+)
+
+val PROFILE_DESTINATION = AppDestination(
+    route = ROUTE_PROFILE,
+    label = "Cuenta",
+    icon = Icons.Filled.Person,
+    requiresAuth = true,
+)
+
+val AUTH_REQUIRED = setOf(ROUTE_DOWNLOADS, ROUTE_PROFILE, ROUTE_ADMIN, ROUTE_BUG, ROUTE_SUGGEST, ROUTE_BROWSE)
+val ADMIN_REQUIRED = setOf(ROUTE_ADMIN)
+val FULLSCREEN_ROUTES = setOf(ROUTE_PLAYER, ROUTE_DETAIL)

@@ -3,7 +3,9 @@ package app.miteve.data.db
 import androidx.room.Database
 import androidx.room.RoomDatabase
 
-@Database(entities = [ContentEntity::class], version = 1, exportSchema = false)
+@Database(entities = [ContentEntity::class, DownloadEntity::class], version = 4, exportSchema = false)
 abstract class MiteveDatabase : RoomDatabase() {
     abstract fun contentDao(): ContentDao
+
+    abstract fun downloadDao(): DownloadDao
 }

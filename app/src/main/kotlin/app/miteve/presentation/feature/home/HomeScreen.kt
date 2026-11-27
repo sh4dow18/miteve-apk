@@ -1,27 +1,21 @@
 package app.miteve.presentation.feature.home
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.miteve.core.ui.components.MiteveEmpty
+import app.miteve.core.ui.components.MiteveError
+import app.miteve.core.ui.components.MiteveLoading
 import app.miteve.core.ui.theme.MiteveTheme
 import app.miteve.domain.model.Content
-import app.miteve.presentation.components.ContentCard
+import app.miteve.presentation.components.ContentRow
+import app.miteve.presentation.components.HeroSection
+import app.miteve.presentation.navigation.detailRoute
 import app.miteve.presentation.navigation.playerRoute
 
 @Composable
@@ -32,12 +26,11 @@ fun HomeScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     HomeContent(
         state = state,
-        onIntent = { intent ->
-            if (intent is HomeIntent.Open) {
-                onNavigate(playerRoute(intent.id))
-            } else {
-                viewModel.onIntent(intent)
-            }
+        onIntent = viewModel::onIntent,
+        onOpenDetail = { onNavigate(detailRoute(it)) },
+        onPlay = { onNavigate(playerRoute(it)) },
+        onPlayContinue = { entry ->
+            onNavigate(playerRoute(entry.content.id, timeSeconds = entry.timeSeconds))
         },
     )
 }
@@ -46,40 +39,93 @@ fun HomeScreen(
 private fun HomeContent(
     state: HomeUiState,
     onIntent: (HomeIntent) -> Unit,
+    onOpenDetail: (String) -> Unit = {},
+    onPlay: (String) -> Unit = {},
+    onPlayContinue: (app.miteve.domain.model.ContinueWatchingEntry) -> Unit = {},
 ) {
     when {
-        state.isLoading -> Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center,
-        ) {
-            CircularProgressIndicator()
-        }
-        state.message != null -> Column(
-            modifier = Modifier.fillMaxSize().padding(24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(text = state.message, style = MaterialTheme.typography.bodyLarge)
-            Button(onClick = { onIntent(HomeIntent.Retry) }) {
-                Text(text = "Retry")
-            }
-        }
-        state.items.isEmpty() -> Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(text = "Nothing to continue watching", style = MaterialTheme.typography.bodyLarge)
-        }
+        state.isLoading -> MiteveLoading()
+        state.message != null && state.recent.isEmpty() -> MiteveError(
+            message = state.message,
+            onRetry = { onIntent(HomeIntent.Retry) },
+        )
+        state.recent.isEmpty() && state.comingSoon.isEmpty() -> MiteveEmpty(
+            message = "Nada para mostrar por ahora",
+        )
         else -> LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxSize(),
         ) {
-            items(state.items, key = { it.id }) { item ->
-                ContentCard(
-                    title = item.title,
-                    artworkUrl = item.artworkUrl,
-                    progress = item.progress,
-                    onClick = { onIntent(HomeIntent.Open(item.id)) },
+            state.hero?.let { hero ->
+                item(key = "hero") {
+                    HeroSection(
+                        content = hero,
+                        onPlay = { onPlay(hero.id) },
+                        onDetail = { onOpenDetail(hero.id) },
+                    )
+                }
+            }
+            if (state.continueWatching.isNotEmpty()) {
+                item(key = "cw") {
+                    val cwMap = state.continueWatching.associateBy { it.content.id }
+                    ContentRow(
+                        title = "Continúa viendo",
+                        items = state.continueWatching.map {
+                            it.content.copy(progress = it.progress)
+                        },
+                        onItemClick = { id ->
+                            state.continueWatching.find { it.content.id == id }?.let(onPlayContinue)
+                                ?: onOpenDetail(id)
+                        },
+                        timeLabelFor = { cwMap[it.id]?.timeLabel },
+                    )
+                }
+            }
+            if (state.recommendations.isNotEmpty()) {
+                item(key = "rec") {
+                    ContentRow(
+                        title = "Recomendado para ti",
+                        items = state.recommendations,
+                        onItemClick = onOpenDetail,
+                    )
+                }
+            }
+            item(key = "recent") {
+                ContentRow(
+                    title = "Novedades",
+                    items = state.recent,
+                    onItemClick = onOpenDetail,
+                )
+            }
+            item(key = "coming") {
+                ContentRow(
+                    title = "Próximamente",
+                    items = state.comingSoon,
+                    onItemClick = onOpenDetail,
+                )
+            }
+            if (state.favorites.isNotEmpty()) {
+                item(key = "fav") {
+                    ContentRow(
+                        title = "Favoritos",
+                        items = state.favorites,
+                        onItemClick = onOpenDetail,
+                    )
+                }
+            }
+            if (state.watchAgain.isNotEmpty()) {
+                item(key = "again") {
+                    ContentRow(
+                        title = "Ver de nuevo",
+                        items = state.watchAgain,
+                        onItemClick = onOpenDetail,
+                    )
+                }
+            }
+            item(key = "trending") {
+                ContentRow(
+                    title = "Tendencias",
+                    items = state.trending,
+                    onItemClick = onOpenDetail,
                 )
             }
         }
@@ -93,13 +139,12 @@ private fun HomeContentPreview() {
         HomeContent(
             state = HomeUiState(
                 isLoading = false,
-                items = listOf(
+                recent = listOf(
                     Content(
                         id = "1",
                         title = "Preview title",
-                        artworkUrl = "",
-                        playbackUrl = "",
-                        progress = 0.4f,
+                        cover = "",
+                        description = "Descripción de ejemplo",
                     ),
                 ),
             ),

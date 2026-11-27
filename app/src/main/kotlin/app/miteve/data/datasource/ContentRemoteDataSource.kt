@@ -1,14 +1,109 @@
 package app.miteve.data.datasource
 
 import app.miteve.data.api.MiteveApi
+import app.miteve.data.api.dto.BugReportRequestDto
+import app.miteve.data.api.dto.CommentRequestDto
+import app.miteve.data.api.dto.SuggestRequestDto
 import app.miteve.data.mapper.toDomain
+import app.miteve.domain.model.Container
 import app.miteve.domain.model.Content
+import app.miteve.domain.model.EpisodeMetadata
+import app.miteve.domain.model.Genre
+import app.miteve.domain.model.NextEpisode
+import app.miteve.domain.model.Season
 import javax.inject.Inject
 
 class ContentRemoteDataSource @Inject constructor(
     private val api: MiteveApi,
 ) {
-    suspend fun continueWatching(): List<Content> = api.continueWatching().map { it.toDomain() }
+    suspend fun recentContents(): List<Content> = api.recentContents().map { it.toDomain() }
+
+    suspend fun comingSoon(): List<Content> = api.comingSoon().map { it.toDomain() }
+
+    suspend fun topWatched(): List<Content> = api.topWatched().map { it.toDomain() }
 
     suspend fun contentById(id: String): Content = api.contentById(id).toDomain()
+
+    suspend fun searchByTitle(title: String): List<Content> =
+        try {
+            api.likeByTitle(title).map { it.toDomain() }
+        } catch (_: Exception) {
+            api.searchByTitle(title).content.map { it.toDomain() }
+        }
+
+    suspend fun moviesContainers(): List<Container> =
+        api.containersByType(1).map { it.toDomain() }
+
+    suspend fun seriesContainers(): List<Container> =
+        api.containersByType(2).map { it.toDomain() }
+
+    suspend fun genres(): List<Genre> = api.genres().map { it.toDomain() }
+
+    suspend fun contentsByGenre(
+        genreId: Long,
+        page: Int = 0,
+    ): app.miteve.data.api.dto.PageResponseDto<app.miteve.data.api.dto.ContentDto> =
+        api.byGenre(genreId, page)
+
+    suspend fun similar(id: String): List<Content> =
+        api.similar(id).content.map { it.toDomain() }
+
+    suspend fun recommendations(profileId: Long): List<Content> =
+        api.recommendations(profileId).map { it.toDomain() }
+
+    suspend fun watchAgain(profileId: Long): List<Content> =
+        api.watchAgain(profileId).map { it.toDomain() }
+
+    suspend fun continueWatchingEntries(profileId: Long): List<app.miteve.domain.model.ContinueWatchingEntry> =
+        api.continueWatchingByProfile(profileId).mapNotNull { it.toDomain() }
+
+    suspend fun favorites(profileId: Long): List<Content> =
+        api.favorites(profileId).map { it.toDomain() }
+
+    suspend fun addFavorite(profileId: Long, contentId: String) {
+        api.addFavorite(profileId, contentId)
+    }
+
+    suspend fun removeFavorite(profileId: Long, contentId: String) {
+        api.removeFavorite(profileId, contentId)
+    }
+
+    suspend fun trackProgress(profileId: Long, contentId: String, episodeId: String?, timeSeconds: Long) {
+        try {
+            api.addContinueWatching(
+                mapOf(
+                    "profileId" to profileId,
+                    "contentId" to contentId,
+                    "episodeId" to episodeId,
+                    "time" to timeSeconds,
+                ),
+            )
+        } catch (_: Exception) {
+        }
+    }
+
+    suspend fun comments(contentId: String): List<app.miteve.domain.model.Comment> =
+        api.commentsByContent(contentId).map { it.toDomain() }
+
+    suspend fun postComment(profileId: Long, contentId: String, message: String): Unit =
+        api.postComment(CommentRequestDto(profileId, contentId, message, 5))
+
+    suspend fun postBugReport(userId: Long, message: String): Unit =
+        api.postBugReport(BugReportRequestDto(userId, message))
+
+    suspend fun postSuggest(userId: Long, message: String, movie: Boolean, tmdbId: Long = 0): Unit =
+        api.postSuggest(SuggestRequestDto(userId, message, tmdbId, if (movie) 1 else 2))
+
+    suspend fun episodeMetadata(episodeId: String): EpisodeMetadata =
+        api.episodeMetadata(episodeId).toDomain()
+
+    suspend fun nextEpisode(episodeId: String): NextEpisode? =
+        try {
+            api.nextEpisode(episodeId)?.toDomain()
+        } catch (_: Exception) {
+            null
+        }
+
+    suspend fun seasonsByContentId(id: String): List<Season> =
+        api.seasonsByContentId(id).map { it.toDomain() }
 }

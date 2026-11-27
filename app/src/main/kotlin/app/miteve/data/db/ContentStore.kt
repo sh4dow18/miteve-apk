@@ -11,9 +11,19 @@ import androidx.room.Query
 data class ContentEntity(
     @PrimaryKey val id: String,
     val title: String,
-    val artworkUrl: String,
-    val playbackUrl: String,
-    val progress: Float,
+    val cover: String = "",
+    val background: String = "",
+    val description: String = "",
+    val tagline: String? = null,
+    val note: String? = null,
+    val genresCsv: String = "",
+    val rating: Float = 0f,
+    val age: Int = 0,
+    val year: Int = 0,
+    val type: String = "",
+    val artworkUrl: String = "",
+    val playbackUrl: String = "",
+    val progress: Float = 0f,
 )
 
 @Dao

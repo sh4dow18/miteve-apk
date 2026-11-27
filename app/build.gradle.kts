@@ -61,10 +61,14 @@ android {
             dimension = "env"
             applicationIdSuffix = ".dev"
             buildConfigField("String", "API_HOST", "\"https://dev-api.miteve.vercel.app\"")
+            buildConfigField("String", "STREAM_HOST", "\"http://10.0.2.2:8081\"")
+            buildConfigField("String", "TMDB_API_KEY", "\"${localProps.getProperty("tmdb.api.key").orEmpty()}\"")
         }
         create("prod") {
             dimension = "env"
             buildConfigField("String", "API_HOST", "\"https://api.miteve.vercel.app\"")
+            buildConfigField("String", "STREAM_HOST", "\"https://stream.miteve.vercel.app\"")
+            buildConfigField("String", "TMDB_API_KEY", "\"${localProps.getProperty("tmdb.api.key").orEmpty()}\"")
         }
     }
 
@@ -86,6 +90,8 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
+    implementation(libs.compose.material.icons.core)
+    implementation(libs.compose.material.icons.extended)
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.runtime.ktx)
@@ -94,6 +100,7 @@ dependencies {
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.navigation.compose)
     implementation(libs.hilt.navigation.compose)
+    implementation(libs.hilt.work)
     implementation(libs.tv.foundation)
     implementation(libs.tv.material)
     implementation(libs.media3.exoplayer)
@@ -112,9 +119,12 @@ dependencies {
     implementation(libs.workmanager.ktx)
     ksp(libs.room.compiler)
     ksp(libs.hilt.compiler)
+    ksp(libs.hilt.work.compiler)
 
     testImplementation(libs.junit)
     testImplementation(libs.turbine)
+    testImplementation(libs.coroutines.test)
+    androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.test.ext.junit)
     androidTestImplementation(libs.compose.ui.test.junit4)
     debugImplementation(libs.compose.ui.test.manifest)

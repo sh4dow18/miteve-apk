@@ -10,32 +10,52 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
+import app.miteve.core.ui.components.MiteveLoading
 import app.miteve.domain.session.Session
 import app.miteve.presentation.feature.admin.AdminScreen
+import app.miteve.presentation.feature.admin.AdminTvScreen
+import app.miteve.presentation.feature.appinfo.AppInfoScreen
+import app.miteve.presentation.feature.appinfo.AppInfoTvScreen
+import app.miteve.presentation.feature.bugreport.BugScreen
+import app.miteve.presentation.feature.bugreport.BugTvScreen
+import app.miteve.presentation.feature.browse.BrowseScreen
+import app.miteve.presentation.feature.browse.BrowseTvScreen
+import app.miteve.presentation.feature.detail.DetailScreen
+import app.miteve.presentation.feature.detail.DetailTvScreen
 import app.miteve.presentation.feature.downloads.DownloadsScreen
+import app.miteve.presentation.feature.downloads.DownloadsTvScreen
+import app.miteve.presentation.feature.faq.FaqScreen
+import app.miteve.presentation.feature.faq.FaqTvScreen
+import app.miteve.presentation.feature.genre.GenreScreen
+import app.miteve.presentation.feature.genre.GenreTvScreen
 import app.miteve.presentation.feature.home.HomeScreen
 import app.miteve.presentation.feature.home.HomeTvScreen
+import app.miteve.presentation.feature.login.LoginScreen
+import app.miteve.presentation.feature.login.LoginTvScreen
+import app.miteve.presentation.feature.movies.MoviesScreen
+import app.miteve.presentation.feature.movies.MoviesTvScreen
 import app.miteve.presentation.feature.player.PlayerEntryPoint
 import app.miteve.presentation.feature.profile.ProfileScreen
+import app.miteve.presentation.feature.profile.ProfileTvScreen
+import app.miteve.presentation.feature.maintenance.MaintenanceScreen
+import app.miteve.presentation.feature.maintenance.MaintenanceTvScreen
+import app.miteve.presentation.feature.profiles.ProfilesScreen
+import app.miteve.presentation.feature.profiles.ProfilesTvScreen
+import app.miteve.presentation.feature.register.RegisterScreen
+import app.miteve.presentation.feature.register.RegisterTvScreen
 import app.miteve.presentation.feature.search.SearchScreen
-
-const val ROUTE_HOME = "home"
-const val ROUTE_SEARCH = "search"
-const val ROUTE_DOWNLOADS = "downloads"
-const val ROUTE_PROFILE = "profile"
-const val ROUTE_PLAYER = "player/{contentId}"
-const val ROUTE_ADMIN = "admin"
-
-fun playerRoute(contentId: String): String = "player/$contentId"
-
-private val AUTH_REQUIRED = setOf(ROUTE_DOWNLOADS, ROUTE_PROFILE, ROUTE_ADMIN)
-private val ADMIN_REQUIRED = setOf(ROUTE_ADMIN)
+import app.miteve.presentation.feature.search.SearchTvScreen
+import app.miteve.presentation.feature.series.SeriesScreen
+import app.miteve.presentation.feature.series.SeriesTvScreen
+import app.miteve.presentation.feature.suggest.SuggestScreen
+import app.miteve.presentation.feature.suggest.SuggestTvScreen
 
 @Composable
 fun MiteveNavGraph(
     navController: NavHostController,
     isTv: Boolean,
     session: Session,
+    sessionReady: Boolean,
     onGuardDenied: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -46,53 +66,232 @@ fun MiteveNavGraph(
     ) {
         composable(ROUTE_HOME) {
             if (isTv) {
-                HomeTvScreen(
-                    onNavigate = navController::navigate,
-                )
+                HomeTvScreen(onNavigate = navController::navigate)
             } else {
-                HomeScreen(
-                    onNavigate = navController::navigate,
-                )
+                HomeScreen(onNavigate = navController::navigate)
+            }
+        }
+        composable(ROUTE_MOVIES) {
+            if (isTv) {
+                MoviesTvScreen(onNavigate = navController::navigate)
+            } else {
+                MoviesScreen(onNavigate = navController::navigate)
+            }
+        }
+        composable(ROUTE_SERIES) {
+            if (isTv) {
+                SeriesTvScreen(onNavigate = navController::navigate)
+            } else {
+                SeriesScreen(onNavigate = navController::navigate)
             }
         }
         composable(ROUTE_SEARCH) {
-            SearchScreen(
-                onNavigate = navController::navigate,
-            )
+            if (isTv) {
+                SearchTvScreen(onNavigate = navController::navigate)
+            } else {
+                SearchScreen(onNavigate = navController::navigate)
+            }
+        }
+        composable(ROUTE_GENRE) {
+            if (isTv) {
+                GenreTvScreen(onNavigate = navController::navigate)
+            } else {
+                GenreScreen(onNavigate = navController::navigate)
+            }
+        }
+        composable(ROUTE_FAQ) {
+            if (isTv) {
+                FaqTvScreen()
+            } else {
+                FaqScreen()
+            }
+        }
+        composable(ROUTE_APP_INFO) {
+            if (isTv) {
+                AppInfoTvScreen()
+            } else {
+                AppInfoScreen()
+            }
+        }
+        guardedComposable(
+            route = ROUTE_BUG,
+            navController = navController,
+            session = session,
+            sessionReady = sessionReady,
+            onGuardDenied = onGuardDenied,
+        ) {
+            if (isTv) {
+                BugTvScreen()
+            } else {
+                BugScreen()
+            }
+        }
+        guardedComposable(
+            route = ROUTE_SUGGEST,
+            navController = navController,
+            session = session,
+            sessionReady = sessionReady,
+            onGuardDenied = onGuardDenied,
+        ) {
+            if (isTv) {
+                SuggestTvScreen(onNavigate = navController::navigate)
+            } else {
+                SuggestScreen(onNavigate = navController::navigate)
+            }
+        }
+        guardedComposable(
+            route = ROUTE_BROWSE,
+            navController = navController,
+            session = session,
+            sessionReady = sessionReady,
+            onGuardDenied = onGuardDenied,
+        ) {
+            if (isTv) {
+                BrowseTvScreen(onBack = { navController.popBackStack() })
+            } else {
+                BrowseScreen(onBack = { navController.popBackStack() })
+            }
+        }
+        composable(ROUTE_LOGIN) {
+            if (isTv) {
+                LoginTvScreen(
+                    onSuccess = {
+                        navController.navigate(ROUTE_SWITCH) {
+                            popUpTo(ROUTE_HOME)
+                        }
+                    },
+                    onRegister = { navController.navigate(ROUTE_REGISTER) },
+                )
+            } else {
+                LoginScreen(
+                    onSuccess = {
+                        navController.navigate(ROUTE_SWITCH) {
+                            popUpTo(ROUTE_HOME)
+                        }
+                    },
+                    onRegister = { navController.navigate(ROUTE_REGISTER) },
+                )
+            }
+        }
+        composable(ROUTE_REGISTER) {
+            if (isTv) {
+                RegisterTvScreen(
+                    onSuccess = { navController.popBackStack() },
+                    onLogin = { navController.navigate(ROUTE_LOGIN) },
+                )
+            } else {
+                RegisterScreen(
+                    onSuccess = { navController.navigate(ROUTE_LOGIN) },
+                    onLogin = { navController.popBackStack() },
+                )
+            }
+        }
+        composable(ROUTE_SWITCH) {
+            if (isTv) {
+                ProfilesTvScreen(onDone = {
+                    navController.navigate(ROUTE_HOME) {
+                        popUpTo(ROUTE_HOME)
+                    }
+                })
+            } else {
+                ProfilesScreen(onDone = {
+                    navController.navigate(ROUTE_HOME) {
+                        popUpTo(ROUTE_HOME)
+                    }
+                })
+            }
+        }
+        composable(
+            route = ROUTE_DETAIL,
+            arguments = listOf(navArgument("contentId") { type = NavType.StringType }),
+            deepLinks = listOf(navDeepLink { uriPattern = "miteve://content/{contentId}" }),
+        ) {
+            if (isTv) {
+                DetailTvScreen(
+                    onNavigate = navController::navigate,
+                    onBack = { navController.popBackStack() },
+                )
+            } else {
+                DetailScreen(
+                    onNavigate = navController::navigate,
+                    onBack = { navController.popBackStack() },
+                )
+            }
+        }
+        composable(ROUTE_MAINTENANCE) {
+            if (isTv) {
+                MaintenanceTvScreen(onHealthy = {
+                    navController.navigate(ROUTE_HOME) {
+                        popUpTo(ROUTE_MAINTENANCE) { inclusive = true }
+                    }
+                })
+            } else {
+                MaintenanceScreen(onHealthy = {
+                    navController.navigate(ROUTE_HOME) {
+                        popUpTo(ROUTE_MAINTENANCE) { inclusive = true }
+                    }
+                })
+            }
         }
         guardedComposable(
             route = ROUTE_DOWNLOADS,
             navController = navController,
             session = session,
+            sessionReady = sessionReady,
             onGuardDenied = onGuardDenied,
         ) {
-            DownloadsScreen(
-                onNavigate = navController::navigate,
-            )
+            if (isTv) {
+                DownloadsTvScreen(onNavigate = navController::navigate)
+            } else {
+                DownloadsScreen(onNavigate = navController::navigate)
+            }
         }
         guardedComposable(
             route = ROUTE_PROFILE,
             navController = navController,
             session = session,
+            sessionReady = sessionReady,
             onGuardDenied = onGuardDenied,
         ) {
-            ProfileScreen(
-                onNavigate = navController::navigate,
-            )
+            if (isTv) {
+                ProfileTvScreen(onNavigate = navController::navigate)
+            } else {
+                ProfileScreen(onNavigate = navController::navigate)
+            }
         }
         guardedComposable(
             route = ROUTE_ADMIN,
             navController = navController,
             session = session,
+            sessionReady = sessionReady,
             onGuardDenied = onGuardDenied,
         ) {
-            AdminScreen(
-                onNavigate = navController::navigate,
-            )
+            if (isTv) {
+                AdminTvScreen(onNavigate = navController::navigate)
+            } else {
+                AdminScreen(onNavigate = navController::navigate)
+            }
         }
         composable(
             route = ROUTE_PLAYER,
-            arguments = listOf(navArgument("contentId") { type = NavType.StringType }),
+            arguments = listOf(
+                navArgument("contentId") { type = NavType.StringType },
+                navArgument("season") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+                navArgument("episode") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+                navArgument("time") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+            ),
             deepLinks = listOf(navDeepLink { uriPattern = "miteve://player/{contentId}" }),
         ) { backStackEntry ->
             val contentId = checkNotNull(backStackEntry.arguments?.getString("contentId")) {
@@ -111,19 +310,30 @@ private fun NavGraphBuilder.guardedComposable(
     route: String,
     navController: NavHostController,
     session: Session,
+    sessionReady: Boolean,
     onGuardDenied: (String) -> Unit,
     content: @Composable () -> Unit,
 ) {
     composable(route) {
+        if (!sessionReady) {
+            MiteveLoading()
+            return@composable
+        }
         val needsAdmin = route in ADMIN_REQUIRED
         val needsAuth = route in AUTH_REQUIRED
         val allowed = (!needsAuth || session.isLoggedIn) && (!needsAdmin || session.isAdmin)
         LaunchedEffect(allowed) {
             if (!allowed) {
-                onGuardDenied(if (needsAdmin) "Admin access required" else "Sign in required")
-                navController.navigate(ROUTE_HOME) {
-                    popUpTo(ROUTE_HOME)
-                    launchSingleTop = true
+                if (needsAuth && !session.isLoggedIn) {
+                    navController.navigate(ROUTE_LOGIN) {
+                        popUpTo(navController.graph.startDestinationId)
+                    }
+                } else {
+                    onGuardDenied("Admin access required")
+                    navController.navigate(ROUTE_HOME) {
+                        popUpTo(navController.graph.startDestinationId)
+                        launchSingleTop = true
+                    }
                 }
             }
         }

@@ -12,8 +12,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import app.miteve.presentation.components.MiteveBottomBar
+import app.miteve.presentation.feature.maintenance.MaintenanceViewModel
+import app.miteve.presentation.navigation.BOTTOM_BAR_DESTINATIONS
 import app.miteve.presentation.navigation.MiteveNavGraph
+import app.miteve.presentation.navigation.ROUTE_DETAIL
+import app.miteve.presentation.navigation.ROUTE_LOGIN
+import app.miteve.presentation.navigation.ROUTE_MAINTENANCE
+import app.miteve.presentation.navigation.ROUTE_PLAYER
+import app.miteve.presentation.navigation.ROUTE_REGISTER
+import app.miteve.presentation.navigation.ROUTE_SWITCH
 import app.miteve.presentation.session.SessionViewModel
 
 @Composable
@@ -21,6 +31,7 @@ fun MiteveApp(
     isTv: Boolean,
     deepLinkIntent: Intent?,
     sessionViewModel: SessionViewModel = hiltViewModel(),
+    maintenanceViewModel: MaintenanceViewModel = hiltViewModel(),
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val sessionState by sessionViewModel.uiState.collectAsStateWithLifecycle()
@@ -35,13 +46,49 @@ fun MiteveApp(
             navController.handleDeepLink(deepLinkIntent)
         }
     }
+    LaunchedEffect(Unit) {
+        maintenanceViewModel.startupCheck {
+            navController.navigate(ROUTE_MAINTENANCE) {
+                popUpTo(navController.graph.startDestinationId) {
+                    inclusive = true
+                }
+            }
+        }
+    }
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+    val isFullscreen = currentRoute == ROUTE_PLAYER ||
+        currentRoute == ROUTE_DETAIL ||
+        currentRoute == ROUTE_LOGIN ||
+        currentRoute == ROUTE_REGISTER ||
+        currentRoute == ROUTE_SWITCH ||
+        currentRoute == ROUTE_MAINTENANCE
+
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        bottomBar = {
+            if (!isTv && !isFullscreen) {
+                MiteveBottomBar(
+                    destinations = BOTTOM_BAR_DESTINATIONS,
+                    currentRoute = currentRoute,
+                    onNavigate = { route ->
+                        navController.navigate(route) {
+                            popUpTo(navController.graph.startDestinationId) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                )
+            }
+        },
     ) { padding ->
         MiteveNavGraph(
             navController = navController,
             isTv = isTv,
             session = sessionState.session,
+            sessionReady = sessionState.isReady,
             onGuardDenied = sessionViewModel::deny,
             modifier = Modifier.padding(padding),
         )

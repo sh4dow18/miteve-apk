@@ -1,0 +1,63 @@
+package app.miteve.presentation.feature.search
+
+import app.cash.turbine.test
+import app.miteve.domain.repository.ContentRepository
+import app.miteve.domain.session.Session
+import app.miteve.domain.session.SessionRepository
+import app.miteve.domain.usecase.GetGenresUseCase
+import app.miteve.domain.usecase.GetRecommendationsUseCase
+import app.miteve.domain.usecase.SearchContentsUseCase
+import app.miteve.testing.FakeAuthRepository
+import app.miteve.testing.FakeContentRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+
+private class FakeSession : SessionRepository {
+    override val session: Flow<Session> = flowOf(Session())
+    override val userId: Flow<Long?> = flowOf(null)
+    override suspend fun logout() = Unit
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class SearchViewModelTest {
+    private val dispatcher = StandardTestDispatcher()
+
+    @Before
+    fun setup() {
+        Dispatchers.setMain(dispatcher)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `query mayor a 3 dispara busqueda`() = runTest(dispatcher) {
+        val repo: ContentRepository = FakeContentRepository()
+        val vm = SearchViewModel(
+            SearchContentsUseCase(repo),
+            GetGenresUseCase(repo),
+            GetRecommendationsUseCase(repo),
+            FakeSession(),
+            repo,
+        )
+        vm.onIntent(SearchIntent.QueryChange("Dune"))
+        dispatcher.scheduler.advanceUntilIdle()
+        vm.uiState.test {
+            val state = awaitItem()
+            assertEquals(1, state.results.size)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+}

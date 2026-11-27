@@ -1,0 +1,64 @@
+package app.miteve.presentation.components
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.unit.dp
+import androidx.tv.material3.ExperimentalTvMaterial3Api
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
+import app.miteve.core.ui.theme.MiteveDimens
+import app.miteve.domain.model.Content
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+fun ContentRowTv(
+    title: String,
+    items: List<Content>,
+    onItemClick: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    focusRequester: FocusRequester? = null,
+    timeLabelFor: (Content) -> String? = { null },
+) {
+    if (items.isEmpty()) {
+        return
+    }
+    Column(
+        modifier = modifier,
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.padding(
+                horizontal = MiteveDimens.OverscanHorizontalTv,
+                vertical = 8.dp,
+            ),
+        )
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = MiteveDimens.OverscanHorizontalTv),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = if (focusRequester != null) {
+                Modifier.focusRequester(focusRequester)
+            } else {
+                Modifier
+            },
+        ) {
+            items(items, key = { it.id }) { item ->
+                ContentCardTv(
+                    title = item.title,
+                    artworkUrl = item.displayArtwork,
+                    progress = item.progress,
+                    onClick = { onItemClick(item.id) },
+                    timeLabel = timeLabelFor(item),
+                )
+            }
+        }
+    }
+}

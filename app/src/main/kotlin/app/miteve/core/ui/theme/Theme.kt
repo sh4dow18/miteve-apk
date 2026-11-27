@@ -6,10 +6,23 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 
 private val DarkScheme = darkColorScheme(
+    primary = MiteveRed,
+    onPrimary = OnBackgroundDark,
+    background = BackgroundDark,
+    onBackground = OnBackgroundDark,
+    surface = SurfaceDark,
+    onSurface = OnSurfaceDark,
+    surfaceVariant = SurfaceVariantDark,
+    onSurfaceVariant = Gray300,
+    secondary = Gray300,
+    tertiary = Gray400,
+)
+
+private val LightScheme = lightColorScheme(
+    primary = MiteveRed,
     background = BackgroundDark,
     surface = SurfaceDark,
 )
-private val LightScheme = lightColorScheme()
 
 @Composable
 fun MiteveTheme(
