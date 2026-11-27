@@ -1,19 +1,25 @@
 package app.miteve.presentation
 
 import android.Manifest
+import android.app.PictureInPictureParams
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.util.Rational
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.core.content.ContextCompat
 import app.miteve.core.device.isTvDevice
 import app.miteve.core.ui.theme.MiteveTheme
+import app.miteve.presentation.feature.player.PlayerPipState
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MobileActivity : ComponentActivity() {
+    @Inject lateinit var pipState: PlayerPipState
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestNotificationPermission()
@@ -24,6 +30,20 @@ class MobileActivity : ComponentActivity() {
                     isTv = isTvDevice(this),
                     deepLinkIntent = deepLinkIntent,
                 )
+            }
+        }
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        // Solo phone: entrar a PiP si hay reproducción en curso. TV no usa PiP.
+        if (!isTvDevice(this) && pipState.inPlayer && pipState.isPlaying) {
+            try {
+                val params = PictureInPictureParams.Builder()
+                    .setAspectRatio(Rational(16, 9))
+                    .build()
+                enterPictureInPictureMode(params)
+            } catch (_: Exception) {
             }
         }
     }

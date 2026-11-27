@@ -8,6 +8,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,9 +31,21 @@ fun PlayerEntryPoint(
     contentId: String,
     isTv: Boolean,
     onBack: () -> Unit,
+    onNextEpisode: (season: Int, episode: Int) -> Unit,
     viewModel: PlayerViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is PlayerEvent.Next -> onNextEpisode(event.season, event.episode)
+            }
+        }
+    }
+    DisposableEffect(viewModel) {
+        viewModel.pipEnter()
+        onDispose { viewModel.pipExit() }
+    }
     if (isTv) {
         PlayerTvScreen(
             state = state,
@@ -62,6 +75,7 @@ fun PlayerMobileScreen(
         )
         is PlayerUiState.Ready -> {
             var showSkip by remember(state.skipIntro) { mutableStateOf(false) }
+            var showQuality by remember { mutableStateOf(false) }
             state.skipIntro?.let { range ->
                 LaunchedEffect(range, state.player) {
                     while (true) {
@@ -84,6 +98,16 @@ fun PlayerMobileScreen(
                         .padding(16.dp),
                 )
             }
+            if (!state.ended) {
+                Button(
+                    onClick = { showQuality = true },
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(16.dp),
+                ) {
+                    Text(text = "⚙ ${state.quality.label}")
+                }
+            }
             if (showSkip) {
                 Button(
                     onClick = { onIntent(PlayerIntent.SkipIntro) },
@@ -97,11 +121,25 @@ fun PlayerMobileScreen(
             if (state.ended) {
                 EndTimeOverlay(
                     title = state.content.title,
+                    autoplayIn = state.autoplayIn,
                     hasNext = state.nextEpisode != null,
                     onReplay = { onIntent(PlayerIntent.TogglePlay) },
+                    onNext = { onIntent(PlayerIntent.PlayNext) },
                     onBack = onBack,
                 )
             }
+            }
+            if (showQuality) {
+                QualityDialog(
+                    quality = state.quality,
+                    subtitlesEnabled = state.subtitlesEnabled,
+                    onSelect = {
+                        onIntent(PlayerIntent.SelectQuality(it))
+                        showQuality = false
+                    },
+                    onToggleSubtitles = { onIntent(PlayerIntent.ToggleSubtitles) },
+                    onDismiss = { showQuality = false },
+                )
             }
         }
     }
@@ -134,8 +172,10 @@ private fun PlayerSurface(
 @Composable
 private fun EndTimeOverlay(
     title: String,
+    autoplayIn: Int?,
     hasNext: Boolean,
     onReplay: () -> Unit,
+    onNext: () -> Unit,
     onBack: () -> Unit,
 ) {
     Box(
@@ -144,14 +184,60 @@ private fun EndTimeOverlay(
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(text = "Fin de $title")
-            Button(onClick = onReplay, modifier = Modifier.padding(top = 12.dp)) {
+            if (autoplayIn != null && hasNext) {
+                Text(
+                    text = "Siguiente episodio en $autoplayIn…",
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+                Button(onClick = onNext, modifier = Modifier.padding(top = 8.dp)) {
+                    Text(text = "Ver ahora")
+                }
+            } else if (hasNext) {
+                Button(onClick = onNext, modifier = Modifier.padding(top = 12.dp)) {
+                    Text(text = "Siguiente episodio")
+                }
+            }
+            Button(onClick = onReplay, modifier = Modifier.padding(top = 8.dp)) {
                 Text(text = "Ver de nuevo")
             }
             Button(onClick = onBack, modifier = Modifier.padding(top = 8.dp)) {
-                Text(text = if (hasNext) "Siguiente episodio" else "Volver")
+                Text(text = "Volver")
             }
         }
     }
+}
+
+@Composable
+private fun QualityDialog(
+    quality: QualityOption,
+    subtitlesEnabled: Boolean,
+    onSelect: (QualityOption) -> Unit,
+    onToggleSubtitles: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = "Calidad y subtítulos") },
+        text = {
+            Column {
+                QualityOption.entries.forEach { option ->
+                    val label = option.label + if (option == quality) " ✓" else ""
+                    androidx.compose.material3.TextButton(onClick = { onSelect(option) }) {
+                        Text(text = label)
+                    }
+                }
+                androidx.compose.material3.TextButton(onClick = onToggleSubtitles) {
+                    Text(text = if (subtitlesEnabled) "Subtítulos: activados ✓" else "Subtítulos: desactivados")
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = onDismiss) {
+                Text(text = "Cerrar")
+            }
+        },
+    )
 }
 
 @Composable

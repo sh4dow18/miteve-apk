@@ -11,6 +11,7 @@ import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import app.miteve.core.error.ErrorHandler
 import app.miteve.core.result.ApiResult
 import app.miteve.data.download.DownloadManagerHolder
@@ -24,8 +25,13 @@ import app.miteve.domain.usecase.TrackProgressUseCase
 import app.vercel.miteve.twa.BuildConfig
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -42,6 +48,7 @@ class PlayerViewModel @Inject constructor(
     private val sessionRepository: SessionRepository,
     private val errorHandler: ErrorHandler,
     private val downloadHolder: DownloadManagerHolder,
+    private val pipState: PlayerPipState,
     @ApplicationContext private val context: Context,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
@@ -58,9 +65,18 @@ class PlayerViewModel @Inject constructor(
     private val _uiState = MutableStateFlow<PlayerUiState>(PlayerUiState.Loading)
     val uiState: StateFlow<PlayerUiState> = _uiState.asStateFlow()
 
+    private val _events = MutableSharedFlow<PlayerEvent>(extraBufferCapacity = 1)
+    val events: SharedFlow<PlayerEvent> = _events.asSharedFlow()
+
     private var player: ExoPlayer? = null
+    private var trackSelector: DefaultTrackSelector? = null
     private var episodeId: String? = null
     private var listener: Player.Listener? = null
+    private var autoplayJob: Job? = null
+
+    companion object {
+        const val AUTOPLAY_SECONDS = 10
+    }
 
     init {
         load()
@@ -69,13 +85,28 @@ class PlayerViewModel @Inject constructor(
     fun onIntent(intent: PlayerIntent) {
         when (intent) {
             is PlayerIntent.TogglePlay -> togglePlay()
-            is PlayerIntent.Retry -> load()
+            is PlayerIntent.Retry -> {
+                cancelAutoplay()
+                load()
+            }
             is PlayerIntent.SkipIntro -> skipIntro()
             is PlayerIntent.OnEnded -> markEnded()
+            is PlayerIntent.PlayNext -> playNext()
+            is PlayerIntent.CancelAutoplay -> cancelAutoplay()
+            is PlayerIntent.SelectQuality -> selectQuality(intent.option)
+            is PlayerIntent.ToggleSubtitles -> toggleSubtitles()
         }
     }
 
     fun playerInstance(): ExoPlayer? = player
+
+    fun pipEnter() {
+        pipState.enter()
+    }
+
+    fun pipExit() {
+        pipState.exit()
+    }
 
     private fun streamUrl(contentId: String, season: Int, episode: Int): String {
         val base = BuildConfig.STREAM_HOST.trimEnd('/')
@@ -128,6 +159,7 @@ class PlayerViewModel @Inject constructor(
                     }
                     exoPlayer.play()
                     attachEndedListener(exoPlayer)
+                    pipState.syncPlaying(true)
                     _uiState.value = PlayerUiState.Ready(
                         content = result.data,
                         isPlaying = true,
@@ -174,10 +206,15 @@ class PlayerViewModel @Inject constructor(
             .setUpstreamDataSourceFactory(
                 DefaultHttpDataSource.Factory().setUserAgent("Miteve"),
             )
+        val selector = DefaultTrackSelector(context)
+        trackSelector = selector
         val created = ExoPlayer.Builder(context)
             .setMediaSourceFactory(DefaultMediaSourceFactory(cacheDataSource))
+            .setTrackSelector(selector)
             .build()
         player = created
+        val ready = _uiState.value as? PlayerUiState.Ready
+        applyTrackSettings(ready?.quality ?: QualityOption.AUTO, ready?.subtitlesEnabled ?: true)
         return created
     }
 
@@ -191,14 +228,17 @@ class PlayerViewModel @Inject constructor(
             current.pause()
             saveProgress(current.currentPosition / 1000)
             _uiState.value = state.copy(isPlaying = false)
+            pipState.syncPlaying(false)
         } else {
             if (state.ended) {
+                cancelAutoplay()
                 current.seekTo(0)
-                _uiState.value = state.copy(ended = false, isPlaying = true)
+                _uiState.value = state.copy(ended = false, isPlaying = true, autoplayIn = null)
             } else {
                 _uiState.value = state.copy(isPlaying = true)
             }
             current.play()
+            pipState.syncPlaying(true)
         }
     }
 
@@ -216,11 +256,79 @@ class PlayerViewModel @Inject constructor(
         val state = _uiState.value
         if (state is PlayerUiState.Ready && !state.ended) {
             _uiState.value = state.copy(ended = true, isPlaying = false)
+            pipState.syncPlaying(false)
             val duration = player?.duration ?: C.TIME_UNSET
             if (duration != C.TIME_UNSET && duration > 0) {
                 saveProgress(duration / 1000)
             }
+            if (state.nextEpisode != null) {
+                startAutoplay()
+            }
         }
+    }
+
+    private fun startAutoplay() {
+        autoplayJob?.cancel()
+        autoplayJob = viewModelScope.launch {
+            for (second in AUTOPLAY_SECONDS downTo 1) {
+                val current = _uiState.value
+                if (current !is PlayerUiState.Ready || !current.ended || current.nextEpisode == null) {
+                    return@launch
+                }
+                _uiState.value = current.copy(autoplayIn = second)
+                delay(1000)
+            }
+            val current = _uiState.value
+            if (current is PlayerUiState.Ready && current.ended && current.nextEpisode != null) {
+                _uiState.value = current.copy(autoplayIn = null)
+                _events.emit(PlayerEvent.Next(current.nextEpisode.seasonNumber, current.nextEpisode.episodeNumber))
+            }
+        }
+    }
+
+    private fun playNext() {
+        val state = _uiState.value as? PlayerUiState.Ready ?: return
+        val next = state.nextEpisode ?: return
+        cancelAutoplay()
+        viewModelScope.launch {
+            _events.emit(PlayerEvent.Next(next.seasonNumber, next.episodeNumber))
+        }
+    }
+
+    private fun cancelAutoplay() {
+        autoplayJob?.cancel()
+        autoplayJob = null
+        val state = _uiState.value
+        if (state is PlayerUiState.Ready && state.autoplayIn != null) {
+            _uiState.value = state.copy(autoplayIn = null)
+        }
+    }
+
+    private fun selectQuality(option: QualityOption) {
+        val state = _uiState.value as? PlayerUiState.Ready ?: return
+        if (state.quality == option) {
+            return
+        }
+        _uiState.value = state.copy(quality = option)
+        applyTrackSettings(option, state.subtitlesEnabled)
+    }
+
+    private fun toggleSubtitles() {
+        val state = _uiState.value as? PlayerUiState.Ready ?: return
+        _uiState.value = state.copy(subtitlesEnabled = !state.subtitlesEnabled)
+        applyTrackSettings(state.quality, !state.subtitlesEnabled)
+    }
+
+    private fun applyTrackSettings(option: QualityOption, subtitlesEnabled: Boolean) {
+        val selector = trackSelector ?: return
+        val params = selector.buildUponParameters()
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !subtitlesEnabled)
+        when (option) {
+            QualityOption.AUTO -> params.clearVideoSizeConstraints()
+            QualityOption.SD -> params.setMaxVideoSize(854, 480)
+            QualityOption.HD -> params.setMaxVideoSize(1280, 720)
+        }
+        selector.setParameters(params.build())
     }
 
     private fun saveProgress(timeSeconds: Long) {
@@ -237,6 +345,8 @@ class PlayerViewModel @Inject constructor(
     }
 
     override fun onCleared() {
+        autoplayJob?.cancel()
+        autoplayJob = null
         player?.let {
             try {
                 if (it.currentPosition > 0 && it.duration > 0) {

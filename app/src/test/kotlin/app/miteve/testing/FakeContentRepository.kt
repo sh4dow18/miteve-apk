@@ -21,6 +21,7 @@ class FakeContentRepository(
     var contents: List<Content> = listOf(Content(id = "c1", title = "Dune")),
     var genres: List<Genre> = listOf(Genre(id = 1, name = "Drama")),
     var seasons: List<Season> = emptyList(),
+    var next: NextEpisode? = null,
     var fail: Boolean = false,
 ) : ContentRepository {
     override fun continueWatching(): Flow<ApiResult<List<Content>>> =
@@ -95,5 +96,5 @@ class FakeContentRepository(
         ApiResult.Error("no metadata")
 
     override suspend fun nextEpisode(episodeId: String): ApiResult<NextEpisode?> =
-        ApiResult.Success(null)
+        ApiResult.Success(next)
 }

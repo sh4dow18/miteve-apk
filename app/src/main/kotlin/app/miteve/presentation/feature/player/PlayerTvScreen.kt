@@ -55,6 +55,7 @@ fun PlayerTvScreen(
         )
         is PlayerUiState.Ready -> {
             var showSkip by remember(state.skipIntro) { mutableStateOf(false) }
+            var showQuality by remember { mutableStateOf(false) }
             state.skipIntro?.let { range ->
                 LaunchedEffect(range, state.player) {
                     while (true) {
@@ -98,6 +99,35 @@ fun PlayerTvScreen(
                         .padding(16.dp),
                 )
             }
+            if (!state.ended) {
+                Button(
+                    onClick = { showQuality = !showQuality },
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(16.dp),
+                ) {
+                    Text(text = "⚙ ${state.quality.label}")
+                }
+            }
+            if (showQuality && !state.ended) {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 72.dp, end = 16.dp),
+                ) {
+                    QualityOption.entries.forEach { option ->
+                        Button(
+                            onClick = { onIntent(PlayerIntent.SelectQuality(option)) },
+                            modifier = Modifier.padding(bottom = 8.dp),
+                        ) {
+                            Text(text = option.label + if (option == state.quality) " ✓" else "")
+                        }
+                    }
+                    Button(onClick = { onIntent(PlayerIntent.ToggleSubtitles) }) {
+                        Text(text = if (state.subtitlesEnabled) "Subtítulos ✓" else "Subtítulos")
+                    }
+                }
+            }
             if (showSkip) {
                 Button(
                     onClick = { onIntent(PlayerIntent.SkipIntro) },
@@ -115,9 +145,28 @@ fun PlayerTvScreen(
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(text = "Fin de ${state.content.title}")
+                        if (state.autoplayIn != null && state.nextEpisode != null) {
+                            Text(
+                                text = "Siguiente episodio en ${state.autoplayIn}…",
+                                modifier = Modifier.padding(top = 8.dp),
+                            )
+                            Button(
+                                onClick = { onIntent(PlayerIntent.PlayNext) },
+                                modifier = Modifier.padding(top = 8.dp),
+                            ) {
+                                Text(text = "Ver ahora")
+                            }
+                        } else if (state.nextEpisode != null) {
+                            Button(
+                                onClick = { onIntent(PlayerIntent.PlayNext) },
+                                modifier = Modifier.padding(top = 12.dp),
+                            ) {
+                                Text(text = "Siguiente episodio")
+                            }
+                        }
                         Button(
                             onClick = { onIntent(PlayerIntent.TogglePlay) },
-                            modifier = Modifier.padding(top = 12.dp),
+                            modifier = Modifier.padding(top = 8.dp),
                         ) {
                             Text(text = "Ver de nuevo")
                         }
@@ -125,7 +174,7 @@ fun PlayerTvScreen(
                             onClick = onBack,
                             modifier = Modifier.padding(top = 8.dp),
                         ) {
-                            Text(text = if (state.nextEpisode != null) "Siguiente episodio" else "Volver")
+                            Text(text = "Volver")
                         }
                     }
                 }

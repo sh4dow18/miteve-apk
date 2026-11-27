@@ -4,6 +4,12 @@ import androidx.media3.exoplayer.ExoPlayer
 import app.miteve.domain.model.Content
 import app.miteve.domain.model.NextEpisode
 
+enum class QualityOption(val label: String) {
+    AUTO("Automática"),
+    SD("SD (480p)"),
+    HD("HD (720p)"),
+}
+
 sealed interface PlayerUiState {
     data object Loading : PlayerUiState
 
@@ -18,6 +24,9 @@ sealed interface PlayerUiState {
         val skipCredits: Long? = null,
         val ended: Boolean = false,
         val nextEpisode: NextEpisode? = null,
+        val autoplayIn: Int? = null,
+        val quality: QualityOption = QualityOption.AUTO,
+        val subtitlesEnabled: Boolean = true,
     ) : PlayerUiState
 
     data class Error(val message: String) : PlayerUiState
@@ -31,4 +40,16 @@ sealed interface PlayerIntent {
     data object SkipIntro : PlayerIntent
 
     data object OnEnded : PlayerIntent
+
+    data object PlayNext : PlayerIntent
+
+    data object CancelAutoplay : PlayerIntent
+
+    data class SelectQuality(val option: QualityOption) : PlayerIntent
+
+    data object ToggleSubtitles : PlayerIntent
+}
+
+sealed interface PlayerEvent {
+    data class Next(val season: Int, val episode: Int) : PlayerEvent
 }

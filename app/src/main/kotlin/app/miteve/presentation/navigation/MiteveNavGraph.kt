@@ -331,6 +331,10 @@ fun MiteveNavGraph(
                 contentId = contentId,
                 isTv = isTv,
                 onBack = { navController.popBackStack() },
+                onNextEpisode = { season, episode ->
+                    navController.popBackStack()
+                    navController.navigate(playerRoute(contentId, season, episode))
+                },
             )
         }
     }
