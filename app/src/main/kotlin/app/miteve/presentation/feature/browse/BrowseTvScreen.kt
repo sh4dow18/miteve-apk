@@ -20,12 +20,15 @@ import androidx.tv.material3.Text
 import app.miteve.core.ui.components.MiteveError
 import app.miteve.core.ui.components.MiteveLoading
 import app.miteve.core.ui.theme.MiteveDimens
+import app.miteve.domain.model.TmdbTitle
+import app.miteve.presentation.components.ContentRowTv
 import coil.compose.AsyncImage
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 fun BrowseTvScreen(
     onBack: () -> Unit,
+    onOpenBrowse: (TmdbTitle) -> Unit,
     viewModel: BrowseViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -82,6 +85,28 @@ fun BrowseTvScreen(
                         ) {
                             Text(text = "Solicitar contenido")
                         }
+                    }
+                    if (state.similarLoading) {
+                        MiteveLoading()
+                    } else if (state.similar.isNotEmpty()) {
+                        ContentRowTv(
+                            title = "Similares",
+                            items = state.similar.map {
+                                app.miteve.domain.model.Content(
+                                    id = "tmdb:${if (it.movie) "movie" else "tv"}:${it.id}",
+                                    title = it.title,
+                                    cover = it.poster,
+                                    year = it.year,
+                                    rating = it.rating,
+                                )
+                            },
+                            onItemClick = { id ->
+                                val item = state.similar.find { "tmdb:${if (it.movie) "movie" else "tv"}:${it.id}" == id }
+                                if (item != null) {
+                                    onOpenBrowse(item)
+                                }
+                            },
+                        )
                     }
                 }
             }

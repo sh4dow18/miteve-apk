@@ -26,3 +26,10 @@ class GetTmdbDetailUseCase @Inject constructor(
     suspend operator fun invoke(movie: Boolean, id: Long): ApiResult<TmdbDetail> =
         repository.detail(movie, id)
 }
+
+class GetTmdbSimilarUseCase @Inject constructor(
+    private val repository: TmdbRepository,
+) {
+    suspend operator fun invoke(movie: Boolean, id: Long): ApiResult<List<TmdbTitle>> =
+        repository.similar(movie, id)
+}

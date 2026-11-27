@@ -5,6 +5,7 @@ import app.cash.turbine.test
 import app.miteve.domain.session.Session
 import app.miteve.domain.session.SessionRepository
 import app.miteve.domain.usecase.GetTmdbDetailUseCase
+import app.miteve.domain.usecase.GetTmdbSimilarUseCase
 import app.miteve.domain.usecase.SubmitSuggestUseCase
 import app.miteve.testing.FakeContentRepository
 import app.miteve.testing.FakeTmdbRepository
@@ -47,6 +48,7 @@ class BrowseViewModelTest {
     fun `load expone detalle tmdb`() = runTest(dispatcher) {
         val vm = BrowseViewModel(
             GetTmdbDetailUseCase(FakeTmdbRepository()),
+            GetTmdbSimilarUseCase(FakeTmdbRepository()),
             SubmitSuggestUseCase(FakeContentRepository()),
             FakeSessionBrowse(),
             SavedStateHandle(mapOf("type" to "movie", "tmdbId" to "1")),
@@ -57,5 +59,36 @@ class BrowseViewModelTest {
             assertEquals("TMDB Detail", state.detail?.title)
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun `load expone similares tmdb`() = runTest(dispatcher) {
+        val vm = BrowseViewModel(
+            GetTmdbDetailUseCase(FakeTmdbRepository()),
+            GetTmdbSimilarUseCase(FakeTmdbRepository()),
+            SubmitSuggestUseCase(FakeContentRepository()),
+            FakeSessionBrowse(),
+            SavedStateHandle(mapOf("type" to "movie", "tmdbId" to "1")),
+        )
+        dispatcher.scheduler.advanceUntilIdle()
+        val state = vm.uiState.value
+        assertEquals(1, state.similar.size)
+        assertEquals("Similar", state.similar.first().title)
+        assertEquals(false, state.similarLoading)
+    }
+
+    @Test
+    fun `similares conservan flag de tipo para navegar`() = runTest(dispatcher) {
+        val vm = BrowseViewModel(
+            GetTmdbDetailUseCase(FakeTmdbRepository()),
+            GetTmdbSimilarUseCase(FakeTmdbRepository()),
+            SubmitSuggestUseCase(FakeContentRepository()),
+            FakeSessionBrowse(),
+            SavedStateHandle(mapOf("type" to "tv", "tmdbId" to "7")),
+        )
+        dispatcher.scheduler.advanceUntilIdle()
+        val item = vm.uiState.value.similar.first()
+        assertEquals(false, item.movie)
+        assertEquals(8L, item.id)
     }
 }

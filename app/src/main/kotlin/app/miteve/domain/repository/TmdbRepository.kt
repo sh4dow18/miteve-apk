@@ -13,4 +13,6 @@ interface TmdbRepository {
     suspend fun search(movie: Boolean, query: String): ApiResult<List<TmdbTitle>>
 
     suspend fun detail(movie: Boolean, id: Long): ApiResult<TmdbDetail>
+
+    suspend fun similar(movie: Boolean, id: Long): ApiResult<List<TmdbTitle>>
 }

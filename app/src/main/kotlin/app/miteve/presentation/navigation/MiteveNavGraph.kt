@@ -171,9 +171,15 @@ fun MiteveNavGraph(
             onGuardDenied = onGuardDenied,
         ) {
             if (isTv) {
-                BrowseTvScreen(onBack = { navController.popBackStack() })
+                BrowseTvScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenBrowse = { navController.navigate(browseRoute(it.movie, it.id)) },
+                )
             } else {
-                BrowseScreen(onBack = { navController.popBackStack() })
+                BrowseScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenBrowse = { navController.navigate(browseRoute(it.movie, it.id)) },
+                )
             }
         }
         composable(ROUTE_LOGIN) {

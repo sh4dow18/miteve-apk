@@ -31,4 +31,10 @@ class TmdbRemoteDataSource @Inject constructor(
 
     suspend fun tvDetail(id: Long): TmdbDetail =
         api.tvDetail(id, key()).toDomain(movie = false)
+
+    suspend fun similarMovies(id: Long): List<TmdbTitle> =
+        api.similarMovies(id, key()).results.map { it.toDomain(movie = true) }
+
+    suspend fun similarTv(id: Long): List<TmdbTitle> =
+        api.similarTv(id, key()).results.map { it.toDomain(movie = false) }
 }

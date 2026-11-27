@@ -57,4 +57,20 @@ interface TmdbApi {
         @Query("api_key") apiKey: String,
         @Query("language") language: String = "es-MX",
     ): TmdbDetailDto
+
+    @GET("movie/{id}/similar")
+    suspend fun similarMovies(
+        @Path("id") id: Long,
+        @Query("api_key") apiKey: String,
+        @Query("language") language: String = "es-MX",
+        @Query("page") page: Int = 1,
+    ): TmdbPagedDto
+
+    @GET("tv/{id}/similar")
+    suspend fun similarTv(
+        @Path("id") id: Long,
+        @Query("api_key") apiKey: String,
+        @Query("language") language: String = "es-MX",
+        @Query("page") page: Int = 1,
+    ): TmdbPagedDto
 }

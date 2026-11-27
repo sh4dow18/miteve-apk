@@ -26,15 +26,23 @@ import app.miteve.core.ui.components.MiteveError
 import app.miteve.core.ui.components.MiteveLoading
 import app.miteve.core.ui.components.MiteveStars
 import app.miteve.core.ui.theme.MiteveTheme
+import app.miteve.domain.model.TmdbTitle
+import app.miteve.presentation.components.ContentRow
 import coil.compose.AsyncImage
 
 @Composable
 fun BrowseScreen(
     onBack: () -> Unit,
+    onOpenBrowse: (TmdbTitle) -> Unit,
     viewModel: BrowseViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    BrowseContent(state = state, onIntent = viewModel::onIntent, onBack = onBack)
+    BrowseContent(
+        state = state,
+        onIntent = viewModel::onIntent,
+        onBack = onBack,
+        onOpenBrowse = onOpenBrowse,
+    )
 }
 
 @Composable
@@ -42,6 +50,7 @@ private fun BrowseContent(
     state: BrowseUiState,
     onIntent: (BrowseIntent) -> Unit,
     onBack: () -> Unit,
+    onOpenBrowse: (TmdbTitle) -> Unit,
 ) {
     when {
         state.isLoading -> MiteveLoading()
@@ -109,6 +118,28 @@ private fun BrowseContent(
                             Text(text = if (state.sending) "Enviando…" else "Solicitar contenido")
                         }
                     }
+                    if (state.similarLoading) {
+                        MiteveLoading()
+                    } else if (state.similar.isNotEmpty()) {
+                        ContentRow(
+                            title = "Similares",
+                            items = state.similar.map {
+                                app.miteve.domain.model.Content(
+                                    id = "tmdb:${if (it.movie) "movie" else "tv"}:${it.id}",
+                                    title = it.title,
+                                    cover = it.poster,
+                                    year = it.year,
+                                    rating = it.rating,
+                                )
+                            },
+                            onItemClick = { id ->
+                                val item = state.similar.find { "tmdb:${if (it.movie) "movie" else "tv"}:${it.id}" == id }
+                                if (item != null) {
+                                    onOpenBrowse(item)
+                                }
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -123,6 +154,7 @@ private fun BrowseContentPreview() {
             state = BrowseUiState(isLoading = false),
             onIntent = {},
             onBack = {},
+            onOpenBrowse = {},
         )
     }
 }

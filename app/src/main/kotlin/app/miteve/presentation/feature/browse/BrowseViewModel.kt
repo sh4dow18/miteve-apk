@@ -5,8 +5,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.miteve.core.result.ApiResult
 import app.miteve.domain.model.TmdbDetail
+import app.miteve.domain.model.TmdbTitle
 import app.miteve.domain.session.SessionRepository
 import app.miteve.domain.usecase.GetTmdbDetailUseCase
+import app.miteve.domain.usecase.GetTmdbSimilarUseCase
 import app.miteve.domain.usecase.SubmitSuggestUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,6 +27,8 @@ data class BrowseUiState(
     val sending: Boolean = false,
     val sent: Boolean = false,
     val error: String? = null,
+    val similar: List<TmdbTitle> = emptyList(),
+    val similarLoading: Boolean = false,
 )
 
 sealed interface BrowseIntent {
@@ -38,6 +42,7 @@ sealed interface BrowseIntent {
 @HiltViewModel
 class BrowseViewModel @Inject constructor(
     private val getDetail: GetTmdbDetailUseCase,
+    private val getSimilar: GetTmdbSimilarUseCase,
     private val submitSuggest: SubmitSuggestUseCase,
     private val sessionRepository: SessionRepository,
     savedStateHandle: SavedStateHandle,
@@ -72,9 +77,22 @@ class BrowseViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
             when (val result = getDetail(movie, id)) {
-                is ApiResult.Success -> _uiState.update { it.copy(isLoading = false, detail = result.data) }
+                is ApiResult.Success -> {
+                    _uiState.update { it.copy(isLoading = false, detail = result.data) }
+                    loadSimilar(movie, id)
+                }
                 is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, error = result.message) }
                 is ApiResult.Loading -> _uiState.update { it.copy(isLoading = true) }
+            }
+        }
+    }
+
+    private fun loadSimilar(movie: Boolean, id: Long) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(similarLoading = true) }
+            when (val result = getSimilar(movie, id)) {
+                is ApiResult.Success -> _uiState.update { it.copy(similarLoading = false, similar = result.data) }
+                else -> _uiState.update { it.copy(similarLoading = false) }
             }
         }
     }

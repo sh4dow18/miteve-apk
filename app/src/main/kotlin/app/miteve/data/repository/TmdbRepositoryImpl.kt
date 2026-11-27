@@ -70,6 +70,14 @@ class TmdbRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun similar(movie: Boolean, id: Long): ApiResult<List<TmdbTitle>> = runCatchingApi {
+        if (movie) {
+            remote.similarMovies(id)
+        } else {
+            remote.similarTv(id)
+        }
+    }
+
     private suspend fun <T> runCatchingApi(block: suspend () -> T): ApiResult<T> = try {
         ApiResult.Success(block())
     } catch (throwable: Throwable) {

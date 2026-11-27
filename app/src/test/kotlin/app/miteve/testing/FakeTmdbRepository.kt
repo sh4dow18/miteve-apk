@@ -18,4 +18,7 @@ class FakeTmdbRepository : TmdbRepository {
 
     override suspend fun detail(movie: Boolean, id: Long): ApiResult<TmdbDetail> =
         ApiResult.Success(TmdbDetail(id = id, title = "TMDB Detail", movie = movie))
+
+    override suspend fun similar(movie: Boolean, id: Long): ApiResult<List<TmdbTitle>> =
+        ApiResult.Success(listOf(TmdbTitle(id = id + 1, title = "Similar", movie = movie)))
 }
