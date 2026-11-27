@@ -22,12 +22,15 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.tv.material3.ExperimentalTvMaterial3Api
+import androidx.tv.material3.FilterChip
 import app.miteve.core.ui.components.MiteveEmpty
 import app.miteve.core.ui.components.MiteveError
 import app.miteve.core.ui.components.MiteveLoading
 import app.miteve.core.ui.theme.MiteveDimens
 import app.miteve.presentation.components.ContentCardTv
 import app.miteve.presentation.navigation.detailRoute
+import app.miteve.presentation.navigation.genreRoute
 import app.miteve.presentation.navigation.playerRoute
 
 @Composable
@@ -41,6 +44,7 @@ fun SearchTvScreen(
         state = state,
         onIntent = viewModel::onIntent,
         onOpenDetail = { onNavigate(detailRoute(it)) },
+        onOpenGenre = { onNavigate(genreRoute(it)) },
         onPlay = { onNavigate(playerRoute(it)) },
         focusRequester = focusRequester,
     )
@@ -49,11 +53,13 @@ fun SearchTvScreen(
     }
 }
 
+@OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun SearchTvContent(
     state: SearchUiState,
     onIntent: (SearchIntent) -> Unit,
     onOpenDetail: (String) -> Unit,
+    onOpenGenre: (Long) -> Unit,
     onPlay: (String) -> Unit,
     focusRequester: FocusRequester,
 ) {
@@ -81,7 +87,12 @@ private fun SearchTvContent(
                 modifier = Modifier.padding(vertical = 12.dp),
             ) {
                 items(state.genres, key = { it.id }) { genre ->
-                    Text(text = genre.name)
+                    FilterChip(
+                        selected = false,
+                        onClick = { onOpenGenre(genre.id) },
+                    ) {
+                        Text(text = genre.name)
+                    }
                 }
             }
         }

@@ -13,7 +13,10 @@ const val ROUTE_HOME = "home"
 const val ROUTE_MOVIES = "movies"
 const val ROUTE_SERIES = "tv-shows"
 const val ROUTE_SEARCH = "search"
-const val ROUTE_GENRE = "genre"
+const val ROUTE_GENRE = "genre?genreId={genreId}"
+
+fun genreRoute(genreId: Long? = null): String =
+    if (genreId == null) ROUTE_GENRE.substringBefore("?") else "genre?genreId=$genreId"
 const val ROUTE_DOWNLOADS = "downloads"
 const val ROUTE_PROFILE = "profile"
 const val ROUTE_DETAIL = "content/{contentId}"
@@ -27,6 +30,7 @@ const val ROUTE_APP_INFO = "app-info"
 const val ROUTE_BUG = "bug-report"
 const val ROUTE_SUGGEST = "suggest-content"
 const val ROUTE_BROWSE = "browse/{type}/{tmdbId}"
+const val ROUTE_NOT_FOUND = "not-found"
 const val ROUTE_MAINTENANCE = "maintenance"
 
 fun browseRoute(movie: Boolean, tmdbId: Long): String =

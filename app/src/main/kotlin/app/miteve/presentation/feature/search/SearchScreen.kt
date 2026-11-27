@@ -29,8 +29,8 @@ import app.miteve.core.ui.components.MiteveError
 import app.miteve.core.ui.components.MiteveLoading
 import app.miteve.core.ui.theme.MiteveTheme
 import app.miteve.presentation.components.ContentCard
-import app.miteve.presentation.navigation.ROUTE_GENRE
 import app.miteve.presentation.navigation.detailRoute
+import app.miteve.presentation.navigation.genreRoute
 
 @Composable
 fun SearchScreen(
@@ -42,7 +42,7 @@ fun SearchScreen(
         state = state,
         onIntent = viewModel::onIntent,
         onOpenDetail = { onNavigate(detailRoute(it)) },
-        onOpenGenre = { onNavigate(ROUTE_GENRE) },
+        onOpenGenre = { onNavigate(genreRoute(it)) },
     )
 }
 
@@ -51,7 +51,7 @@ private fun SearchContent(
     state: SearchUiState,
     onIntent: (SearchIntent) -> Unit,
     onOpenDetail: (String) -> Unit,
-    onOpenGenre: () -> Unit,
+    onOpenGenre: (Long) -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -81,7 +81,7 @@ private fun SearchContent(
                 items(state.genres, key = { it.id }) { genre ->
                     FilterChip(
                         selected = false,
-                        onClick = { onOpenGenre() },
+                        onClick = { onOpenGenre(genre.id) },
                         label = { Text(text = genre.name) },
                     )
                 }

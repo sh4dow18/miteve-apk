@@ -21,6 +21,7 @@ import app.miteve.presentation.navigation.MiteveNavGraph
 import app.miteve.presentation.navigation.ROUTE_DETAIL
 import app.miteve.presentation.navigation.ROUTE_LOGIN
 import app.miteve.presentation.navigation.ROUTE_MAINTENANCE
+import app.miteve.presentation.navigation.ROUTE_NOT_FOUND
 import app.miteve.presentation.navigation.ROUTE_PLAYER
 import app.miteve.presentation.navigation.ROUTE_REGISTER
 import app.miteve.presentation.navigation.ROUTE_SWITCH
@@ -43,7 +44,10 @@ fun MiteveApp(
     val navController = rememberNavController()
     LaunchedEffect(deepLinkIntent) {
         if (deepLinkIntent != null) {
-            navController.handleDeepLink(deepLinkIntent)
+            val handled = navController.handleDeepLink(deepLinkIntent)
+            if (!handled) {
+                navController.navigate(ROUTE_NOT_FOUND)
+            }
         }
     }
     LaunchedEffect(Unit) {
@@ -62,7 +66,8 @@ fun MiteveApp(
         currentRoute == ROUTE_LOGIN ||
         currentRoute == ROUTE_REGISTER ||
         currentRoute == ROUTE_SWITCH ||
-        currentRoute == ROUTE_MAINTENANCE
+        currentRoute == ROUTE_MAINTENANCE ||
+        currentRoute == ROUTE_NOT_FOUND
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },

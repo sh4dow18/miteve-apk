@@ -1,5 +1,6 @@
 package app.miteve.presentation.feature.genre
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.miteve.core.result.ApiResult
@@ -17,7 +18,9 @@ import javax.inject.Inject
 class GenreViewModel @Inject constructor(
     private val getGenres: GetGenresUseCase,
     private val getByGenre: GetContentsByGenreUseCase,
+    savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
+    private val preselectedId: Long? = savedStateHandle.get<String>("genreId")?.toLongOrNull()
     private val _uiState = MutableStateFlow(GenreUiState())
     val uiState: StateFlow<GenreUiState> = _uiState.asStateFlow()
 
@@ -47,8 +50,13 @@ class GenreViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, message = null) }
             when (val result = getGenres()) {
-                is ApiResult.Success -> _uiState.update {
-                    it.copy(isLoading = false, genres = result.data)
+                is ApiResult.Success -> {
+                    _uiState.update { it.copy(isLoading = false, genres = result.data) }
+                    preselectedId?.let { id ->
+                        if (result.data.any { it.id == id }) {
+                            loadByGenre(id, 0)
+                        }
+                    }
                 }
                 is ApiResult.Error -> _uiState.update {
                     it.copy(isLoading = false, message = result.message)

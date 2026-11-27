@@ -39,6 +39,8 @@ import app.miteve.presentation.feature.profile.ProfileScreen
 import app.miteve.presentation.feature.profile.ProfileTvScreen
 import app.miteve.presentation.feature.maintenance.MaintenanceScreen
 import app.miteve.presentation.feature.maintenance.MaintenanceTvScreen
+import app.miteve.presentation.feature.notfound.NotFoundScreen
+import app.miteve.presentation.feature.notfound.NotFoundTvScreen
 import app.miteve.presentation.feature.profiles.ProfilesScreen
 import app.miteve.presentation.feature.profiles.ProfilesTvScreen
 import app.miteve.presentation.feature.register.RegisterScreen
@@ -92,11 +94,33 @@ fun MiteveNavGraph(
                 SearchScreen(onNavigate = navController::navigate)
             }
         }
-        composable(ROUTE_GENRE) {
+        composable(
+            route = ROUTE_GENRE,
+            arguments = listOf(navArgument("genreId") {
+                type = NavType.StringType
+                nullable = true
+                defaultValue = null
+            }),
+        ) {
             if (isTv) {
                 GenreTvScreen(onNavigate = navController::navigate)
             } else {
                 GenreScreen(onNavigate = navController::navigate)
+            }
+        }
+        composable(ROUTE_NOT_FOUND) {
+            if (isTv) {
+                NotFoundTvScreen(
+                    onHome = { navController.navigate(ROUTE_HOME) { popUpTo(navController.graph.startDestinationId) } },
+                    onSearch = { navController.navigate(ROUTE_SEARCH) },
+                    onBack = { navController.popBackStack() },
+                )
+            } else {
+                NotFoundScreen(
+                    onHome = { navController.navigate(ROUTE_HOME) { popUpTo(navController.graph.startDestinationId) } },
+                    onSearch = { navController.navigate(ROUTE_SEARCH) },
+                    onBack = { navController.popBackStack() },
+                )
             }
         }
         composable(ROUTE_FAQ) {
