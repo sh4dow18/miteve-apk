@@ -18,6 +18,8 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): MiteveDatabase =
+        // Pre-release: destructive fallback. Antes del primer release en Play,
+        // agregar Migration(1..4) explícitas y quitar este fallback.
         Room.databaseBuilder(context, MiteveDatabase::class.java, "miteve.db")
             .fallbackToDestructiveMigration()
             .build()

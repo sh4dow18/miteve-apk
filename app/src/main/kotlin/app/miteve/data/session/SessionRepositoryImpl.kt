@@ -18,11 +18,11 @@ class SessionRepositoryImpl @Inject constructor(
         tokenStore.profileIdFlow(),
         tokenStore.profileNameFlow(),
     ) { token, profileId, profileName ->
-        val loggedIn = !token.isNullOrBlank()
+        val loggedIn = !token.isNullOrBlank() && (token?.let { !JwtDecoder.isExpired(it) } == true)
         Session(
             isLoggedIn = loggedIn,
-            isAdmin = token?.let { JwtDecoder.isAdmin(it) } == true,
-            profile = if (profileId != null) {
+            isAdmin = token?.let { JwtDecoder.isAdmin(it) } == true && loggedIn,
+            profile = if (loggedIn && profileId != null) {
                 Profile(id = profileId, name = profileName.orEmpty())
             } else {
                 null
