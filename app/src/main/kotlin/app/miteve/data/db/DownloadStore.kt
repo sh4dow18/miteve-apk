@@ -47,6 +47,9 @@ interface DownloadDao {
     @Query("UPDATE downloads SET state = 'FAILED' WHERE download_key = :dlKey")
     suspend fun markFailed(dlKey: String)
 
+    @Query("SELECT COALESCE(SUM(sizeBytes), 0) FROM downloads")
+    suspend fun downloadedBytes(): Long
+
     @Query("DELETE FROM downloads WHERE download_key = :dlKey")
     suspend fun deleteByKey(dlKey: String)
 }

@@ -21,6 +21,12 @@ class DownloadManagerHolder @Inject constructor(
     private val downloadDir: File = File(context.cacheDir, "miteve_downloads").apply { mkdirs() }
     private val databaseProvider = StandaloneDatabaseProvider(context)
     val cache = SimpleCache(downloadDir, NoOpCacheEvictor(), databaseProvider)
+
+    fun freeBytes(): Long = try {
+        downloadDir.usableSpace
+    } catch (_: Exception) {
+        0L
+    }
     val manager: DownloadManager by lazy {
         DownloadManager(
             context,

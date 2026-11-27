@@ -158,7 +158,10 @@ class DetailViewModel @Inject constructor(
         viewModelScope.launch {
             val content = _uiState.value.content ?: return@launch
             try {
-                enqueueMovie(content.id, content.title, content.displayArtwork, "")
+                when (val r = enqueueMovie(content.id, content.title, content.displayArtwork, "")) {
+                    is ApiResult.Error -> _uiState.update { it.copy(message = r.message) }
+                    else -> Unit
+                }
             } catch (_: Exception) {
             }
         }
@@ -169,15 +172,20 @@ class DetailViewModel @Inject constructor(
             val content = _uiState.value.content ?: return@launch
             val ep = _uiState.value.currentSeason?.episodes?.find { it.episodeNumber == episode }
             try {
-                enqueueEpisode(
-                    content.id,
-                    content.title,
-                    content.displayArtwork,
-                    "",
-                    season,
-                    episode,
-                    ep?.title.orEmpty(),
-                )
+                when (
+                    val r = enqueueEpisode(
+                        content.id,
+                        content.title,
+                        content.displayArtwork,
+                        "",
+                        season,
+                        episode,
+                        ep?.title.orEmpty(),
+                    )
+                ) {
+                    is ApiResult.Error -> _uiState.update { it.copy(message = r.message) }
+                    else -> Unit
+                }
             } catch (_: Exception) {
             }
         }
@@ -187,19 +195,28 @@ class DetailViewModel @Inject constructor(
         viewModelScope.launch {
             val content = _uiState.value.content ?: return@launch
             val season = _uiState.value.currentSeason ?: return@launch
+            var blocked = 0
             season.episodes.forEach { ep ->
                 try {
-                    enqueueEpisode(
-                        content.id,
-                        content.title,
-                        ep.cover.ifBlank { content.displayArtwork },
-                        "",
-                        season.seasonNumber,
-                        ep.episodeNumber,
-                        ep.title,
-                    )
+                    when (
+                        val r = enqueueEpisode(
+                            content.id,
+                            content.title,
+                            ep.cover.ifBlank { content.displayArtwork },
+                            "",
+                            season.seasonNumber,
+                            ep.episodeNumber,
+                            ep.title,
+                        )
+                    ) {
+                        is ApiResult.Error -> blocked++
+                        else -> Unit
+                    }
                 } catch (_: Exception) {
                 }
+            }
+            if (blocked > 0) {
+                _uiState.update { it.copy(message = "Cuota de descargas llena. Libera espacio o aumenta la cuota en Descargas.") }
             }
         }
     }
@@ -210,19 +227,28 @@ class DetailViewModel @Inject constructor(
             val season = _uiState.value.currentSeason ?: return@launch
             val lo = minOf(from, to).coerceAtLeast(1)
             val hi = maxOf(from, to)
+            var blocked = 0
             season.episodes.filter { it.episodeNumber in lo..hi }.forEach { ep ->
                 try {
-                    enqueueEpisode(
-                        content.id,
-                        content.title,
-                        ep.cover.ifBlank { content.displayArtwork },
-                        "",
-                        season.seasonNumber,
-                        ep.episodeNumber,
-                        ep.title,
-                    )
+                    when (
+                        val r = enqueueEpisode(
+                            content.id,
+                            content.title,
+                            ep.cover.ifBlank { content.displayArtwork },
+                            "",
+                            season.seasonNumber,
+                            ep.episodeNumber,
+                            ep.title,
+                        )
+                    ) {
+                        is ApiResult.Error -> blocked++
+                        else -> Unit
+                    }
                 } catch (_: Exception) {
                 }
+            }
+            if (blocked > 0) {
+                _uiState.update { it.copy(message = "Cuota de descargas llena. Libera espacio o aumenta la cuota en Descargas.") }
             }
         }
     }

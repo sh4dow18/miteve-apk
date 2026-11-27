@@ -12,7 +12,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -21,8 +23,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.tv.material3.Button
 import androidx.tv.material3.Card
 import androidx.tv.material3.ExperimentalTvMaterial3Api
+import androidx.tv.material3.FilterChip
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Text
@@ -39,13 +43,14 @@ fun DownloadsTvScreen(
     viewModel: DownloadsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var quotaExpanded by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) {
         focusRequester.requestFocus()
     }
     when {
         state.isLoading -> MiteveLoading()
-        state.items.isEmpty() -> Column(
+        state.items.isEmpty() && state.storage == null -> Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(
@@ -71,6 +76,46 @@ fun DownloadsTvScreen(
             item(key = "header") {
                 Text(text = "Descargas Offline", style = MaterialTheme.typography.headlineSmall)
             }
+            state.storage?.let { storage ->
+                item(key = "storage") {
+                    Text(
+                        text = "${storage.locationLabel} • ${formatBytes(storage.usedBytes)} de " +
+                            "${formatBytes(storage.quotaBytes)} usados" +
+                            if (storage.freeBytes > 0) " • ${formatBytes(storage.freeBytes)} libres" else "",
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                    if (!quotaExpanded) {
+                        Button(
+                            onClick = { quotaExpanded = true },
+                            modifier = Modifier.padding(top = 8.dp),
+                        ) {
+                            Text(text = "Cambiar cuota")
+                        }
+                    } else {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(top = 8.dp),
+                        ) {
+                            QUOTA_PRESETS.forEach { preset ->
+                                FilterChip(
+                                    selected = preset == storage.quotaBytes,
+                                    onClick = {
+                                        viewModel.onIntent(DownloadsIntent.QuotaSelect(preset))
+                                        quotaExpanded = false
+                                    },
+                                ) {
+                                    Text(text = formatBytes(preset))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if (state.items.isEmpty()) {
+                item(key = "empty") {
+                    MiteveEmpty(message = "Sin descargas. Descarga desde el detalle.")
+                }
+            }
             items(state.items, key = { it.key }) { item ->
                 Card(
                     onClick = { onNavigate(playerRoute(item.contentId)) },
@@ -90,7 +135,12 @@ fun DownloadsTvScreen(
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(text = item.title)
-                            Text(text = "${item.state} ${item.progress}%")
+                            val sub = buildString {
+                                if (item.seasonNumber > 0) append("T${item.seasonNumber} E${item.episodeNumber} • ")
+                                append("${item.state} ${item.progress}%")
+                                if (item.sizeBytes > 0) append(" • ${formatBytes(item.sizeBytes)}")
+                            }
+                            Text(text = sub)
                             Row {
                                 if (item.state == "DOWNLOADING" || item.state == "QUEUED") {
                                     OutlinedButton(

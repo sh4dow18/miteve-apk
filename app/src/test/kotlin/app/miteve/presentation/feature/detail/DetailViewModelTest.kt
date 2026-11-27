@@ -83,4 +83,32 @@ class DetailViewModelTest {
             cancelAndIgnoreRemainingEvents()
         }
     }
+
+    @Test
+    fun `cuota llena muestra mensaje en vez de encolar`() = runTest(dispatcher) {
+        val dl = FakeDownloadRepository().apply {
+            quotaBytes = 1024
+            usedBytes = 2048
+        }
+        val vm = buildVm(dl = dl)
+        dispatcher.scheduler.advanceUntilIdle()
+        vm.onIntent(DetailIntent.DownloadMovie)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(1, dl.enqueueCalls)
+        assertEquals("Cuota de descargas llena.", vm.uiState.value.message)
+    }
+
+    @Test
+    fun `cuota disponible encola sin mensaje`() = runTest(dispatcher) {
+        val dl = FakeDownloadRepository().apply {
+            quotaBytes = 2L * 1024 * 1024 * 1024
+            usedBytes = 0
+        }
+        val vm = buildVm(dl = dl)
+        dispatcher.scheduler.advanceUntilIdle()
+        vm.onIntent(DetailIntent.DownloadMovie)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(1, dl.enqueueCalls)
+        assertEquals(null, vm.uiState.value.message)
+    }
 }

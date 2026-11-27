@@ -1,6 +1,8 @@
 package app.miteve.domain.usecase
 
+import app.miteve.core.result.ApiResult
 import app.miteve.domain.model.Download
+import app.miteve.domain.model.DownloadStorage
 import app.miteve.domain.repository.DownloadRepository
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
@@ -14,7 +16,7 @@ class ObserveDownloadsUseCase @Inject constructor(
 class EnqueueMovieDownloadUseCase @Inject constructor(
     private val repository: DownloadRepository,
 ) {
-    suspend operator fun invoke(contentId: String, title: String, cover: String, remoteUrl: String = "") =
+    suspend operator fun invoke(contentId: String, title: String, cover: String, remoteUrl: String = ""): ApiResult<Unit> =
         repository.enqueueMovie(contentId, title, cover, remoteUrl)
 }
 
@@ -29,7 +31,7 @@ class EnqueueEpisodeDownloadUseCase @Inject constructor(
         season: Int,
         episode: Int,
         episodeTitle: String,
-    ) = repository.enqueueEpisode(contentId, title, cover, remoteUrl, season, episode, episodeTitle)
+    ): ApiResult<Unit> = repository.enqueueEpisode(contentId, title, cover, remoteUrl, season, episode, episodeTitle)
 }
 
 class RemoveDownloadUseCase @Inject constructor(
@@ -55,4 +57,16 @@ class FindLocalDownloadUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(contentId: String, season: Int = 0, episode: Int = 0): Download? =
         repository.findLocal(contentId, season, episode)
+}
+
+class GetDownloadStorageUseCase @Inject constructor(
+    private val repository: DownloadRepository,
+) {
+    suspend operator fun invoke(): DownloadStorage = repository.storageInfo()
+}
+
+class SetDownloadQuotaUseCase @Inject constructor(
+    private val repository: DownloadRepository,
+) {
+    suspend operator fun invoke(bytes: Long) = repository.setQuotaBytes(bytes)
 }

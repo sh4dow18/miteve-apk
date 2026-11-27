@@ -7,16 +7,20 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
+import app.miteve.core.result.ApiResult
 import app.miteve.data.db.DownloadDao
 import app.miteve.data.db.DownloadEntity
 import app.miteve.data.db.buildDownloadKey
 import app.miteve.data.download.DownloadManagerHolder
 import app.miteve.data.mapper.toDomain
+import app.miteve.data.store.DownloadPrefs
 import app.miteve.data.work.DownloadWorker
 import app.miteve.domain.model.Download
+import app.miteve.domain.model.DownloadStorage
 import app.miteve.domain.repository.DownloadRepository
 import app.vercel.miteve.twa.BuildConfig
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
@@ -25,10 +29,12 @@ class DownloadRepositoryImpl @Inject constructor(
     private val dao: DownloadDao,
     private val workManager: WorkManager,
     private val holder: DownloadManagerHolder,
+    private val prefs: DownloadPrefs,
 ) : DownloadRepository {
     override fun observe(): Flow<List<Download>> = dao.observeAll().map { list -> list.map { it.toDomain() } }
 
-    override suspend fun enqueueMovie(contentId: String, title: String, cover: String, remoteUrl: String) {
+    override suspend fun enqueueMovie(contentId: String, title: String, cover: String, remoteUrl: String): ApiResult<Unit> {
+        checkQuota()?.let { return it }
         val key = buildDownloadKey(contentId)
         val url = remoteUrl.ifBlank { defaultUrl(contentId, null, null) }
         dao.upsert(
@@ -44,6 +50,7 @@ class DownloadRepositoryImpl @Inject constructor(
             ),
         )
         enqueueWork(key, url)
+        return ApiResult.Success(Unit)
     }
 
     override suspend fun enqueueEpisode(
@@ -54,7 +61,8 @@ class DownloadRepositoryImpl @Inject constructor(
         season: Int,
         episode: Int,
         episodeTitle: String,
-    ) {
+    ): ApiResult<Unit> {
+        checkQuota()?.let { return it }
         val key = buildDownloadKey(contentId, season, episode)
         val url = remoteUrl.ifBlank { defaultUrl(contentId, season, episode) }
         dao.upsert(
@@ -73,6 +81,7 @@ class DownloadRepositoryImpl @Inject constructor(
             ),
         )
         enqueueWork(key, url)
+        return ApiResult.Success(Unit)
     }
 
     override suspend fun remove(key: String) {
@@ -141,6 +150,36 @@ class DownloadRepositoryImpl @Inject constructor(
         } catch (_: Exception) {
             null
         }
+    }
+
+    override suspend fun storageInfo(): DownloadStorage {
+        val quota = try {
+            prefs.quotaBytesFlow().first()
+        } catch (_: Exception) {
+            DownloadPrefs.DEFAULT_QUOTA_BYTES
+        }
+        val used = try {
+            dao.downloadedBytes()
+        } catch (_: Exception) {
+            0L
+        }
+        return DownloadStorage(
+            usedBytes = used,
+            quotaBytes = quota,
+            freeBytes = holder.freeBytes(),
+        )
+    }
+
+    override suspend fun setQuotaBytes(bytes: Long) {
+        prefs.setQuotaBytes(bytes)
+    }
+
+    private suspend fun checkQuota(): ApiResult.Error? {
+        val info = storageInfo()
+        if (info.usedBytes < info.quotaBytes) return null
+        return ApiResult.Error(
+            "Cuota de descargas llena. Libera espacio o aumenta la cuota en Descargas.",
+        )
     }
 
     private fun defaultUrl(contentId: String, season: Int?, episode: Int?): String {

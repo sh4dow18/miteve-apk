@@ -1,6 +1,7 @@
 package app.miteve.presentation.feature.detail
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,12 +22,16 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
@@ -83,15 +88,23 @@ private fun DetailContent(
     onIntent: (DetailIntent) -> Unit,
     onBack: () -> Unit,
 ) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(state.message, state.content) {
+        val msg = state.message
+        if (msg != null && state.content != null) {
+            snackbarHostState.showSnackbar(msg)
+        }
+    }
     when {
         state.isLoading -> MiteveLoading()
         state.content == null -> MiteveError(
             message = state.message ?: "No se pudo cargar",
             onRetry = { onIntent(DetailIntent.Retry) },
         )
-        else -> LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-        ) {
+        else -> Box(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+            ) {
             item(key = "header") {
                 DetailHeader(
                     content = state.content,
@@ -253,6 +266,13 @@ private fun DetailContent(
                     }
                 }
             }
+        }
+        SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(16.dp),
+            )
         }
     }
 }

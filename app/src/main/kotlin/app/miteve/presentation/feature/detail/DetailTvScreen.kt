@@ -98,6 +98,14 @@ private fun DetailTvContent(
                 )
                 .focusRequester(focusRequester),
         ) {
+            if (state.message != null) {
+                item(key = "message") {
+                    Text(
+                        text = state.message,
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    )
+                }
+            }
             item(key = "header") {
                 Column {
                     Text(
