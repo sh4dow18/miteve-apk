@@ -14,5 +14,9 @@ interface SessionRepository {
 
     val userId: Flow<Long?>
 
+    val analyticsEnabled: Flow<Boolean>
+
+    suspend fun setAnalyticsEnabled(enabled: Boolean)
+
     suspend fun logout()
 }

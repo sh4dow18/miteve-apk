@@ -1,5 +1,7 @@
 package app.miteve.di
 
+import app.miteve.core.analytics.CrashReporter
+import app.miteve.core.analytics.LogcatCrashReporter
 import app.miteve.data.repository.AdminRepositoryImpl
 import app.miteve.data.repository.AuthRepositoryImpl
 import app.miteve.data.repository.ContentRepositoryImpl
@@ -46,6 +48,10 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindHealthRepository(impl: HealthRepositoryImpl): HealthRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindCrashReporter(impl: LogcatCrashReporter): CrashReporter
 
     @Binds
     @Singleton

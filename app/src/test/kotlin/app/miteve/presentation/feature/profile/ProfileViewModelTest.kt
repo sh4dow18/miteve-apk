@@ -17,6 +17,9 @@ import org.junit.Before
 private class FakeSessionRepo : SessionRepository {
     override val session: Flow<Session> = flowOf(Session(isLoggedIn = true))
     override val userId: Flow<Long?> = flowOf(7)
+    override val analyticsEnabled: Flow<Boolean> = flowOf(true)
+
+    override suspend fun setAnalyticsEnabled(enabled: Boolean) = Unit
     override suspend fun logout() = Unit
 }
 

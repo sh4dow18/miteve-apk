@@ -21,6 +21,9 @@ import org.junit.Test
 private class FakeSessionLogged : SessionRepository {
     override val session: Flow<Session> = flowOf(Session(isLoggedIn = true, profile = Profile(id = "1", name = "Casa")))
     override val userId: Flow<Long?> = flowOf(7)
+    override val analyticsEnabled: Flow<Boolean> = flowOf(true)
+
+    override suspend fun setAnalyticsEnabled(enabled: Boolean) = Unit
     override suspend fun logout() = Unit
 }
 

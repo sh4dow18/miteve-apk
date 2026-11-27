@@ -34,6 +34,12 @@ class SessionRepositoryImpl @Inject constructor(
         token?.let { JwtDecoder.userId(it) }
     }
 
+    override val analyticsEnabled: Flow<Boolean> = tokenStore.analyticsEnabledFlow()
+
+    override suspend fun setAnalyticsEnabled(enabled: Boolean) {
+        tokenStore.setAnalyticsEnabled(enabled)
+    }
+
     override suspend fun logout() {
         tokenStore.clear()
     }

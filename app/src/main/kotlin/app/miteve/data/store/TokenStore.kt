@@ -1,6 +1,7 @@
 package app.miteve.data.store
 
 import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -19,6 +20,7 @@ class TokenStore @Inject constructor(
     private val tokenKey = stringPreferencesKey("miteve_token")
     private val profileIdKey = stringPreferencesKey("miteve_profile_id")
     private val profileNameKey = stringPreferencesKey("miteve_profile_name")
+    private val analyticsKey = booleanPreferencesKey("miteve_analytics_opt_in")
 
     fun tokenFlow(): Flow<String?> = context.sessionDataStore.data.map { it[tokenKey] }
 
@@ -37,6 +39,13 @@ class TokenStore @Inject constructor(
     fun profileIdFlow(): Flow<String?> = context.sessionDataStore.data.map { it[profileIdKey] }
 
     fun profileNameFlow(): Flow<String?> = context.sessionDataStore.data.map { it[profileNameKey] }
+
+    fun analyticsEnabledFlow(): Flow<Boolean> =
+        context.sessionDataStore.data.map { it[analyticsKey] ?: true }
+
+    suspend fun setAnalyticsEnabled(enabled: Boolean) {
+        context.sessionDataStore.edit { it[analyticsKey] = enabled }
+    }
 
     suspend fun saveProfile(id: String, name: String) {
         context.sessionDataStore.edit {

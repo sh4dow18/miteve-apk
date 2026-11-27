@@ -2,16 +2,19 @@ package app.miteve.presentation.feature.profile
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Button
+import androidx.tv.material3.Checkbox
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Text
@@ -63,6 +66,13 @@ fun ProfileTvScreen(
             Text(text = "Cerrar sesión")
         }
         Text(text = "Ayuda", modifier = Modifier.padding(top = 16.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(
+                checked = state.analyticsEnabled,
+                onCheckedChange = { viewModel.onIntent(ProfileIntent.Analytics(it)) },
+            )
+            Text(text = "Compartir datos de diagnóstico")
+        }
         OutlinedButton(
             onClick = { onNavigate(ROUTE_FAQ) },
             modifier = Modifier.fillMaxWidth(),

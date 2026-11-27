@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import app.miteve.data.db.ContentDao
 import app.miteve.data.db.DownloadDao
+import app.miteve.data.db.MITEVE_MIGRATIONS
 import app.miteve.data.db.MiteveDatabase
 import dagger.Module
 import dagger.Provides
@@ -18,10 +19,8 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): MiteveDatabase =
-        // Pre-release: destructive fallback. Antes del primer release en Play,
-        // agregar Migration(1..4) explícitas y quitar este fallback.
         Room.databaseBuilder(context, MiteveDatabase::class.java, "miteve.db")
-            .fallbackToDestructiveMigration()
+            .addMigrations(*MITEVE_MIGRATIONS)
             .build()
 
     @Provides
