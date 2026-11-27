@@ -30,6 +30,7 @@ import app.miteve.core.ui.components.MiteveEmpty
 import app.miteve.core.ui.components.MiteveError
 import app.miteve.core.ui.components.MiteveLoading
 import app.miteve.core.ui.theme.MiteveTheme
+import app.miteve.presentation.navigation.detailRoute
 
 @Composable
 fun AdminScreen(
@@ -37,13 +38,18 @@ fun AdminScreen(
     viewModel: AdminViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    AdminContent(state = state, onIntent = viewModel::onIntent)
+    AdminContent(
+        state = state,
+        onIntent = viewModel::onIntent,
+        onOpenDetail = { onNavigate(detailRoute(it)) },
+    )
 }
 
 @Composable
 private fun AdminContent(
     state: AdminUiState,
     onIntent: (AdminIntent) -> Unit,
+    onOpenDetail: (String) -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxSize(),
@@ -73,7 +79,7 @@ private fun AdminContent(
             )
         }
         when (state.activeTab) {
-            AdminTab.CONTENT -> ContentTab(state = state, onIntent = onIntent)
+            AdminTab.CONTENT -> ContentTab(state = state, onIntent = onIntent, onOpenDetail = onOpenDetail)
             AdminTab.CONTAINERS -> NamesTab(
                 items = state.containers,
                 empty = "Sin contenedores",
@@ -191,6 +197,9 @@ private fun AdminContent(
             },
         )
     }
+    if (state.showEpisodeDialog) {
+        EpisodeEditDialog(state = state, onIntent = onIntent)
+    }
     if (state.isLoading) {
         MiteveLoading()
     }
@@ -200,6 +209,7 @@ private fun AdminContent(
 private fun ContentTab(
     state: AdminUiState,
     onIntent: (AdminIntent) -> Unit,
+    onOpenDetail: (String) -> Unit,
 ) {
     Column(modifier = Modifier.padding(16.dp)) {
         OutlinedTextField(
@@ -219,7 +229,10 @@ private fun ContentTab(
                 item { MiteveEmpty(message = "Sin contenido") }
             }
             items(state.contentItems, key = { it.id }) { item ->
-                Card(modifier = Modifier.fillMaxWidth()) {
+                Card(
+                    onClick = { onOpenDetail(item.id) },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Text(text = item.title, style = MaterialTheme.typography.titleMedium)
                         Text(text = "${item.year} • ${item.type}", style = MaterialTheme.typography.bodySmall)
@@ -321,11 +334,43 @@ private fun LazyRowEpisodes(
         }
         val seasons = state.epSeasons
         if (seasons.isNotEmpty()) {
-            items(seasons, key = { it.id }) { season ->
-                Text(
-                    text = "T${season.seasonNumber} • ${season.episodes.size} episodios",
-                    style = MaterialTheme.typography.titleMedium,
-                )
+            seasons.forEach { season ->
+                item(key = "season-${season.id}") {
+                    Text(
+                        text = "T${season.seasonNumber} • ${season.episodes.size} episodios",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
+                items(season.episodes, key = { it.id }) { episode ->
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "E${episode.episodeNumber} • ${episode.title}",
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                                if (episode.description.isNotBlank()) {
+                                    Text(
+                                        text = episode.description,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        maxLines = 2,
+                                    )
+                                }
+                            }
+                            OutlinedButton(
+                                onClick = { onIntent(AdminIntent.EpisodeEdit(episode)) },
+                                modifier = Modifier.padding(start = 8.dp),
+                            ) {
+                                Text(text = "Editar")
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -392,10 +437,115 @@ private fun SuggestedTab(
     }
 }
 
+@Composable
+private fun EpisodeEditDialog(
+    state: AdminUiState,
+    onIntent: (AdminIntent) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = { onIntent(AdminIntent.DismissDialog) },
+        title = { Text(text = "Editar episodio") },
+        text = {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                item {
+                    OutlinedTextField(
+                        value = state.epNumber,
+                        onValueChange = { onIntent(AdminIntent.EpisodeInput("number", it)) },
+                        label = { Text(text = "Número") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                item {
+                    OutlinedTextField(
+                        value = state.epTitle,
+                        onValueChange = { onIntent(AdminIntent.EpisodeInput("title", it)) },
+                        label = { Text(text = "Título") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                item {
+                    OutlinedTextField(
+                        value = state.epDescription,
+                        onValueChange = { onIntent(AdminIntent.EpisodeInput("description", it)) },
+                        label = { Text(text = "Descripción") },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                item {
+                    Text(
+                        text = "Marcadores en segundos (vacío = sin marcador)",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                item {
+                    OutlinedTextField(
+                        value = state.epBeginSummary,
+                        onValueChange = { onIntent(AdminIntent.EpisodeInput("beginSummary", it)) },
+                        label = { Text(text = "Inicio resumen") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                item {
+                    OutlinedTextField(
+                        value = state.epEndSummary,
+                        onValueChange = { onIntent(AdminIntent.EpisodeInput("endSummary", it)) },
+                        label = { Text(text = "Fin resumen") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                item {
+                    OutlinedTextField(
+                        value = state.epBeginIntro,
+                        onValueChange = { onIntent(AdminIntent.EpisodeInput("beginIntro", it)) },
+                        label = { Text(text = "Inicio intro") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                item {
+                    OutlinedTextField(
+                        value = state.epEndIntro,
+                        onValueChange = { onIntent(AdminIntent.EpisodeInput("endIntro", it)) },
+                        label = { Text(text = "Fin intro") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                item {
+                    OutlinedTextField(
+                        value = state.epBeginCredits,
+                        onValueChange = { onIntent(AdminIntent.EpisodeInput("beginCredits", it)) },
+                        label = { Text(text = "Inicio créditos") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onIntent(AdminIntent.SaveEpisode) },
+                enabled = !state.savingEpisode,
+            ) {
+                Text(text = if (state.savingEpisode) "Guardando…" else "Guardar")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = { onIntent(AdminIntent.DismissDialog) }) {
+                Text(text = "Cancelar")
+            }
+        },
+    )
+}
+
 @Preview(showBackground = true)
 @Composable
 private fun AdminContentPreview() {
     MiteveTheme {
-        AdminContent(state = AdminUiState(isLoading = false), onIntent = {})
+        AdminContent(state = AdminUiState(isLoading = false), onIntent = {}, onOpenDetail = {})
     }
 }

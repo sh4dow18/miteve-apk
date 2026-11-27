@@ -2,6 +2,7 @@ package app.miteve.data.datasource
 
 import app.miteve.data.api.AdminApi
 import app.miteve.data.api.dto.ContainerRequestDto
+import app.miteve.data.api.dto.FullEpisodeDto
 import app.miteve.data.api.dto.GenreRequestDto
 import app.miteve.data.api.dto.StatusUpdateDto
 import app.miteve.data.mapper.toAdmin
@@ -72,4 +73,21 @@ class AdminRemoteDataSource @Inject constructor(
 
     suspend fun privileges(): List<AdminNamed> =
         api.privileges().map { it.toAdmin() }
+
+    suspend fun updateEpisode(id: String, update: app.miteve.domain.model.EpisodeUpdate) {
+        val res = api.updateEpisode(
+            id,
+            FullEpisodeDto(
+                episodeNumber = update.episodeNumber,
+                title = update.title,
+                description = update.description,
+                beginSummary = update.beginSummary,
+                endSummary = update.endSummary,
+                beginIntro = update.beginIntro,
+                endIntro = update.endIntro,
+                beginCredits = update.beginCredits,
+            ),
+        )
+        check(res.isSuccessful) { "Error ${res.code()}" }
+    }
 }

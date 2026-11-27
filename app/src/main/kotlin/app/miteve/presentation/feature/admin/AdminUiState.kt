@@ -46,6 +46,17 @@ data class AdminUiState(
     val users: List<AdminUser> = emptyList(),
     val roles: List<AdminNamed> = emptyList(),
     val privileges: List<AdminNamed> = emptyList(),
+    val showEpisodeDialog: Boolean = false,
+    val editingEpisodeId: String? = null,
+    val epNumber: String = "",
+    val epTitle: String = "",
+    val epDescription: String = "",
+    val epBeginSummary: String = "",
+    val epEndSummary: String = "",
+    val epBeginIntro: String = "",
+    val epEndIntro: String = "",
+    val epBeginCredits: String = "",
+    val savingEpisode: Boolean = false,
 )
 
 sealed interface AdminIntent {
@@ -66,6 +77,12 @@ sealed interface AdminIntent {
     data class EpisodeSearch(val query: String) : AdminIntent
 
     data class EpisodeSelect(val contentId: String) : AdminIntent
+
+    data class EpisodeEdit(val episode: app.miteve.domain.model.Episode) : AdminIntent
+
+    data class EpisodeInput(val field: String, val value: String) : AdminIntent
+
+    data object SaveEpisode : AdminIntent
 
     data class OpenStatus(val kind: String, val id: Long) : AdminIntent
 

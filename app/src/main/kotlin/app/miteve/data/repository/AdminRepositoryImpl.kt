@@ -8,6 +8,7 @@ import app.miteve.domain.model.AdminContentPage
 import app.miteve.domain.model.AdminNamed
 import app.miteve.domain.model.AdminSuggested
 import app.miteve.domain.model.AdminUser
+import app.miteve.domain.model.EpisodeUpdate
 import app.miteve.domain.repository.AdminRepository
 import javax.inject.Inject
 
@@ -61,6 +62,10 @@ class AdminRepositoryImpl @Inject constructor(
 
     override suspend fun privileges(): ApiResult<List<AdminNamed>> = runCatchingApi {
         remote.privileges()
+    }
+
+    override suspend fun updateEpisode(id: String, update: EpisodeUpdate): ApiResult<Unit> = runCatchingApi {
+        remote.updateEpisode(id, update)
     }
 
     private suspend fun <T> runCatchingApi(block: suspend () -> T): ApiResult<T> = try {

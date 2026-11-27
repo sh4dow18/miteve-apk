@@ -7,10 +7,12 @@ import app.miteve.domain.model.AdminContentPage
 import app.miteve.domain.model.AdminNamed
 import app.miteve.domain.model.AdminSuggested
 import app.miteve.domain.model.AdminUser
+import app.miteve.domain.model.EpisodeUpdate
 import app.miteve.domain.repository.AdminRepository
 
 class FakeAdminRepository : AdminRepository {
     var fail = false
+    var lastEpisodeUpdate: Pair<String, EpisodeUpdate>? = null
 
     override suspend fun contents(page: Int): ApiResult<AdminContentPage> =
         if (fail) {
@@ -59,4 +61,9 @@ class FakeAdminRepository : AdminRepository {
 
     override suspend fun privileges(): ApiResult<List<AdminNamed>> =
         ApiResult.Success(listOf(AdminNamed(1, "read-admin-page")))
+
+    override suspend fun updateEpisode(id: String, update: EpisodeUpdate): ApiResult<Unit> {
+        lastEpisodeUpdate = id to update
+        return if (fail) ApiResult.Error("error") else ApiResult.Success(Unit)
+    }
 }

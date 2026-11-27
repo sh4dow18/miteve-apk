@@ -8,6 +8,7 @@ import app.miteve.domain.usecase.GetAdminContentsUseCase
 import app.miteve.domain.usecase.GetAdminGenresUseCase
 import app.miteve.domain.usecase.GetAdminUsersUseCase
 import app.miteve.domain.usecase.GetBugReportsUseCase
+import app.miteve.domain.usecase.GetEpisodeMetadataUseCase
 import app.miteve.domain.usecase.GetPrivilegesUseCase
 import app.miteve.domain.usecase.GetRolesUseCase
 import app.miteve.domain.usecase.GetSeasonsUseCase
@@ -16,6 +17,7 @@ import app.miteve.domain.usecase.SaveContainerUseCase
 import app.miteve.domain.usecase.SaveGenreUseCase
 import app.miteve.domain.usecase.SearchContentsUseCase
 import app.miteve.domain.usecase.UpdateBugStatusUseCase
+import app.miteve.domain.usecase.UpdateEpisodeUseCase
 import app.miteve.domain.usecase.UpdateSuggestedStatusUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -46,6 +48,8 @@ class AdminViewModel @Inject constructor(
     private val getPrivileges: GetPrivilegesUseCase,
     private val searchContents: SearchContentsUseCase,
     private val getSeasons: GetSeasonsUseCase,
+    private val updateEpisode: UpdateEpisodeUseCase,
+    private val getEpisodeMetadata: GetEpisodeMetadataUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(AdminUiState())
     val uiState: StateFlow<AdminUiState> = _uiState.asStateFlow()
@@ -73,7 +77,7 @@ class AdminViewModel @Inject constructor(
             is AdminIntent.NameChange -> _uiState.update { it.copy(editingName = intent.value) }
             is AdminIntent.SaveName -> saveName()
             is AdminIntent.DismissDialog -> _uiState.update {
-                it.copy(showNameDialog = false, showStatusDialog = false)
+                it.copy(showNameDialog = false, showStatusDialog = false, showEpisodeDialog = false, savingEpisode = false)
             }
             is AdminIntent.EpisodeSearch -> {
                 _uiState.update { it.copy(epQuery = intent.query, epContentId = null, epSeasons = emptyList()) }
@@ -97,6 +101,9 @@ class AdminViewModel @Inject constructor(
                 }
             }
             is AdminIntent.EpisodeSelect -> loadSeasons(intent.contentId)
+            is AdminIntent.EpisodeEdit -> openEpisodeEditor(intent.episode)
+            is AdminIntent.EpisodeInput -> updateEpisodeField(intent.field, intent.value)
+            is AdminIntent.SaveEpisode -> saveEpisode()
             is AdminIntent.OpenStatus -> _uiState.update {
                 it.copy(showStatusDialog = true, statusFor = intent.kind, statusTargetId = intent.id, statusInput = "", statusReason = "")
             }
@@ -246,6 +253,99 @@ class AdminViewModel @Inject constructor(
                 is ApiResult.Success -> _uiState.update { it.copy(epSeasons = r.data) }
                 is ApiResult.Error -> _uiState.update { it.copy(message = r.message) }
                 else -> Unit
+            }
+        }
+    }
+
+    private fun openEpisodeEditor(episode: app.miteve.domain.model.Episode) {
+        _uiState.update {
+            it.copy(
+                showEpisodeDialog = true,
+                editingEpisodeId = episode.id,
+                epNumber = episode.episodeNumber.toString(),
+                epTitle = episode.title,
+                epDescription = episode.description,
+                epBeginSummary = "",
+                epEndSummary = "",
+                epBeginIntro = "",
+                epEndIntro = "",
+                epBeginCredits = "",
+                message = null,
+            )
+        }
+        // Prefill de marcadores existentes (best-effort, no bloquea el diálogo).
+        viewModelScope.launch {
+            when (val r = getEpisodeMetadata(episode.id)) {
+                is ApiResult.Success -> _uiState.update {
+                    if (it.editingEpisodeId != episode.id) return@update it
+                    it.copy(
+                        epBeginIntro = r.data.beginIntro?.toString() ?: "",
+                        epEndIntro = r.data.endIntro?.toString() ?: "",
+                        epBeginCredits = r.data.beginCredits?.toString() ?: "",
+                    )
+                }
+                else -> Unit
+            }
+        }
+    }
+
+    private fun updateEpisodeField(field: String, value: String) {
+        _uiState.update {
+            when (field) {
+                "number" -> it.copy(epNumber = value.filter(Char::isDigit).take(4))
+                "title" -> it.copy(epTitle = value)
+                "description" -> it.copy(epDescription = value)
+                "beginSummary" -> it.copy(epBeginSummary = value.filter(Char::isDigit).take(7))
+                "endSummary" -> it.copy(epEndSummary = value.filter(Char::isDigit).take(7))
+                "beginIntro" -> it.copy(epBeginIntro = value.filter(Char::isDigit).take(7))
+                "endIntro" -> it.copy(epEndIntro = value.filter(Char::isDigit).take(7))
+                "beginCredits" -> it.copy(epBeginCredits = value.filter(Char::isDigit).take(7))
+                else -> it
+            }
+        }
+    }
+
+    private fun parseMarker(raw: String, label: String): Long? {
+        if (raw.isBlank()) return null
+        return raw.toLongOrNull() ?: throw IllegalArgumentException("$label debe ser un número entero")
+    }
+
+    private fun saveEpisode() {
+        val s = _uiState.value
+        val id = s.editingEpisodeId ?: return
+        val number = s.epNumber.toIntOrNull()
+        if (number == null || number < 0) {
+            _uiState.update { it.copy(message = "Número de episodio inválido") }
+            return
+        }
+        if (s.epTitle.isBlank()) {
+            _uiState.update { it.copy(message = "El título no puede estar vacío") }
+            return
+        }
+        val update = try {
+            app.miteve.domain.model.EpisodeUpdate(
+                episodeNumber = number,
+                title = s.epTitle.trim(),
+                description = s.epDescription.trim(),
+                beginSummary = parseMarker(s.epBeginSummary, "Inicio de resumen"),
+                endSummary = parseMarker(s.epEndSummary, "Fin de resumen"),
+                beginIntro = parseMarker(s.epBeginIntro, "Inicio de intro"),
+                endIntro = parseMarker(s.epEndIntro, "Fin de intro"),
+                beginCredits = parseMarker(s.epBeginCredits, "Inicio de créditos"),
+            )
+        } catch (e: IllegalArgumentException) {
+            _uiState.update { it.copy(message = e.message) }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(savingEpisode = true) }
+            when (val r = updateEpisode(id, update)) {
+                is ApiResult.Success -> {
+                    _uiState.update { it.copy(showEpisodeDialog = false, savingEpisode = false, editingEpisodeId = null) }
+                    s.epContentId?.let { loadSeasons(it) }
+                }
+                is ApiResult.Error -> _uiState.update { it.copy(savingEpisode = false, message = r.message) }
+                is ApiResult.Loading -> _uiState.update { it.copy(savingEpisode = true) }
             }
         }
     }

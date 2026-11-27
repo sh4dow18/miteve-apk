@@ -7,6 +7,7 @@ import app.miteve.domain.model.AdminContentPage
 import app.miteve.domain.model.AdminNamed
 import app.miteve.domain.model.AdminSuggested
 import app.miteve.domain.model.AdminUser
+import app.miteve.domain.model.EpisodeUpdate
 import app.miteve.domain.model.PagedContent
 
 interface AdminRepository {
@@ -33,4 +34,6 @@ interface AdminRepository {
     suspend fun roles(): ApiResult<List<AdminNamed>>
 
     suspend fun privileges(): ApiResult<List<AdminNamed>>
+
+    suspend fun updateEpisode(id: String, update: EpisodeUpdate): ApiResult<Unit>
 }

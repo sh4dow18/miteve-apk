@@ -5,6 +5,7 @@ import app.miteve.data.api.dto.ContainerDto
 import app.miteve.data.api.dto.ContainerRequestDto
 import app.miteve.data.api.dto.ContentDto
 import app.miteve.data.api.dto.GenreDto
+import app.miteve.data.api.dto.FullEpisodeDto
 import app.miteve.data.api.dto.GenreRequestDto
 import app.miteve.data.api.dto.PageResponseDto
 import app.miteve.data.api.dto.PrivilegeDto
@@ -75,6 +76,12 @@ interface AdminApi {
 
     @GET("users")
     suspend fun users(): List<UserResponseDto>
+
+    @PUT("episodes/{id}")
+    suspend fun updateEpisode(
+        @Path("id") id: String,
+        @Body body: FullEpisodeDto,
+    ): Response<Unit>
 
     @GET("roles")
     suspend fun roles(): List<RoleDto>

@@ -6,6 +6,7 @@ import app.miteve.domain.model.AdminContentPage
 import app.miteve.domain.model.AdminNamed
 import app.miteve.domain.model.AdminSuggested
 import app.miteve.domain.model.AdminUser
+import app.miteve.domain.model.EpisodeUpdate
 import app.miteve.domain.repository.AdminRepository
 import app.miteve.domain.repository.HealthRepository
 import javax.inject.Inject
@@ -81,6 +82,13 @@ class GetPrivilegesUseCase @Inject constructor(
     private val repository: AdminRepository,
 ) {
     suspend operator fun invoke(): ApiResult<List<AdminNamed>> = repository.privileges()
+}
+
+class UpdateEpisodeUseCase @Inject constructor(
+    private val repository: AdminRepository,
+) {
+    suspend operator fun invoke(id: String, update: EpisodeUpdate): ApiResult<Unit> =
+        repository.updateEpisode(id, update)
 }
 
 class CheckHealthUseCase @Inject constructor(
