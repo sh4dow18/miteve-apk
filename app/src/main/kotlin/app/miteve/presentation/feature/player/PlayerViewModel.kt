@@ -218,6 +218,7 @@ class PlayerViewModel @Inject constructor(
             .setMediaSourceFactory(DefaultMediaSourceFactory(cacheDataSource))
             .setTrackSelector(selector)
             .build()
+        created.setHandleAudioBecomingNoisy(true)
         player = created
         val ready = _uiState.value as? PlayerUiState.Ready
         applyTrackSettings(ready?.quality ?: QualityOption.AUTO, ready?.subtitlesEnabled ?: true)
