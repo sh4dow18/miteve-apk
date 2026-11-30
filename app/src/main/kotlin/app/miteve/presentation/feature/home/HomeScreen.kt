@@ -15,6 +15,7 @@ import app.miteve.core.ui.theme.MiteveTheme
 import app.miteve.domain.model.Content
 import app.miteve.presentation.components.ContentRow
 import app.miteve.presentation.components.HeroSection
+import app.miteve.presentation.navigation.continueWatchingRoute
 import app.miteve.presentation.navigation.detailRoute
 import app.miteve.presentation.navigation.playerRoute
 
@@ -30,7 +31,14 @@ fun HomeScreen(
         onOpenDetail = { onNavigate(detailRoute(it)) },
         onPlay = { onNavigate(playerRoute(it)) },
         onPlayContinue = { entry ->
-            onNavigate(playerRoute(entry.content.id, timeSeconds = entry.timeSeconds))
+            onNavigate(
+                continueWatchingRoute(
+                    entry.content.id,
+                    entry.seasonNumber,
+                    entry.episodeNumber,
+                    entry.timeSeconds,
+                ),
+            )
         },
     )
 }

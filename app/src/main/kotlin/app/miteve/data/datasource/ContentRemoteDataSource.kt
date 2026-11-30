@@ -122,5 +122,14 @@ class ContentRemoteDataSource @Inject constructor(
         }
 
     suspend fun seasonsByContentId(id: String): List<Season> =
-        api.seasonsByContentId(id).map { it.toDomain() }
+        api.seasonsByContentId(id).map { season ->
+            // El listado de temporadas no trae episodios (MiniSeasonResponse);
+            // se completan por temporada con best-effort para no romper la pantalla.
+            val episodes = try {
+                api.episodesBySeason(season.id)
+            } catch (_: Exception) {
+                emptyList()
+            }
+            season.copy(episodesList = episodes).toDomain()
+        }
 }

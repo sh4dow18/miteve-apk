@@ -55,6 +55,21 @@ fun playerRoute(
     return if (query.isEmpty()) "player/$contentId" else "player/$contentId?$query"
 }
 
+/**
+ * Ruta de reproducción para una entrada de Continuar viendo: las series
+ * necesitan temporada+episodio (la web hace lo mismo), las películas solo tiempo.
+ */
+fun continueWatchingRoute(
+    contentId: String,
+    seasonNumber: Int,
+    episodeNumber: Int,
+    timeSeconds: Long,
+): String = if (seasonNumber > 0 && episodeNumber > 0) {
+    playerRoute(contentId, seasonNumber, episodeNumber, timeSeconds)
+} else {
+    playerRoute(contentId, timeSeconds = timeSeconds)
+}
+
 data class AppDestination(
     val route: String,
     val label: String,

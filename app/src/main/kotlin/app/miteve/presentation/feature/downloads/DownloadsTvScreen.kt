@@ -118,7 +118,15 @@ fun DownloadsTvScreen(
             }
             items(state.items, key = { it.key }) { item ->
                 Card(
-                    onClick = { onNavigate(playerRoute(item.contentId)) },
+                    onClick = {
+                        onNavigate(
+                            if (item.seasonNumber > 0 && item.episodeNumber > 0) {
+                                playerRoute(item.contentId, item.seasonNumber, item.episodeNumber)
+                            } else {
+                                playerRoute(item.contentId)
+                            },
+                        )
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 8.dp),

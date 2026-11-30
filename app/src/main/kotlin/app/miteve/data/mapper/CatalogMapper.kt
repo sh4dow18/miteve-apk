@@ -49,8 +49,22 @@ fun ContinueWatchingDto.toDomain(): ContinueWatchingEntry? {
         timeSeconds = time,
         content = dtoContent.toDomain(),
         episodeId = episode?.id,
+        seasonNumber = episode?.id?.let(::seasonFromEpisodeId) ?: 0,
         episodeNumber = episode?.episodeNumber ?: 0,
     )
+}
+
+/**
+ * Los ids de episodio tienen forma `{serie}-{temporada}-{episodio}` donde
+ * `{serie}` puede contener guiones; la temporada es el penúltimo segmento
+ * (igual que la web con `getSeasonFromEpisodeId`).
+ */
+fun seasonFromEpisodeId(episodeId: String): Int {
+    val parts = episodeId.split("-")
+    if (parts.size < 3) {
+        return 0
+    }
+    return parts[parts.size - 2].toIntOrNull() ?: 0
 }
 
 fun CommentDto.toDomain(): Comment = Comment(

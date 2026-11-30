@@ -5,6 +5,7 @@ import app.miteve.data.api.dto.CommentRequestDto
 import app.miteve.data.api.dto.ContainerDto
 import app.miteve.data.api.dto.ContentDto
 import app.miteve.data.api.dto.ContinueWatchingDto
+import app.miteve.data.api.dto.EpisodeDto
 import app.miteve.data.api.dto.EpisodeMetadataDto
 import app.miteve.data.api.dto.GenreDto
 import app.miteve.data.api.dto.HistoryDto
@@ -67,6 +68,9 @@ interface MiteveApi {
 
     @GET("contents/{id}/seasons")
     suspend fun seasonsByContentId(@Path("id") id: String): List<SeasonDto>
+
+    @GET("seasons/{id}/episodes")
+    suspend fun episodesBySeason(@Path("id") id: String): List<EpisodeDto>
 
     @GET("contents/recommendations/{profileId}")
     suspend fun recommendations(@Path("profileId") profileId: Long): List<ContentDto>

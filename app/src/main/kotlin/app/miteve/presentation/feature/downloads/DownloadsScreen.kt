@@ -41,7 +41,15 @@ fun DownloadsScreen(
     DownloadsContent(
         state = state,
         onIntent = viewModel::onIntent,
-        onPlay = { onNavigate(playerRoute(it)) },
+        onPlay = { item ->
+            onNavigate(
+                if (item.seasonNumber > 0 && item.episodeNumber > 0) {
+                    playerRoute(item.contentId, item.seasonNumber, item.episodeNumber)
+                } else {
+                    playerRoute(item.contentId)
+                },
+            )
+        },
     )
 }
 
@@ -49,7 +57,7 @@ fun DownloadsScreen(
 private fun DownloadsContent(
     state: DownloadsUiState,
     onIntent: (DownloadsIntent) -> Unit,
-    onPlay: (String) -> Unit,
+    onPlay: (Download) -> Unit,
 ) {
     when {
         state.isLoading -> MiteveLoading()
@@ -90,7 +98,7 @@ private fun DownloadsContent(
             items(state.items, key = { it.key }) { item ->
                 DownloadCard(
                     item = item,
-                    onPlay = { onPlay(item.contentId) },
+                    onPlay = { onPlay(item) },
                     onRemove = { onIntent(DownloadsIntent.Remove(item.key)) },
                     onPause = { onIntent(DownloadsIntent.Pause(item.key)) },
                     onResume = { onIntent(DownloadsIntent.Resume(item.key)) },

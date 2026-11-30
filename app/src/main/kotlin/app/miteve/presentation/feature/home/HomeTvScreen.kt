@@ -22,6 +22,7 @@ import app.miteve.core.ui.theme.TvMiteveTheme
 import app.miteve.domain.model.Content
 import app.miteve.presentation.components.ContentRowTv
 import app.miteve.presentation.components.HeroSectionTv
+import app.miteve.presentation.navigation.continueWatchingRoute
 import app.miteve.presentation.navigation.detailRoute
 import app.miteve.presentation.navigation.playerRoute
 import androidx.tv.material3.ExperimentalTvMaterial3Api
@@ -41,7 +42,14 @@ fun HomeTvScreen(
         onPlay = { id ->
             val entry = state.continueWatching.find { it.content.id == id }
             if (entry != null) {
-                onNavigate(playerRoute(entry.content.id, timeSeconds = entry.timeSeconds))
+                onNavigate(
+                    continueWatchingRoute(
+                        entry.content.id,
+                        entry.seasonNumber,
+                        entry.episodeNumber,
+                        entry.timeSeconds,
+                    ),
+                )
             } else {
                 onNavigate(playerRoute(id))
             }
