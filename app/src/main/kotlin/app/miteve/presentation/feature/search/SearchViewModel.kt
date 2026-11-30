@@ -8,6 +8,7 @@ import app.miteve.domain.model.Genre
 import app.miteve.domain.session.SessionRepository
 import app.miteve.domain.usecase.GetGenresUseCase
 import app.miteve.domain.usecase.GetRecommendationsUseCase
+import app.miteve.domain.usecase.GetTopWatchedUseCase
 import app.miteve.domain.usecase.SearchContentsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -19,7 +20,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-import app.miteve.domain.repository.ContentRepository
 
 data class SearchUiState(
     val query: String = "",
@@ -56,7 +56,7 @@ class SearchViewModel @Inject constructor(
     private val getGenres: GetGenresUseCase,
     private val getRecommendations: GetRecommendationsUseCase,
     private val sessionRepository: SessionRepository,
-    private val contentRepository: ContentRepository,
+    private val getTopWatched: GetTopWatchedUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(SearchUiState())
     val uiState: StateFlow<SearchUiState> = _uiState.asStateFlow()
@@ -87,7 +87,7 @@ class SearchViewModel @Inject constructor(
     }
 
     private suspend fun loadTrending() {
-        when (val trending = contentRepository.topWatched()) {
+        when (val trending = getTopWatched()) {
             is ApiResult.Success -> _uiState.update {
                 it.copy(defaultItems = trending.data, defaultTitle = "Tendencias")
             }

@@ -19,6 +19,12 @@ class SearchContentsUseCase @Inject constructor(
     suspend operator fun invoke(title: String): ApiResult<List<Content>> = repository.search(title)
 }
 
+class GetTopWatchedUseCase @Inject constructor(
+    private val repository: ContentRepository,
+) {
+    suspend operator fun invoke(): ApiResult<List<Content>> = repository.topWatched()
+}
+
 class GetGenresUseCase @Inject constructor(
     private val repository: ContentRepository,
 ) {

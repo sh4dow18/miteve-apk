@@ -7,6 +7,7 @@ data class LoginUiState(
     val isLoading: Boolean = false,
     val message: String? = null,
     val success: Boolean = false,
+    val isGuest: Boolean = false,
 )
 
 sealed interface LoginIntent {

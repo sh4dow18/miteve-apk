@@ -39,6 +39,8 @@ sealed interface PlayerIntent {
 
     data object SkipIntro : PlayerIntent
 
+    data object SkipCredits : PlayerIntent
+
     data object OnEnded : PlayerIntent
 
     data object PlayNext : PlayerIntent

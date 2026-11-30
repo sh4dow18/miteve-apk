@@ -54,10 +54,8 @@ fun DetailTvScreen(
                         onNavigate(playerRoute(intent.id, intent.season, intent.episode))
                     } else {
                         val content = state.content
-                        val season = state.currentSeason
-                        val firstEp = season?.episodes?.firstOrNull()
-                        if (content != null && content.type != "movie" && season != null && firstEp != null) {
-                            onNavigate(playerRoute(content.id, season.seasonNumber, firstEp.episodeNumber))
+                        if (content != null) {
+                            onNavigate(playRouteForDetail(content, state.continueWatchingEntry, state.currentSeason))
                         } else {
                             onNavigate(playerRoute(intent.id))
                         }
@@ -129,7 +127,7 @@ private fun DetailTvContent(
                             onClick = { onIntent(DetailIntent.Play(state.content.id)) },
                             modifier = Modifier.padding(end = 12.dp, top = 8.dp, bottom = 8.dp),
                         ) {
-                            Text(text = if (state.content.comingSoon) "Próximamente" else "Reproducir")
+                            Text(text = state.playLabel)
                         }
                         Button(
                             onClick = { onIntent(DetailIntent.ToggleFavorite) },

@@ -107,13 +107,14 @@ class DetailViewModel @Inject constructor(
             } else {
                 false
             }
-            val cwId = if (profileId != null) {
-                val entries = (getContinueWatching(profileId) as? ApiResult.Success)?.data.orEmpty()
-                val episodeIds = seasons.flatMap { season -> season.episodes.map { it.id } }.toSet()
-                resolveContinueWatchingEntry(entries, contentId, episodeIds)
+            val cwEntries = if (profileId != null) {
+                (getContinueWatching(profileId) as? ApiResult.Success)?.data.orEmpty()
             } else {
-                null
+                emptyList()
             }
+            val episodeIds = seasons.flatMap { season -> season.episodes.map { it.id } }.toSet()
+            val cwId = resolveContinueWatchingEntry(cwEntries, contentId, episodeIds)
+            val cwEntry = cwEntries.find { it.id == cwId }
             _uiState.update {
                 it.copy(
                     isLoading = false,
@@ -124,6 +125,7 @@ class DetailViewModel @Inject constructor(
                     isFavorite = isFav,
                     comments = comments,
                     continueWatchingId = cwId,
+                    continueWatchingEntry = cwEntry,
                 )
             }
         }
@@ -181,7 +183,11 @@ class DetailViewModel @Inject constructor(
             _uiState.update { it.copy(removingCw = true) }
             when (removeContinueWatching(id)) {
                 is ApiResult.Success -> _uiState.update {
-                    it.copy(continueWatchingId = null, removingCw = false)
+                    it.copy(
+                        continueWatchingId = null,
+                        continueWatchingEntry = null,
+                        removingCw = false,
+                    )
                 }
                 is ApiResult.Error -> _uiState.update {
                     it.copy(

@@ -126,6 +126,20 @@ class PlayerViewModelTest {
     }
 
     @Test
+    fun `saltar creditos finaliza e inicia autoplay`() = runTest(dispatcher) {
+        val vm = buildVm()
+        dispatcher.scheduler.advanceUntilIdle()
+        vm.events.test {
+            vm.onIntent(PlayerIntent.SkipCredits)
+            dispatcher.scheduler.advanceTimeBy(1)
+            val mid = vm.uiState.value as PlayerUiState.Ready
+            assertEquals(true, mid.ended)
+            assertEquals(PlayerViewModel.AUTOPLAY_SECONDS, mid.autoplayIn)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `PlayNext emite Next inmediato sin esperar`() = runTest(dispatcher) {
         val vm = buildVm()
         dispatcher.scheduler.advanceUntilIdle()

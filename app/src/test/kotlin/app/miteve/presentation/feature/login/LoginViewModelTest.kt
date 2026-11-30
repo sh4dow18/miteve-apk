@@ -38,4 +38,13 @@ class LoginViewModelTest {
             cancelAndIgnoreRemainingEvents()
         }
     }
+
+    @Test
+    fun `invitado marca exito como invitado`() = runTest(dispatcher) {
+        val vm = LoginViewModel(LoginUseCase(FakeAuthRepository()))
+        vm.onIntent(LoginIntent.Guest)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertTrue(vm.uiState.value.success)
+        assertTrue(vm.uiState.value.isGuest)
+    }
 }

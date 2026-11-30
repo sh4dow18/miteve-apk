@@ -55,12 +55,22 @@ fun PlayerTvScreen(
         )
         is PlayerUiState.Ready -> {
             var showSkip by remember(state.skipIntro) { mutableStateOf(false) }
+            var showCredits by remember(state.skipCredits) { mutableStateOf(false) }
             var showQuality by remember { mutableStateOf(false) }
             state.skipIntro?.let { range ->
                 LaunchedEffect(range, state.player) {
                     while (true) {
                         val pos = state.player?.currentPosition ?: 0
                         showSkip = pos in range.first * 1000..range.second * 1000
+                        delay(500)
+                    }
+                }
+            }
+            state.skipCredits?.let { begin ->
+                LaunchedEffect(begin, state.player) {
+                    while (true) {
+                        val pos = state.player?.currentPosition ?: 0
+                        showCredits = pos >= begin * 1000
                         delay(500)
                     }
                 }
@@ -126,6 +136,16 @@ fun PlayerTvScreen(
                     Button(onClick = { onIntent(PlayerIntent.ToggleSubtitles) }) {
                         Text(text = if (state.subtitlesEnabled) "Subtítulos ✓" else "Subtítulos")
                     }
+                }
+            }
+            if (showCredits && !state.ended) {
+                Button(
+                    onClick = { onIntent(PlayerIntent.SkipCredits) },
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(16.dp),
+                ) {
+                    Text(text = "Saltar créditos")
                 }
             }
             if (showSkip) {

@@ -33,11 +33,14 @@ import app.miteve.core.ui.theme.MiteveTheme
 fun LoginScreen(
     onSuccess: () -> Unit,
     onRegister: () -> Unit,
+    onGuest: () -> Unit,
     viewModel: LoginViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(state.success) {
-        if (state.success) {
+    LaunchedEffect(state.success, state.isGuest) {
+        if (state.success && state.isGuest) {
+            onGuest()
+        } else if (state.success) {
             onSuccess()
         }
     }

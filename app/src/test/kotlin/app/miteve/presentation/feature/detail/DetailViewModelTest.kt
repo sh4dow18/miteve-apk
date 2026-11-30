@@ -209,4 +209,49 @@ class DetailViewModelTest {
         )
         assertNull(resolveContinueWatchingEntry(entries, "s1", setOf("ep1")))
     }
+
+    @Test
+    fun `play retoma serie con temporada episodio y tiempo`() {
+        val content = Content(id = "s1", title = "Serie", type = "tv-show")
+        val entry = ContinueWatchingEntry(
+            id = 7,
+            timeSeconds = 125,
+            content = content,
+            episodeId = "s1-2-5",
+            seasonNumber = 2,
+            episodeNumber = 5,
+        )
+        assertEquals("player/s1?season=2&episode=5&time=125", playRouteForDetail(content, entry, null))
+        assertEquals(
+            "Continuar Viendo T2E5",
+            DetailUiState(content = content, continueWatchingEntry = entry).playLabel,
+        )
+    }
+
+    @Test
+    fun `play retoma pelicula solo con tiempo`() {
+        val content = Content(id = "m1", title = "Peli", type = "movie")
+        val entry = ContinueWatchingEntry(id = 3, timeSeconds = 60, content = content)
+        assertEquals("player/m1?time=60", playRouteForDetail(content, entry, null))
+        assertEquals(
+            "Continuar Viendo",
+            DetailUiState(content = content, continueWatchingEntry = entry).playLabel,
+        )
+    }
+
+    @Test
+    fun `play sin entrada usa primer episodio o cero`() {
+        val serie = Content(id = "s1", title = "Serie", type = "tv-show")
+        val season = Season(
+            id = "ss1",
+            seasonNumber = 1,
+            episodes = listOf(Episode(id = "e1", episodeNumber = 1, title = "E1")),
+        )
+        assertEquals("player/s1?season=1&episode=1", playRouteForDetail(serie, null, season))
+        assertEquals("Reproducir", DetailUiState(content = serie).playLabel)
+        val movie = Content(id = "m1", title = "Peli", type = "movie")
+        assertEquals("player/m1", playRouteForDetail(movie, null, null))
+        val soon = Content(id = "m2", title = "Soon", type = "movie", comingSoon = true)
+        assertEquals("Próximamente", DetailUiState(content = soon).playLabel)
+    }
 }

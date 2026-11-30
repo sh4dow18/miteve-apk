@@ -2,6 +2,7 @@ package app.miteve.presentation.feature.detail
 
 import app.miteve.domain.model.Comment
 import app.miteve.domain.model.Content
+import app.miteve.domain.model.ContinueWatchingEntry
 import app.miteve.domain.model.Download
 import app.miteve.domain.model.Season
 
@@ -16,11 +17,28 @@ data class DetailUiState(
     val commentDraft: String = "",
     val commentRating: Int = 0,
     val continueWatchingId: Long? = null,
+    val continueWatchingEntry: ContinueWatchingEntry? = null,
     val removingCw: Boolean = false,
     val downloads: List<Download> = emptyList(),
     val message: String? = null,
 ) {
     val currentSeason = seasons.find { it.seasonNumber == selectedSeason } ?: seasons.firstOrNull()
+
+    val playLabel: String
+        get() {
+            val c = content ?: return "Reproducir"
+            if (c.comingSoon) {
+                return "Próximamente"
+            }
+            val e = continueWatchingEntry
+            if (e != null && e.seasonNumber > 0 && e.episodeNumber > 0) {
+                return "Continuar Viendo T${e.seasonNumber}E${e.episodeNumber}"
+            }
+            if (e != null) {
+                return "Continuar Viendo"
+            }
+            return "Reproducir"
+        }
 }
 
 sealed interface DetailIntent {
@@ -55,4 +73,27 @@ sealed interface DetailIntent {
     data class RemoveDownload(val key: String) : DetailIntent
 
     data object Retry : DetailIntent
+}
+
+fun playRouteForDetail(
+    content: Content,
+    entry: ContinueWatchingEntry?,
+    season: Season?,
+): String {
+    if (entry != null && entry.seasonNumber > 0 && entry.episodeNumber > 0) {
+        return app.miteve.presentation.navigation.playerRoute(
+            content.id,
+            entry.seasonNumber,
+            entry.episodeNumber,
+            entry.timeSeconds,
+        )
+    }
+    if (entry != null) {
+        return app.miteve.presentation.navigation.playerRoute(content.id, timeSeconds = entry.timeSeconds)
+    }
+    val firstEp = season?.episodes?.firstOrNull()
+    if (content.type != "movie" && season != null && firstEp != null) {
+        return app.miteve.presentation.navigation.playerRoute(content.id, season.seasonNumber, firstEp.episodeNumber)
+    }
+    return app.miteve.presentation.navigation.playerRoute(content.id)
 }

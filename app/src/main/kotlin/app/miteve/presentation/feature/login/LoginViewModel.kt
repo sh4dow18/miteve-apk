@@ -25,7 +25,7 @@ class LoginViewModel @Inject constructor(
             is LoginIntent.PasswordChange -> _uiState.update { it.copy(password = intent.value, message = null) }
             is LoginIntent.TogglePassword -> _uiState.update { it.copy(showPassword = !it.showPassword) }
             is LoginIntent.Submit -> submit()
-            is LoginIntent.Guest -> _uiState.update { it.copy(success = true) }
+            is LoginIntent.Guest -> _uiState.update { it.copy(success = true, isGuest = true) }
         }
     }
 

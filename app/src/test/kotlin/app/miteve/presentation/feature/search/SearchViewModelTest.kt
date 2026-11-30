@@ -6,6 +6,7 @@ import app.miteve.domain.session.Session
 import app.miteve.domain.session.SessionRepository
 import app.miteve.domain.usecase.GetGenresUseCase
 import app.miteve.domain.usecase.GetRecommendationsUseCase
+import app.miteve.domain.usecase.GetTopWatchedUseCase
 import app.miteve.domain.usecase.SearchContentsUseCase
 import app.miteve.testing.FakeAuthRepository
 import app.miteve.testing.FakeContentRepository
@@ -53,7 +54,7 @@ class SearchViewModelTest {
             GetGenresUseCase(repo),
             GetRecommendationsUseCase(repo),
             FakeSession(),
-            repo,
+            GetTopWatchedUseCase(repo),
         )
         vm.onIntent(SearchIntent.QueryChange("Dune"))
         dispatcher.scheduler.advanceUntilIdle()

@@ -30,12 +30,15 @@ import app.miteve.core.ui.theme.MiteveDimens
 fun LoginTvScreen(
     onSuccess: () -> Unit,
     onRegister: () -> Unit,
+    onGuest: () -> Unit,
     viewModel: LoginViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(state.success) {
-        if (state.success) {
+    LaunchedEffect(state.success, state.isGuest) {
+        if (state.success && state.isGuest) {
+            onGuest()
+        } else if (state.success) {
             onSuccess()
         }
     }

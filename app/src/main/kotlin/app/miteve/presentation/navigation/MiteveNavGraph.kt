@@ -193,6 +193,14 @@ fun MiteveNavGraph(
                         }
                     },
                     onRegister = { navController.navigate(ROUTE_REGISTER) },
+                    onGuest = {
+                        navController.navigate(ROUTE_HOME) {
+                            popUpTo(ROUTE_HOME) {
+                                inclusive = true
+                            }
+                            launchSingleTop = true
+                        }
+                    },
                 )
             } else {
                 LoginScreen(
@@ -202,6 +210,14 @@ fun MiteveNavGraph(
                         }
                     },
                     onRegister = { navController.navigate(ROUTE_REGISTER) },
+                    onGuest = {
+                        navController.navigate(ROUTE_HOME) {
+                            popUpTo(ROUTE_HOME) {
+                                inclusive = true
+                            }
+                            launchSingleTop = true
+                        }
+                    },
                 )
             }
         }

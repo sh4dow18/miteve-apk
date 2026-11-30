@@ -66,10 +66,8 @@ fun DetailScreen(
                         onNavigate(playerRoute(intent.id, intent.season, intent.episode))
                     } else {
                         val content = state.content
-                        val season = state.currentSeason
-                        val firstEp = season?.episodes?.firstOrNull()
-                        if (content != null && content.type != "movie" && season != null && firstEp != null) {
-                            onNavigate(playerRoute(content.id, season.seasonNumber, firstEp.episodeNumber))
+                        if (content != null) {
+                            onNavigate(playRouteForDetail(content, state.continueWatchingEntry, state.currentSeason))
                         } else {
                             onNavigate(playerRoute(intent.id))
                         }
@@ -113,6 +111,7 @@ private fun DetailContent(
                     downloads = state.downloads,
                     continueWatchingId = state.continueWatchingId,
                     removingCw = state.removingCw,
+                    playLabel = state.playLabel,
                     onPlay = { onIntent(DetailIntent.Play(state.content.id)) },
                     onToggleFavorite = { onIntent(DetailIntent.ToggleFavorite) },
                     onDownloadMovie = { onIntent(DetailIntent.DownloadMovie) },
@@ -298,6 +297,7 @@ private fun DetailHeader(
     downloads: List<app.miteve.domain.model.Download>,
     continueWatchingId: Long?,
     removingCw: Boolean,
+    playLabel: String,
     onPlay: () -> Unit,
     onToggleFavorite: () -> Unit,
     onDownloadMovie: () -> Unit,
@@ -377,7 +377,7 @@ private fun DetailHeader(
                 enabled = !content.comingSoon,
                 modifier = Modifier.padding(end = 8.dp),
             ) {
-                Text(text = if (content.comingSoon) "Próximamente" else "Reproducir")
+                Text(text = playLabel)
             }
             OutlinedButton(
                 onClick = onToggleFavorite,

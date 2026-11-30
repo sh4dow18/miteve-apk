@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
@@ -90,6 +91,7 @@ class PlayerViewModel @Inject constructor(
                 load()
             }
             is PlayerIntent.SkipIntro -> skipIntro()
+            is PlayerIntent.SkipCredits -> markEnded()
             is PlayerIntent.OnEnded -> markEnded()
             is PlayerIntent.PlayNext -> playNext()
             is PlayerIntent.CancelAutoplay -> cancelAutoplay()
@@ -190,6 +192,10 @@ class PlayerViewModel @Inject constructor(
                     markEnded()
                 }
             }
+
+            override fun onPlayerError(error: PlaybackException) {
+                playbackError(error)
+            }
         }
         listener = l
         exo.addListener(l)
@@ -264,6 +270,15 @@ class PlayerViewModel @Inject constructor(
             if (state.nextEpisode != null) {
                 startAutoplay()
             }
+        }
+    }
+
+    private fun playbackError(error: PlaybackException) {
+        val state = _uiState.value
+        if (state is PlayerUiState.Ready) {
+            cancelAutoplay()
+            pipState.syncPlaying(false)
+            _uiState.value = PlayerUiState.Error("No se pudo reproducir (código ${error.errorCode})")
         }
     }
 

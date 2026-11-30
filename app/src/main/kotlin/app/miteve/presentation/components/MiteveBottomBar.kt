@@ -22,7 +22,8 @@ fun MiteveBottomBar(
     ) {
         destinations.forEach { destination ->
             val selected = currentRoute == destination.route ||
-                (currentRoute?.startsWith("content/") == true && destination.route == "home")
+                (currentRoute?.startsWith("content/") == true && destination.route == "home") ||
+                (currentRoute?.startsWith("genre") == true && destination.route == "search")
             MiteveNavItem(
                 destination = destination,
                 selected = selected,
@@ -31,7 +32,8 @@ fun MiteveBottomBar(
                 },
             )
         }
-        val profileSelected = currentRoute == PROFILE_DESTINATION.route
+        val profileSelected = currentRoute == PROFILE_DESTINATION.route ||
+            currentRoute?.startsWith("profile/") == true
         MiteveNavItem(
             destination = PROFILE_DESTINATION,
             selected = profileSelected,

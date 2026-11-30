@@ -13,10 +13,12 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import app.miteve.data.db.DownloadDao
 import app.miteve.data.download.DownloadManagerHolder
+import app.miteve.data.store.DownloadPrefs
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 @UnstableApi
@@ -26,6 +28,7 @@ class DownloadWorker @AssistedInject constructor(
     @Assisted params: WorkerParameters,
     private val dao: DownloadDao,
     private val holder: DownloadManagerHolder,
+    private val prefs: DownloadPrefs,
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result = runCatching {
         withContext(Dispatchers.IO) {
@@ -41,7 +44,7 @@ class DownloadWorker @AssistedInject constructor(
             }
         } catch (_: Exception) {
         }
-        Result.retry()
+        if (runAttemptCount > 5) Result.failure() else Result.retry()
     }
 
     private suspend fun doDownload(key: String, url: String): Result {
@@ -60,8 +63,14 @@ class DownloadWorker @AssistedInject constructor(
             manager.addDownload(request)
         }
         var lastProgress = 5
+        var ticks = 0
         while (true) {
             if (isStopped) {
+                dao.updateProgress(key, lastProgress, "PAUSED")
+                return Result.success()
+            }
+            ticks++
+            if (ticks % 8 == 0 && isOverQuota()) {
                 dao.updateProgress(key, lastProgress, "PAUSED")
                 return Result.success()
             }
@@ -96,6 +105,12 @@ class DownloadWorker @AssistedInject constructor(
                 }
             }
         }
+    }
+
+    private suspend fun isOverQuota(): Boolean = try {
+        dao.downloadedBytes() >= prefs.quotaBytesFlow().first()
+    } catch (_: Exception) {
+        false
     }
 
     companion object {
