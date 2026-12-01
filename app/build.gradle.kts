@@ -69,7 +69,8 @@ android {
         create("dev") {
             dimension = "env"
             applicationIdSuffix = ".dev"
-            buildConfigField("String", "API_HOST", "\"https://dev-api.miteve.vercel.app\"")
+            // Override local con api.host.dev en local.properties (emulador: 10.0.2.2 = localhost del host).
+            buildConfigField("String", "API_HOST", "\"${(localProps.getProperty("api.host.dev") ?: "").ifBlank { "https://dev-api.miteve.vercel.app" }}\"")
             buildConfigField("String", "STREAM_HOST", "\"http://10.0.2.2:8081\"")
             buildConfigField("String", "TMDB_API_KEY", "\"${localProps.getProperty("tmdb.api.key").orEmpty()}\"")
         }
