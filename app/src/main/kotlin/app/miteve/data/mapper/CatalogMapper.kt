@@ -39,7 +39,7 @@ fun EpisodeDto.toDomain(): Episode = Episode(
     episodeNumber = episodeNumber,
     title = title,
     description = description.orEmpty(),
-    cover = cover,
+    cover = tmdbImage(cover),
 )
 
 fun ContinueWatchingDto.toDomain(): ContinueWatchingEntry? {

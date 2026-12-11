@@ -8,6 +8,8 @@ import app.miteve.domain.model.TmdbTitle
 fun tmdbImage(path: String?, size: Int = 500): String =
     if (path.isNullOrBlank()) {
         ""
+    } else if (path.startsWith("http")) {
+        path
     } else {
         "https://image.tmdb.org/t/p/w$size$path"
     }

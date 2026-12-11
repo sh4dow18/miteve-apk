@@ -47,4 +47,26 @@ class CatalogMapperTest {
         assertEquals(0, entry?.seasonNumber)
         assertEquals(null, entry?.episodeId)
     }
+
+    @Test
+    fun `content resuelve cover relativo a tmdb`() {
+        val content = ContentDto(id = "m1", title = "Peli", cover = "/abc.jpg").toDomain()
+        assertEquals("https://image.tmdb.org/t/p/w500/abc.jpg", content.cover)
+        assertEquals("https://image.tmdb.org/t/p/w500/abc.jpg", content.displayArtwork)
+    }
+
+    @Test
+    fun `content respeta url absoluta y vacios`() {
+        val abs = ContentDto(id = "m2", title = "Peli", cover = "https://cdn.test/x.jpg").toDomain()
+        assertEquals("https://cdn.test/x.jpg", abs.cover)
+        val empty = ContentDto(id = "m3", title = "Peli").toDomain()
+        assertEquals("", empty.cover)
+        assertEquals("", empty.displayArtwork)
+    }
+
+    @Test
+    fun `episode resuelve cover relativo a tmdb`() {
+        val ep = EpisodeDto(id = "s1-1-2", episodeNumber = 2, title = "E2", cover = "/ep.jpg").toDomain()
+        assertEquals("https://image.tmdb.org/t/p/w500/ep.jpg", ep.cover)
+    }
 }
