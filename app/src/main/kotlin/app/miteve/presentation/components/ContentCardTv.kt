@@ -1,6 +1,5 @@
 package app.miteve.presentation.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,17 +15,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.Border
-import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import androidx.compose.material3.LinearProgressIndicator as PhoneProgress
 import app.miteve.core.ui.theme.Black60
-import app.miteve.core.ui.theme.MiteveDimens
 import app.miteve.core.ui.theme.MiteveRed
-import app.miteve.core.ui.theme.OnBackgroundDark
+import app.miteve.core.ui.theme.TvDimens
+import app.miteve.core.ui.tv.TvFocus
 import coil.compose.AsyncImage
 
 @OptIn(ExperimentalTvMaterial3Api::class)
@@ -41,13 +38,9 @@ fun ContentCardTv(
 ) {
     Surface(
         onClick = onClick,
-        border = ClickableSurfaceDefaults.border(
-            focusedBorder = Border(
-                border = BorderStroke(2.dp, OnBackgroundDark),
-            ),
-        ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.1f),
-        modifier = modifier.width(MiteveDimens.CardWidthTv),
+        border = TvFocus.border(),
+        scale = TvFocus.scale(),
+        modifier = modifier.width(TvDimens.cardWidth),
     ) {
         Column {
             Box {
@@ -62,6 +55,7 @@ fun ContentCardTv(
                 if (timeLabel != null) {
                     Text(
                         text = timeLabel,
+                        style = MaterialTheme.typography.labelSmall,
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .padding(8.dp)
@@ -74,7 +68,7 @@ fun ContentCardTv(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
             )

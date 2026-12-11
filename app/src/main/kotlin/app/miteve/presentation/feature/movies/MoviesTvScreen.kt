@@ -1,7 +1,6 @@
 package app.miteve.presentation.feature.movies
 
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
@@ -14,11 +13,11 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.miteve.core.ui.components.MiteveEmpty
-import app.miteve.core.ui.components.MiteveError
-import app.miteve.core.ui.components.MiteveLoading
-import app.miteve.core.ui.theme.MiteveDimens
+import app.miteve.core.ui.components.MiteveEmptyTv
+import app.miteve.core.ui.components.MiteveErrorTv
+import app.miteve.core.ui.components.MiteveLoadingTv
 import app.miteve.core.ui.theme.TvMiteveTheme
+import app.miteve.core.ui.tv.tvSafeArea
 import app.miteve.presentation.components.ContentRowTv
 import app.miteve.presentation.components.HeroSectionTv
 import app.miteve.presentation.navigation.detailRoute
@@ -58,19 +57,17 @@ private fun MoviesTvContent(
     focusRequester: FocusRequester,
 ) {
     when {
-        state.isLoading -> MiteveLoading()
-        state.message != null && state.containers.isEmpty() -> MiteveError(
+        state.isLoading -> MiteveLoadingTv()
+        state.message != null && state.containers.isEmpty() -> MiteveErrorTv(
             message = state.message,
             onRetry = { onIntent(MoviesIntent.Retry) },
+            focusRequester = focusRequester,
         )
-        state.containers.isEmpty() -> MiteveEmpty(message = "No hay películas por ahora")
+        state.containers.isEmpty() -> MiteveEmptyTv(message = "No hay películas por ahora")
         else -> LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(
-                    horizontal = MiteveDimens.OverscanHorizontalTv,
-                    vertical = MiteveDimens.OverscanVerticalTv,
-                )
+                .tvSafeArea()
                 .focusRequester(focusRequester),
         ) {
             state.hero?.let { hero ->

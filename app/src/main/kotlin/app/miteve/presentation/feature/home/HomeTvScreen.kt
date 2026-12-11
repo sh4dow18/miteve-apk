@@ -1,7 +1,6 @@
 package app.miteve.presentation.feature.home
 
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -11,14 +10,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.miteve.core.ui.components.MiteveEmpty
-import app.miteve.core.ui.components.MiteveError
-import app.miteve.core.ui.components.MiteveLoading
-import app.miteve.core.ui.theme.MiteveDimens
+import app.miteve.core.ui.components.MiteveEmptyTv
+import app.miteve.core.ui.components.MiteveErrorTv
+import app.miteve.core.ui.components.MiteveLoadingTv
 import app.miteve.core.ui.theme.TvMiteveTheme
+import app.miteve.core.ui.tv.tvSafeArea
 import app.miteve.domain.model.Content
 import app.miteve.presentation.components.ContentRowTv
 import app.miteve.presentation.components.HeroSectionTv
@@ -26,7 +24,6 @@ import app.miteve.presentation.navigation.continueWatchingRoute
 import app.miteve.presentation.navigation.detailRoute
 import app.miteve.presentation.navigation.playerRoute
 import androidx.tv.material3.ExperimentalTvMaterial3Api
-import androidx.tv.material3.Text
 
 @Composable
 fun HomeTvScreen(
@@ -71,21 +68,19 @@ private fun HomeTvContent(
     focusRequester: FocusRequester,
 ) {
     when {
-        state.isLoading -> MiteveLoading()
-        state.message != null && state.recent.isEmpty() -> MiteveError(
+        state.isLoading -> MiteveLoadingTv()
+        state.message != null && state.recent.isEmpty() -> MiteveErrorTv(
             message = state.message,
             onRetry = { onIntent(HomeIntent.Retry) },
+            focusRequester = focusRequester,
         )
-        state.recent.isEmpty() && state.comingSoon.isEmpty() -> MiteveEmpty(
+        state.recent.isEmpty() && state.comingSoon.isEmpty() -> MiteveEmptyTv(
             message = "Nada para mostrar por ahora",
         )
         else -> LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(
-                    horizontal = MiteveDimens.OverscanHorizontalTv,
-                    vertical = MiteveDimens.OverscanVerticalTv,
-                )
+                .tvSafeArea()
                 .focusRequester(focusRequester),
         ) {
             state.hero?.let { hero ->
@@ -161,12 +156,6 @@ private fun HomeTvContent(
                     title = "Tendencias",
                     items = state.trending,
                     onItemClick = onOpenDetail,
-                )
-            }
-            item(key = "debug") {
-                Text(
-                    text = "TV • D-pad: flechas + Enter",
-                    modifier = Modifier.padding(top = 16.dp),
                 )
             }
         }

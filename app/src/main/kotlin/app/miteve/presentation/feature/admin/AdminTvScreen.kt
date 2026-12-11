@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
-import app.miteve.core.ui.theme.MiteveDimens
+import app.miteve.core.ui.tv.tvSafeArea
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -20,10 +20,7 @@ fun AdminTvScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(
-                horizontal = MiteveDimens.OverscanHorizontalTv,
-                vertical = MiteveDimens.OverscanVerticalTv,
-            ),
+            .tvSafeArea(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {

@@ -15,6 +15,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import app.miteve.presentation.components.MiteveBottomBar
+import app.miteve.presentation.components.MiteveNavBarTv
 import app.miteve.presentation.feature.maintenance.MaintenanceViewModel
 import app.miteve.presentation.navigation.BOTTOM_BAR_DESTINATIONS
 import app.miteve.presentation.navigation.MiteveNavGraph
@@ -71,6 +72,22 @@ fun MiteveApp(
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        topBar = {
+            if (isTv && !isFullscreen) {
+                MiteveNavBarTv(
+                    currentRoute = currentRoute,
+                    onNavigate = { route ->
+                        navController.navigate(route) {
+                            popUpTo(navController.graph.startDestinationId) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                )
+            }
+        },
         bottomBar = {
             if (!isTv && !isFullscreen) {
                 MiteveBottomBar(

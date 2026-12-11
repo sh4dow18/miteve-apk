@@ -6,10 +6,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,15 +24,23 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.FilterChip
-import app.miteve.core.ui.components.MiteveEmpty
-import app.miteve.core.ui.components.MiteveError
-import app.miteve.core.ui.components.MiteveLoading
-import app.miteve.core.ui.theme.MiteveDimens
+import androidx.tv.material3.Text as TvText
+import app.miteve.core.ui.components.MiteveEmptyTv
+import app.miteve.core.ui.components.MiteveErrorTv
+import app.miteve.core.ui.components.MiteveLoadingTv
+import app.miteve.core.ui.theme.TvDimens
+import app.miteve.core.ui.tv.tvSafeArea
 import app.miteve.presentation.components.ContentCardTv
 import app.miteve.presentation.navigation.detailRoute
 import app.miteve.presentation.navigation.genreRoute
 import app.miteve.presentation.navigation.playerRoute
 
+/**
+ * Espejo TV de [SearchScreen]: mismo orden (campo, géneros, etiqueta de
+ * resultado, sugerencias iniciales o resultados en grid). El foco inicial va
+ * al campo: en TV pulsar OK abre el IME del sistema (adaptación D-pad; sin
+ * botón limpiar: el teclado ya trae borrado).
+ */
 @Composable
 fun SearchTvScreen(
     onNavigate: (String) -> Unit,
@@ -67,15 +75,13 @@ private fun SearchTvContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(
-                horizontal = MiteveDimens.OverscanHorizontalTv,
-                vertical = MiteveDimens.OverscanVerticalTv,
-            ),
+            .tvSafeArea(),
     ) {
+        TvText(text = "Buscar")
         OutlinedTextField(
             value = state.query,
             onValueChange = { onIntent(SearchIntent.QueryChange(it)) },
-            label = { Text(text = "Buscar") },
+            label = { Text(text = "Buscar película o serie") },
             singleLine = true,
             modifier = Modifier
                 .fillMaxWidth()
@@ -91,28 +97,55 @@ private fun SearchTvContent(
                         selected = false,
                         onClick = { onOpenGenre(genre.id) },
                     ) {
-                        Text(text = genre.name)
+                        TvText(text = genre.name)
                     }
                 }
             }
         }
+        TvText(
+            text = state.resultLabel,
+            modifier = Modifier.padding(vertical = 8.dp),
+        )
         when {
-            state.isLoading -> MiteveLoading()
-            errorMessage != null && state.results.isEmpty() -> MiteveError(
+            state.isLoading -> MiteveLoadingTv()
+            errorMessage != null && state.results.isEmpty() && state.hasSubmitted -> MiteveErrorTv(
                 message = errorMessage,
                 onRetry = { onIntent(SearchIntent.Retry) },
             )
-            !state.hasSubmitted -> MiteveEmpty(message = "Escribe para buscar")
-            state.results.isEmpty() -> MiteveEmpty(message = "Sin resultados")
+            !state.hasSubmitted -> {
+                if (state.defaultItems.isEmpty()) {
+                    MiteveEmptyTv(message = "Escribe al menos 3 letras para buscar")
+                } else {
+                    TvText(
+                        text = state.defaultTitle,
+                        modifier = Modifier.padding(vertical = 8.dp),
+                    )
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(3),
+                        verticalArrangement = Arrangement.spacedBy(TvDimens.cardSpacing),
+                        horizontalArrangement = Arrangement.spacedBy(TvDimens.cardSpacing),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        items(state.defaultItems, key = { it.id }) { item ->
+                            ContentCardTv(
+                                title = "${item.title} • ${item.year}",
+                                artworkUrl = item.displayArtwork,
+                                onClick = { onOpenDetail(item.id) },
+                            )
+                        }
+                    }
+                }
+            }
+            state.results.isEmpty() -> MiteveEmptyTv(message = "No encontramos resultados")
             else -> LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(TvDimens.cardSpacing),
+                horizontalArrangement = Arrangement.spacedBy(TvDimens.cardSpacing),
                 modifier = Modifier.weight(1f),
             ) {
                 items(state.results, key = { it.id }) { item ->
                     ContentCardTv(
-                        title = item.title,
+                        title = "${item.title} • ${item.year}",
                         artworkUrl = item.displayArtwork,
                         onClick = { onOpenDetail(item.id) },
                     )

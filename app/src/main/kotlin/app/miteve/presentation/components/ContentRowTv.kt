@@ -10,11 +10,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
-import app.miteve.core.ui.theme.MiteveDimens
+import app.miteve.core.ui.theme.TvDimens
 import app.miteve.domain.model.Content
 
 @OptIn(ExperimentalTvMaterial3Api::class)
@@ -36,14 +35,13 @@ fun ContentRowTv(
         Text(
             text = title,
             style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.padding(
-                horizontal = MiteveDimens.OverscanHorizontalTv,
-                vertical = 8.dp,
-            ),
+            // Sin padding horizontal: el safe-area vive solo en la raíz (overscan único).
+            modifier = Modifier.padding(vertical = TvDimens.sectionTitleVertical),
         )
         LazyRow(
-            contentPadding = PaddingValues(horizontal = MiteveDimens.OverscanHorizontalTv),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            // Solo respiro final para la última card con foco; el inicio lo da la raíz.
+            contentPadding = PaddingValues(end = TvDimens.cardSpacing),
+            horizontalArrangement = Arrangement.spacedBy(TvDimens.cardSpacing),
             modifier = if (focusRequester != null) {
                 Modifier.focusRequester(focusRequester)
             } else {

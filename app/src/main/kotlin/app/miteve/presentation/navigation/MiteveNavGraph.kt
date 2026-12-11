@@ -11,6 +11,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
 import app.miteve.core.ui.components.MiteveLoading
+import app.miteve.core.ui.components.MiteveLoadingTv
 import app.miteve.domain.session.Session
 import app.miteve.presentation.feature.admin.AdminScreen
 import app.miteve.presentation.feature.admin.AdminTvScreen
@@ -141,6 +142,7 @@ fun MiteveNavGraph(
         }
         guardedComposable(
             route = ROUTE_BUG,
+            isTv = isTv,
             navController = navController,
             session = session,
             sessionReady = sessionReady,
@@ -154,6 +156,7 @@ fun MiteveNavGraph(
         }
         guardedComposable(
             route = ROUTE_SUGGEST,
+            isTv = isTv,
             navController = navController,
             session = session,
             sessionReady = sessionReady,
@@ -167,6 +170,7 @@ fun MiteveNavGraph(
         }
         guardedComposable(
             route = ROUTE_BROWSE,
+            isTv = isTv,
             navController = navController,
             session = session,
             sessionReady = sessionReady,
@@ -283,6 +287,7 @@ fun MiteveNavGraph(
         }
         guardedComposable(
             route = ROUTE_DOWNLOADS,
+            isTv = isTv,
             navController = navController,
             session = session,
             sessionReady = sessionReady,
@@ -296,6 +301,7 @@ fun MiteveNavGraph(
         }
         guardedComposable(
             route = ROUTE_PROFILE,
+            isTv = isTv,
             navController = navController,
             session = session,
             sessionReady = sessionReady,
@@ -309,6 +315,7 @@ fun MiteveNavGraph(
         }
         guardedComposable(
             route = ROUTE_PROFILE_DETAIL,
+            isTv = isTv,
             navController = navController,
             session = session,
             sessionReady = sessionReady,
@@ -322,6 +329,7 @@ fun MiteveNavGraph(
         }
         guardedComposable(
             route = ROUTE_ADMIN,
+            isTv = isTv,
             navController = navController,
             session = session,
             sessionReady = sessionReady,
@@ -373,6 +381,7 @@ fun MiteveNavGraph(
 
 private fun NavGraphBuilder.guardedComposable(
     route: String,
+    isTv: Boolean,
     navController: NavHostController,
     session: Session,
     sessionReady: Boolean,
@@ -381,7 +390,11 @@ private fun NavGraphBuilder.guardedComposable(
 ) {
     composable(route) {
         if (!sessionReady) {
-            MiteveLoading()
+            if (isTv) {
+                MiteveLoadingTv()
+            } else {
+                MiteveLoading()
+            }
             return@composable
         }
         val needsAdmin = route in ADMIN_REQUIRED

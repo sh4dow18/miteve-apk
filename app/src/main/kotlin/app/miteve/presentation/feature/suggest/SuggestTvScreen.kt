@@ -23,9 +23,9 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.FilterChip
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Text
-import app.miteve.core.ui.components.MiteveEmpty
-import app.miteve.core.ui.components.MiteveError
-import app.miteve.core.ui.components.MiteveLoading
+import app.miteve.core.ui.components.MiteveEmptyTv
+import app.miteve.core.ui.components.MiteveErrorTv
+import app.miteve.core.ui.components.MiteveLoadingTv
 import app.miteve.core.ui.theme.MiteveDimens
 import app.miteve.domain.model.TmdbTitle
 import app.miteve.presentation.components.ContentCardTv
@@ -93,9 +93,9 @@ private fun SuggestTvContent(
         }
         if (state.query.trim().length >= 3) {
             if (state.searching) {
-                item { MiteveLoading() }
+                item { MiteveLoadingTv() }
             } else if (state.searchResults.isEmpty()) {
-                item { MiteveEmpty(message = "Sin resultados en TMDB") }
+                item { MiteveEmptyTv(message = "Sin resultados en TMDB") }
             } else {
                 items(state.searchResults.chunked(3), key = { it.first().id }) { chunk ->
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -112,10 +112,10 @@ private fun SuggestTvContent(
             }
         } else {
             if (state.rowsLoading) {
-                item { MiteveLoading() }
+                item { MiteveLoadingTv() }
             } else if (state.rowsError != null && state.rows.isEmpty()) {
                 item {
-                    MiteveError(message = state.rowsError, onRetry = { onIntent(SuggestIntent.RetryRows) })
+                    MiteveErrorTv(message = state.rowsError, onRetry = { onIntent(SuggestIntent.RetryRows) })
                 }
             } else {
                 items(state.rows, key = { it.genreId }) { row ->

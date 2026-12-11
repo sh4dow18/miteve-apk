@@ -10,12 +10,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -26,10 +29,11 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Text
-import app.miteve.core.ui.components.MiteveEmpty
-import app.miteve.core.ui.components.MiteveError
-import app.miteve.core.ui.components.MiteveLoading
-import app.miteve.core.ui.theme.MiteveDimens
+import app.miteve.core.ui.components.MiteveEmptyTv
+import app.miteve.core.ui.components.MiteveErrorTv
+import app.miteve.core.ui.components.MiteveLoadingTv
+import app.miteve.core.ui.theme.TvDimens
+import app.miteve.core.ui.tv.tvSafeArea
 import app.miteve.domain.model.HistoryEntry
 import app.miteve.presentation.navigation.detailRoute
 import coil.compose.AsyncImage
@@ -42,29 +46,38 @@ fun ProfileDetailTvScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf(false) }
+    val focusRequester = remember { FocusRequester() }
     val loadError = state.message
+    LaunchedEffect(Unit) {
+        focusRequester.requestFocus()
+    }
     when {
-        state.isLoading -> MiteveLoading()
+        state.isLoading -> MiteveLoadingTv()
         loadError != null && state.history.isEmpty() && state.profileName == null ->
-            MiteveError(message = loadError, onRetry = { viewModel.onIntent(ProfileDetailIntent.Retry) })
+            MiteveErrorTv(
+                message = loadError,
+                onRetry = { viewModel.onIntent(ProfileDetailIntent.Retry) },
+                focusRequester = focusRequester,
+            )
         else -> LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(
-                    horizontal = MiteveDimens.OverscanHorizontalTv,
-                    vertical = MiteveDimens.OverscanVerticalTv,
-                ),
+                .tvSafeArea()
+                .focusRequester(focusRequester),
         ) {
             item(key = "header") {
                 Column {
                     Text(text = "Perfil", style = MaterialTheme.typography.headlineSmall)
                     Text(
                         text = state.profileName ?: "Perfil",
-                        style = MaterialTheme.typography.displaySmall,
+                        style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.padding(top = 8.dp),
                     )
                     if (state.isCurrentProfile) {
-                        Text(text = "Perfil seleccionado actualmente")
+                        Text(
+                            text = "Perfil seleccionado actualmente",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
                         if (!editing) {
                             Button(
                                 onClick = {
@@ -109,19 +122,24 @@ fun ProfileDetailTvScreen(
                         }
                     }
                     state.message?.let {
-                        Text(text = it, modifier = Modifier.padding(top = 8.dp))
+                        Text(
+                            text = it,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
                     }
                 }
             }
             item(key = "history-title") {
                 Text(
                     text = "Historial de visualización (${state.history.size})",
-                    modifier = Modifier.padding(vertical = 8.dp),
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.padding(vertical = TvDimens.sectionTitleVertical),
                 )
             }
             if (state.history.isEmpty()) {
                 item(key = "history-empty") {
-                    MiteveEmpty(message = "No hay contenido en el historial.")
+                    MiteveEmptyTv(message = "No hay contenido en el historial.")
                 }
             } else {
                 items(state.history, key = { it.id }) { entry ->
@@ -143,14 +161,20 @@ fun ProfileDetailTvScreen(
                                 modifier = Modifier.size(120.dp, 160.dp),
                             )
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(text = entry.title)
+                                Text(
+                                    text = entry.title,
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
                                 val caption = buildString {
                                     append(if (entry.viewCount == 1) "1 vez" else "${entry.viewCount} veces")
                                     formatHistoryDate(entry.viewedAt).takeIf { it.isNotBlank() }?.let {
                                         append(" • $it")
                                     }
                                 }
-                                Text(text = caption)
+                                Text(
+                                    text = caption,
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
                             }
                         }
                     }
