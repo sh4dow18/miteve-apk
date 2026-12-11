@@ -2,17 +2,25 @@ package app.miteve.presentation.components
 
 import android.util.Log
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -21,16 +29,23 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Button
+import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
+import androidx.tv.material3.OutlinedButtonDefaults
 import androidx.tv.material3.Text
 import app.miteve.core.ui.components.MiteveStars
 import app.miteve.core.ui.theme.BackgroundDark
 import app.miteve.core.ui.theme.Gray400
+import app.miteve.core.ui.theme.MiteveRed
 import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.theme.SurfaceVariantDark
 import app.miteve.core.ui.theme.TvDimens
@@ -41,8 +56,16 @@ import coil.compose.AsyncImage
  * Hero TV estilo web: backdrop full-cover con doble scrim (horizontal +
  * vertical, negro del theme hacia transparente) y contenido abajo-izquierda:
  * título, sinopsis, metadata y acciones. Vive dentro del safe-area de la
- * raíz (overscan único). El foco D-pad inicial queda en Reproducir; como
- * todo el bloque cabe en pantalla, no hay salto de scroll.
+ * raíz (overscan único).
+ *
+ * - El banner es alcanzable por D-pad (focusable informativo con borde de
+ *   foco, sin onClick ni ripple): sirve para ver la información, nada más.
+ * - El foco D-pad inicial queda en Reproducir. El contenido está medido
+ *   para caber en [TvDimens.heroHeight]: sin salto de scroll, imagen y
+ *   texto visibles a la vez.
+ * - Botones con colores y medidas explícitos (los defaults de tv-material
+ *   son píldoras grises con texto atenuado): primario rojo phone + texto
+ *   titleMedium, inversión a blanco al enfocar.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -53,36 +76,52 @@ fun HeroSectionTv(
     modifier: Modifier = Modifier,
 ) {
     val art = content.background.ifBlank { content.displayArtwork }
-    Log.d("HeroTv", "hero art blank=${art.isBlank()} title=${content.title}")
+    Log.d("HeroTv", "build=hero-overlay-v2 art blank=${art.isBlank()} title=${content.title}")
     // Foco inicial en la acción primaria del hero.
     val playFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) {
         playFocus.requestFocus()
     }
+    var bannerFocused by remember { mutableStateOf(false) }
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(TvDimens.heroHeight)
             .background(SurfaceVariantDark),
     ) {
-        if (art.isBlank()) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = content.title.firstOrNull()?.uppercase() ?: "•",
-                    style = MaterialTheme.typography.displayLarge,
-                    color = Gray400,
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .onFocusChanged { bannerFocused = it.isFocused }
+                .focusable()
+                .semantics(mergeDescendants = true) {
+                    contentDescription = content.title
+                    role = Role.Image
+                }
+                .border(
+                    width = if (bannerFocused) TvDimens.focusBorderWidth else 0.dp,
+                    color = if (bannerFocused) OnBackgroundDark else Color.Transparent,
+                ),
+        ) {
+            if (art.isBlank()) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = content.title.firstOrNull()?.uppercase() ?: "•",
+                        style = MaterialTheme.typography.displayLarge,
+                        color = Gray400,
+                    )
+                }
+            } else {
+                AsyncImage(
+                    model = art,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
                 )
             }
-        } else {
-            AsyncImage(
-                model = art,
-                contentDescription = content.title,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
         }
         // Scrim cinematográfico: legibilidad del texto sobre el backdrop.
         Box(
@@ -111,11 +150,11 @@ fun HeroSectionTv(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .padding(start = 24.dp, end = 24.dp, top = 48.dp, bottom = 24.dp),
+                .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 20.dp),
         ) {
             Text(
                 text = content.title,
-                style = MaterialTheme.typography.displayLarge,
+                style = MaterialTheme.typography.displaySmall,
                 color = OnBackgroundDark,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -124,7 +163,7 @@ fun HeroSectionTv(
                 text = content.description,
                 style = MaterialTheme.typography.bodyLarge,
                 color = OnBackgroundDark,
-                maxLines = 3,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 8.dp),
             )
@@ -155,16 +194,36 @@ fun HeroSectionTv(
             ) {
                 Button(
                     onClick = onPlay,
+                    colors = ButtonDefaults.colors(
+                        containerColor = MiteveRed,
+                        contentColor = OnBackgroundDark,
+                        focusedContainerColor = OnBackgroundDark,
+                        focusedContentColor = BackgroundDark,
+                    ),
+                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
                     modifier = Modifier
                         .padding(end = 12.dp)
+                        .heightIn(min = 52.dp)
                         .focusRequester(playFocus),
                 ) {
-                    Text(text = if (content.comingSoon) "Próximamente" else "Reproducir")
+                    Text(
+                        text = if (content.comingSoon) "Próximamente" else "Reproducir",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
                 }
                 OutlinedButton(
                     onClick = onDetail,
+                    colors = OutlinedButtonDefaults.colors(
+                        contentColor = MiteveRed,
+                        focusedContentColor = BackgroundDark,
+                    ),
+                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+                    modifier = Modifier.heightIn(min = 52.dp),
                 ) {
-                    Text(text = "Más información")
+                    Text(
+                        text = "Más información",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
                 }
             }
         }

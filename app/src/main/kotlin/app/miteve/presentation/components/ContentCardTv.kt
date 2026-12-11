@@ -22,6 +22,7 @@ import androidx.tv.material3.Text
 import androidx.compose.material3.LinearProgressIndicator as PhoneProgress
 import app.miteve.core.ui.theme.Black60
 import app.miteve.core.ui.theme.MiteveRed
+import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.theme.TvDimens
 import app.miteve.core.ui.tv.TvFocus
 import coil.compose.AsyncImage
@@ -56,6 +57,7 @@ fun ContentCardTv(
                     Text(
                         text = timeLabel,
                         style = MaterialTheme.typography.labelSmall,
+                        color = OnBackgroundDark,
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .padding(8.dp)
@@ -68,6 +70,7 @@ fun ContentCardTv(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
+                color = OnBackgroundDark,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),

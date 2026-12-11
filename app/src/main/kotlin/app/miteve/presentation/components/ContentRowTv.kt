@@ -13,6 +13,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.theme.TvDimens
 import app.miteve.domain.model.Content
 
@@ -35,6 +36,7 @@ fun ContentRowTv(
         Text(
             text = title,
             style = MaterialTheme.typography.headlineSmall,
+            color = OnBackgroundDark,
             // Sin padding horizontal: el safe-area vive solo en la raíz (overscan único).
             modifier = Modifier.padding(vertical = TvDimens.sectionTitleVertical),
         )
