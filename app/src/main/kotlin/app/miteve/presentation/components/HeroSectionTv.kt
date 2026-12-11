@@ -11,9 +11,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -23,6 +29,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Text
 import app.miteve.core.ui.components.MiteveStars
+import app.miteve.core.ui.theme.BackgroundDark
 import app.miteve.core.ui.theme.Gray400
 import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.theme.SurfaceVariantDark
@@ -30,6 +37,13 @@ import app.miteve.core.ui.theme.TvDimens
 import app.miteve.domain.model.Content
 import coil.compose.AsyncImage
 
+/**
+ * Hero TV estilo web: backdrop full-cover con doble scrim (horizontal +
+ * vertical, negro del theme hacia transparente) y contenido abajo-izquierda:
+ * título, sinopsis, metadata y acciones. Vive dentro del safe-area de la
+ * raíz (overscan único). El foco D-pad inicial queda en Reproducir; como
+ * todo el bloque cabe en pantalla, no hay salto de scroll.
+ */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 fun HeroSectionTv(
@@ -38,95 +52,120 @@ fun HeroSectionTv(
     onDetail: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Sin padding de safe-area: lo aplica la raíz de cada pantalla (overscan único).
-    // El arte se resuelve igual que en phone; si viene vacío se muestra un
-    // placeholder con la inicial (nunca un hueco negro) y se deja traza en
-    // Logcat (tag HeroTv) para verificar la URL en el test.
     val art = content.background.ifBlank { content.displayArtwork }
     Log.d("HeroTv", "hero art blank=${art.isBlank()} title=${content.title}")
-    Column(
-        modifier = modifier.fillMaxWidth(),
+    // Foco inicial en la acción primaria del hero.
+    val playFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        playFocus.requestFocus()
+    }
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(TvDimens.heroHeight)
+            .background(SurfaceVariantDark),
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(TvDimens.heroHeight)
-                .background(SurfaceVariantDark),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (art.isBlank()) {
+        if (art.isBlank()) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
                 Text(
                     text = content.title.firstOrNull()?.uppercase() ?: "•",
                     style = MaterialTheme.typography.displayLarge,
                     color = Gray400,
                 )
-            } else {
-                AsyncImage(
-                    model = art,
-                    contentDescription = content.title,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
             }
+        } else {
+            AsyncImage(
+                model = art,
+                contentDescription = content.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
         }
-        Text(
-            text = content.title,
-            style = MaterialTheme.typography.displaySmall,
-            color = OnBackgroundDark,
-            modifier = Modifier.padding(vertical = TvDimens.sectionTitleVertical),
+        // Scrim cinematográfico: legibilidad del texto sobre el backdrop.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.horizontalGradient(
+                        0f to BackgroundDark.copy(alpha = 0.88f),
+                        0.55f to BackgroundDark.copy(alpha = 0.25f),
+                        1f to Color.Transparent,
+                    ),
+                ),
         )
-        // Misma metadata que el hero de phone (stars + edad + año). El chip de
-        // edad es decorativo (sin onClick) para no atrapar el foco del D-pad.
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        0.5f to Color.Transparent,
+                        1f to BackgroundDark.copy(alpha = 0.92f),
+                    ),
+                ),
+        )
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .padding(start = 24.dp, end = 24.dp, top = 48.dp, bottom = 24.dp),
         ) {
-            MiteveStars(rating = content.rating)
             Text(
-                text = "+${content.age}",
-                style = MaterialTheme.typography.bodySmall,
-                color = OnBackgroundDark,
-                modifier = Modifier
-                    .padding(start = 8.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(SurfaceVariantDark)
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-            )
-            Text(
-                text = "${content.year}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = OnBackgroundDark,
-                modifier = Modifier.padding(start = 8.dp),
-            )
-        }
-        content.tagline?.takeIf { it.isNotBlank() }?.let {
-            Text(
-                text = "\"$it\"",
-                style = MaterialTheme.typography.bodyMedium,
+                text = content.title,
+                style = MaterialTheme.typography.displayLarge,
                 color = OnBackgroundDark,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(vertical = 4.dp),
             )
-        }
-        Text(
-            text = content.description,
-            style = MaterialTheme.typography.bodyLarge,
-            color = OnBackgroundDark,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(bottom = 16.dp),
-        )
-        Row {
-            Button(
-                onClick = onPlay,
-                modifier = Modifier.padding(end = 12.dp),
+            Text(
+                text = content.description,
+                style = MaterialTheme.typography.bodyLarge,
+                color = OnBackgroundDark,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(top = 8.dp),
             ) {
-                Text(text = if (content.comingSoon) "Próximamente" else "Reproducir")
+                MiteveStars(rating = content.rating)
+                Text(
+                    text = "+${content.age}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = OnBackgroundDark,
+                    modifier = Modifier
+                        .padding(start = 8.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(SurfaceVariantDark)
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                )
+                Text(
+                    text = "${content.year}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = OnBackgroundDark,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
             }
-            OutlinedButton(
-                onClick = onDetail,
+            Row(
+                modifier = Modifier.padding(top = 12.dp),
             ) {
-                Text(text = "Más información")
+                Button(
+                    onClick = onPlay,
+                    modifier = Modifier
+                        .padding(end = 12.dp)
+                        .focusRequester(playFocus),
+                ) {
+                    Text(text = if (content.comingSoon) "Próximamente" else "Reproducir")
+                }
+                OutlinedButton(
+                    onClick = onDetail,
+                ) {
+                    Text(text = "Más información")
+                }
             }
         }
     }
