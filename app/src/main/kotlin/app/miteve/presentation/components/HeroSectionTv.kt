@@ -4,6 +4,8 @@ import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -20,6 +22,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,6 +55,7 @@ import app.miteve.core.ui.theme.SurfaceVariantDark
 import app.miteve.core.ui.theme.TvDimens
 import app.miteve.domain.model.Content
 import coil.compose.AsyncImage
+import kotlinx.coroutines.launch
 
 /**
  * Hero TV estilo web: backdrop full-cover con doble scrim (horizontal +
@@ -60,9 +65,9 @@ import coil.compose.AsyncImage
  *
  * - El banner es alcanzable por D-pad (focusable informativo con borde de
  *   foco, sin onClick ni ripple): sirve para ver la información, nada más.
- * - El foco D-pad inicial queda en Reproducir. El contenido está medido
- *   para caber en [TvDimens.heroHeight]: sin salto de scroll, imagen y
- *   texto visibles a la vez.
+ * - El foco D-pad inicial queda en Reproducir (una sola vez por pantalla).
+ *   Al recibir foco cualquier elemento del hero se encuadra el bloque
+ *   completo: sin recortes al bajar y volver arriba.
  * - Botones con colores y medidas explícitos (los defaults de tv-material
  *   son píldoras grises con texto atenuado): primario rojo phone + texto
  *   titleMedium, inversión a blanco al enfocar.
@@ -76,23 +81,39 @@ fun HeroSectionTv(
     modifier: Modifier = Modifier,
 ) {
     val art = content.background.ifBlank { content.displayArtwork }
-    Log.d("HeroTv", "build=hero-overlay-v2 art blank=${art.isBlank()} title=${content.title}")
-    // Foco inicial en la acción primaria del hero.
+    Log.d("HeroTv", "build=hero-overlay-v3 art blank=${art.isBlank()} title=${content.title}")
+    // Foco inicial en la acción primaria del hero, una sola vez por pantalla:
+    // el LazyColumn desecha el item al salir de pantalla y LaunchedEffect(Unit)
+    // se relanzaría al volver, robando el foco y dejando el hero a medias.
+    var initialFocusDone by rememberSaveable { mutableStateOf(false) }
+    // Encuadre del hero COMPLETO (los 360dp) al recibir foco: el bringIntoView
+    // por defecto solo encuadra el botón y deja el título cortado arriba.
+    val heroBiv = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
+    val showFullHero: () -> Unit = { scope.launch { heroBiv.bringIntoView() } }
     val playFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) {
-        playFocus.requestFocus()
+        if (!initialFocusDone) {
+            initialFocusDone = true
+            playFocus.requestFocus()
+            heroBiv.bringIntoView()
+        }
     }
     var bannerFocused by remember { mutableStateOf(false) }
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(TvDimens.heroHeight)
-            .background(SurfaceVariantDark),
+            .background(SurfaceVariantDark)
+            .bringIntoViewRequester(heroBiv),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .onFocusChanged { bannerFocused = it.isFocused }
+                .onFocusChanged {
+                    bannerFocused = it.isFocused
+                    if (it.isFocused) showFullHero()
+                }
                 .focusable()
                 .semantics(mergeDescendants = true) {
                     contentDescription = content.title
@@ -204,6 +225,7 @@ fun HeroSectionTv(
                     modifier = Modifier
                         .padding(end = 12.dp)
                         .heightIn(min = 52.dp)
+                        .onFocusChanged { if (it.isFocused) showFullHero() }
                         .focusRequester(playFocus),
                 ) {
                     Text(
@@ -218,7 +240,9 @@ fun HeroSectionTv(
                         focusedContentColor = BackgroundDark,
                     ),
                     contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
-                    modifier = Modifier.heightIn(min = 52.dp),
+                    modifier = Modifier
+                        .heightIn(min = 52.dp)
+                        .onFocusChanged { if (it.isFocused) showFullHero() },
                 ) {
                     Text(
                         text = "Más información",
