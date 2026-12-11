@@ -13,7 +13,8 @@ import dagger.hilt.android.AndroidEntryPoint
 class TvActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val deepLinkIntent: Intent? = intent
+        // Solo pasar deep link real (ver MobileActivity): sin data no hay deep link.
+        val deepLinkIntent: Intent? = intent.takeIf { it.data != null }
         val tv = isTvDevice(this)
         setContent {
             if (tv) {

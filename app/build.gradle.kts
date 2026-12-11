@@ -76,8 +76,10 @@ android {
         }
         create("prod") {
             dimension = "env"
-            buildConfigField("String", "API_HOST", "\"https://api.miteve.vercel.app\"")
-            buildConfigField("String", "STREAM_HOST", "\"https://stream.miteve.vercel.app\"")
+            // ddnsfree: el nginx recorta un /new-api al proxear, por eso API_HOST incluye /new-api.
+            // Si se corrige el proxy_pass del servidor, quitar el sufijo /new-api de API_HOST.
+            buildConfigField("String", "API_HOST", "\"https://miteve.ddnsfree.com/new-api\"")
+            buildConfigField("String", "STREAM_HOST", "\"https://miteve.ddnsfree.com/stream\"")
             buildConfigField("String", "TMDB_API_KEY", "\"${localProps.getProperty("tmdb.api.key").orEmpty()}\"")
         }
     }

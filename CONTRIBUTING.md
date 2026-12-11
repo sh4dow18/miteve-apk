@@ -14,7 +14,7 @@ distribuida como **single APK con dual launcher phone/TV**:
 | `MobileActivity` | Launcher phone (`LAUNCHER`): touch, PiP, descargas, notificaciones |
 | `TvActivity` | Launcher TV (`LEANBACK_LAUNCHER` + `android:banner`): D-pad, foco visible, overscan |
 | ViewModels + `UiState` compartidos | Misma lógica y estado en ambas gemelas (ej: `PlayerUiState`, `DownloadsUiState`) |
-| Backend `new-api` | API REST (`BuildConfig.API_HOST`: dev `https://dev-api.miteve.vercel.app`, prod `https://api.miteve.vercel.app`) |
+| Backend `new-api` | API REST (`BuildConfig.API_HOST`: dev `api.host.dev` en `local.properties`, prod `https://miteve.ddnsfree.com/new-api`) |
 
 Cada feature existe en **gemelas phone + TV** con el mismo estado (ver `parity-phone-tv`).
 Ejemplo: `PlayerScreen` (Mobile) y `TvPlayerScreen` (TV) consumen el mismo `PlayerViewModel`

@@ -23,7 +23,9 @@ class MobileActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestNotificationPermission()
-        val deepLinkIntent: Intent? = intent
+        // Solo pasar deep link real: el intent de arranque normal (MAIN, sin data)
+        // haría que handleDeepLink devuelva false y la app caiga en not-found.
+        val deepLinkIntent: Intent? = intent.takeIf { it.data != null }
         setContent {
             MiteveTheme {
                 MiteveApp(
