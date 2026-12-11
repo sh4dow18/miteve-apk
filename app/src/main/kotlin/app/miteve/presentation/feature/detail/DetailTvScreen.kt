@@ -1,5 +1,6 @@
 package app.miteve.presentation.feature.detail
 
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,6 +41,8 @@ import androidx.tv.material3.Text
 import app.miteve.core.ui.components.MiteveErrorTv
 import app.miteve.core.ui.components.MiteveLoadingTv
 import app.miteve.core.ui.components.MiteveStars
+import app.miteve.core.ui.theme.Gray400
+import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.theme.SurfaceVariantDark
 import app.miteve.core.ui.theme.TvDimens
 import app.miteve.core.ui.theme.TvMiteveTheme
@@ -330,9 +333,8 @@ private fun DetailTvContent(
 /**
  * Cabecera espejo de la de phone: backdrop, título, stars + edad + año,
  * tagline, sinopsis, géneros, nota de Miteve y acciones (play / favorito /
- * quitar de continuar viendo). Sin botón atrás explícito: en TV manda el
- * botón back del sistema. Sin controles de descarga: requieren patrón de
- * entrada/diálogo TV (pendiente, ver doc de fase).
+ * descarga / quitar de continuar viendo). Sin botón atrás explícito: en TV
+ * manda el botón back del sistema.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -351,18 +353,38 @@ private fun DetailTvHeader(
     onRemoveDownload: (String) -> Unit,
     onRemoveContinueWatching: () -> Unit,
 ) {
+    // Misma resolución de arte que phone; si viene vacío se muestra un
+    // placeholder con la inicial (nunca un hueco negro) y se deja traza en
+    // Logcat (tag HeroTv) para verificar la URL en el test.
+    val art = content.background.ifBlank { content.displayArtwork }
+    Log.d("HeroTv", "detail art blank=${art.isBlank()} title=${content.title}")
     Column {
-        AsyncImage(
-            model = content.background.ifBlank { content.displayArtwork },
-            contentDescription = content.title,
-            contentScale = ContentScale.Crop,
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(TvDimens.heroHeight),
-        )
+                .height(TvDimens.heroHeight)
+                .background(SurfaceVariantDark),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (art.isBlank()) {
+                Text(
+                    text = content.title.firstOrNull()?.uppercase() ?: "•",
+                    style = MaterialTheme.typography.displayLarge,
+                    color = Gray400,
+                )
+            } else {
+                AsyncImage(
+                    model = art,
+                    contentDescription = content.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
         Text(
             text = content.title,
             style = MaterialTheme.typography.displaySmall,
+            color = OnBackgroundDark,
             modifier = Modifier.padding(vertical = TvDimens.sectionTitleVertical),
         )
         Row(
@@ -379,11 +401,13 @@ private fun DetailTvHeader(
                 Text(
                     text = "+${content.age}",
                     style = MaterialTheme.typography.bodySmall,
+                    color = OnBackgroundDark,
                 )
             }
             Text(
                 text = "${content.year}",
                 style = MaterialTheme.typography.bodyMedium,
+                color = OnBackgroundDark,
                 modifier = Modifier.padding(start = 8.dp),
             )
         }
@@ -391,6 +415,7 @@ private fun DetailTvHeader(
             Text(
                 text = "\"$it\"",
                 style = MaterialTheme.typography.bodyMedium,
+                color = OnBackgroundDark,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(vertical = 4.dp),
@@ -399,6 +424,7 @@ private fun DetailTvHeader(
         Text(
             text = content.description,
             style = MaterialTheme.typography.bodyLarge,
+            color = OnBackgroundDark,
             modifier = Modifier.padding(vertical = 8.dp),
         )
         if (content.genres.isNotEmpty()) {
@@ -416,6 +442,7 @@ private fun DetailTvHeader(
                         Text(
                             text = genre.name,
                             style = MaterialTheme.typography.bodyMedium,
+                            color = OnBackgroundDark,
                         )
                     }
                 }
@@ -425,6 +452,7 @@ private fun DetailTvHeader(
             Text(
                 text = "Nota de Miteve: ${content.note}",
                 style = MaterialTheme.typography.bodyMedium,
+                color = OnBackgroundDark,
                 modifier = Modifier.padding(vertical = 8.dp),
             )
         }
