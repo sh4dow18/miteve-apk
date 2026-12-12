@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import app.miteve.domain.repository.ContentRepository
 import app.miteve.domain.session.Session
 import app.miteve.domain.session.SessionRepository
+import app.miteve.domain.usecase.GetContentsByGenreUseCase
 import app.miteve.domain.usecase.GetGenresUseCase
 import app.miteve.domain.usecase.GetRecommendationsUseCase
 import app.miteve.domain.usecase.GetTopWatchedUseCase
@@ -55,12 +56,43 @@ class SearchViewModelTest {
             GetRecommendationsUseCase(repo),
             FakeSession(),
             GetTopWatchedUseCase(repo),
+            GetContentsByGenreUseCase(repo),
         )
         vm.onIntent(SearchIntent.QueryChange("Dune"))
         dispatcher.scheduler.advanceUntilIdle()
         vm.uiState.test {
             val state = awaitItem()
             assertEquals(1, state.results.size)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `selectGenre filtra en el mismo sitio y limpiar restaura`() = runTest(dispatcher) {
+        val vm = SearchViewModel(
+            SearchContentsUseCase(FakeContentRepository()),
+            GetGenresUseCase(FakeContentRepository()),
+            GetRecommendationsUseCase(FakeContentRepository()),
+            FakeSession(),
+            GetTopWatchedUseCase(FakeContentRepository()),
+            GetContentsByGenreUseCase(FakeContentRepository()),
+        )
+        dispatcher.scheduler.advanceUntilIdle()
+        vm.onIntent(SearchIntent.SelectGenre(1))
+        dispatcher.scheduler.advanceUntilIdle()
+        vm.uiState.test {
+            val selected = awaitItem()
+            assertEquals(1L, selected.selectedGenre?.id)
+            assertEquals("Drama", selected.selectedGenre?.name)
+            assertEquals(1, selected.genreItems.size)
+            cancelAndIgnoreRemainingEvents()
+        }
+        vm.onIntent(SearchIntent.SelectGenre(1))
+        dispatcher.scheduler.advanceUntilIdle()
+        vm.uiState.test {
+            val cleared = awaitItem()
+            assertEquals(null, cleared.selectedGenre)
+            assertEquals(0, cleared.genreItems.size)
             cancelAndIgnoreRemainingEvents()
         }
     }

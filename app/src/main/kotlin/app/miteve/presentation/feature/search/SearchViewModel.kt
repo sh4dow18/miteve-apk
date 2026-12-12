@@ -6,6 +6,7 @@ import app.miteve.core.result.ApiResult
 import app.miteve.domain.model.Content
 import app.miteve.domain.model.Genre
 import app.miteve.domain.session.SessionRepository
+import app.miteve.domain.usecase.GetContentsByGenreUseCase
 import app.miteve.domain.usecase.GetGenresUseCase
 import app.miteve.domain.usecase.GetRecommendationsUseCase
 import app.miteve.domain.usecase.GetTopWatchedUseCase
@@ -30,6 +31,8 @@ data class SearchUiState(
     val genres: List<Genre> = emptyList(),
     val message: String? = null,
     val hasSubmitted: Boolean = false,
+    val selectedGenre: Genre? = null,
+    val genreItems: List<Content> = emptyList(),
 ) {
     val resultLabel: String = if (!hasSubmitted) {
         "Escribe al menos 3 caracteres y presiona buscar"
@@ -47,6 +50,8 @@ sealed interface SearchIntent {
 
     data object Clear : SearchIntent
 
+    data class SelectGenre(val genreId: Long) : SearchIntent
+
     data object Retry : SearchIntent
 }
 
@@ -57,6 +62,7 @@ class SearchViewModel @Inject constructor(
     private val getRecommendations: GetRecommendationsUseCase,
     private val sessionRepository: SessionRepository,
     private val getTopWatched: GetTopWatchedUseCase,
+    private val getContentsByGenre: GetContentsByGenreUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(SearchUiState())
     val uiState: StateFlow<SearchUiState> = _uiState.asStateFlow()
@@ -98,7 +104,14 @@ class SearchViewModel @Inject constructor(
     fun onIntent(intent: SearchIntent) {
         when (intent) {
             is SearchIntent.QueryChange -> {
-                _uiState.update { it.copy(query = intent.query, hasSubmitted = false) }
+                _uiState.update {
+                    it.copy(
+                        query = intent.query,
+                        hasSubmitted = false,
+                        selectedGenre = null,
+                        genreItems = emptyList(),
+                    )
+                }
                 searchJob?.cancel()
                 if (intent.query.trim().length >= 3) {
                     searchJob = viewModelScope.launch {
@@ -111,9 +124,50 @@ class SearchViewModel @Inject constructor(
             }
             is SearchIntent.Submit -> doSearch(_uiState.value.query.trim())
             is SearchIntent.Clear -> _uiState.update {
-                it.copy(query = "", results = emptyList(), hasSubmitted = false, message = null)
+                it.copy(
+                    query = "",
+                    results = emptyList(),
+                    hasSubmitted = false,
+                    message = null,
+                    selectedGenre = null,
+                    genreItems = emptyList(),
+                )
             }
-            is SearchIntent.Retry -> doSearch(_uiState.value.query.trim())
+            is SearchIntent.SelectGenre -> selectGenre(intent.genreId)
+            is SearchIntent.Retry -> {
+                val genre = _uiState.value.selectedGenre
+                if (genre != null) {
+                    loadGenre(genre)
+                } else {
+                    doSearch(_uiState.value.query.trim())
+                }
+            }
+        }
+    }
+
+    private fun selectGenre(genreId: Long) {
+        if (_uiState.value.selectedGenre?.id == genreId) {
+            // Toggle: limpiar vuelve a recomendaciones/resultados según query.
+            _uiState.update { it.copy(selectedGenre = null, genreItems = emptyList(), message = null) }
+            return
+        }
+        val genre = _uiState.value.genres.find { it.id == genreId } ?: Genre(genreId, "")
+        _uiState.update { it.copy(selectedGenre = genre, genreItems = emptyList()) }
+        loadGenre(genre)
+    }
+
+    private fun loadGenre(genre: Genre) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, message = null) }
+            when (val result = getContentsByGenre(genre.id)) {
+                is ApiResult.Success -> _uiState.update {
+                    it.copy(isLoading = false, genreItems = result.data.items)
+                }
+                is ApiResult.Error -> _uiState.update {
+                    it.copy(isLoading = false, message = result.message)
+                }
+                is ApiResult.Loading -> _uiState.update { it.copy(isLoading = true) }
+            }
         }
     }
 
@@ -125,7 +179,15 @@ class SearchViewModel @Inject constructor(
             return
         }
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, message = null, hasSubmitted = true) }
+            _uiState.update {
+                it.copy(
+                    isLoading = true,
+                    message = null,
+                    hasSubmitted = true,
+                    selectedGenre = null,
+                    genreItems = emptyList(),
+                )
+            }
             when (val result = searchContents(query)) {
                 is ApiResult.Success -> _uiState.update {
                     it.copy(isLoading = false, results = result.data)

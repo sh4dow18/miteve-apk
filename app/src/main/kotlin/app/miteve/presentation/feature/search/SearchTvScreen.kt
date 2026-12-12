@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -15,15 +15,27 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.FilterChip
+import androidx.tv.material3.FilterChipDefaults
 import androidx.tv.material3.Text as TvText
 import app.miteve.core.ui.components.MiteveEmptyTv
 import app.miteve.core.ui.components.MiteveErrorTv
@@ -35,16 +47,16 @@ import app.miteve.core.ui.theme.SearchFieldBackground
 import app.miteve.core.ui.tv.tvSafeArea
 import app.miteve.presentation.components.ContentRowTv
 import app.miteve.presentation.navigation.detailRoute
-import app.miteve.presentation.navigation.genreRoute
 import app.miteve.presentation.navigation.playerRoute
 
 /**
- * Espejo TV de [SearchScreen]: mismo orden (campo, géneros y un único slider
- * horizontal [ContentRowTv] con sugerencias iniciales o resultados, igual que
- * los sliders de Home/Películas/Series). El foco inicial va al campo: en TV
+ * Espejo TV de [SearchScreen]: campo, chips de géneros (filtran en el mismo
+ * sitio, sin navegar) y un único slider horizontal [ContentRowTv], igual que
+ * los sliders de Home/Películas/Series: recomendaciones sin query, resultados
+ * con query, o la lista del género elegido. El foco inicial va al campo: en TV
  * pulsar OK abre el IME del sistema (adaptación D-pad; sin botón limpiar: el
- * teclado ya trae borrado). Al volver de un resultado o género el foco retorna
- * al campo (recomposición + foco inicial).
+ * teclado ya trae borrado). Al volver de un resultado el foco retorna al campo
+ * (recomposición + foco inicial).
  */
 @Composable
 fun SearchTvScreen(
@@ -53,16 +65,24 @@ fun SearchTvScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val focusRequester = remember { FocusRequester() }
+    val chipsFocus = remember { FocusRequester() }
     SearchTvContent(
         state = state,
         onIntent = viewModel::onIntent,
         onOpenDetail = { onNavigate(detailRoute(it)) },
-        onOpenGenre = { onNavigate(genreRoute(it)) },
         onPlay = { onNavigate(playerRoute(it)) },
         focusRequester = focusRequester,
+        chipsFocus = chipsFocus,
     )
     LaunchedEffect(Unit) {
-        focusRequester.requestFocus()
+        // Optimista: si los chips ya están, foco al primero sin pasar por
+        // el input (enfocarlo abre el IME y atrapa el D-pad).
+        chipsFocus.requestFocus()
+    }
+    LaunchedEffect(state.genres.isNotEmpty()) {
+        if (state.genres.isNotEmpty()) {
+            chipsFocus.requestFocus()
+        }
     }
 }
 
@@ -72,15 +92,35 @@ private fun SearchTvContent(
     state: SearchUiState,
     onIntent: (SearchIntent) -> Unit,
     onOpenDetail: (String) -> Unit,
-    onOpenGenre: (Long) -> Unit,
     onPlay: (String) -> Unit,
     focusRequester: FocusRequester,
+    chipsFocus: FocusRequester,
 ) {
     val errorMessage = state.message
+    val focusManager = LocalFocusManager.current
+    // El EditText consume DPAD_DOWN y atrapa el foco: el salto al primer chip
+    // se intercepta a nivel raíz en preview (el modificador del propio campo
+    // no siempre ve la tecla), solo cuando el foco está en el input. Los
+    // chips y el slider usan búsqueda espacial normal.
+    var inputFocused by remember { mutableStateOf(false) }
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .tvSafeArea(),
+            .tvSafeArea()
+            .onPreviewKeyEvent { event ->
+                if (inputFocused && event.key == Key.DirectionDown &&
+                    event.type == KeyEventType.KeyDown
+                ) {
+                    if (state.genres.isNotEmpty()) {
+                        chipsFocus.requestFocus()
+                    } else {
+                        focusManager.moveFocus(FocusDirection.Down)
+                    }
+                    true
+                } else {
+                    false
+                }
+            },
     ) {
         TvText(text = "Buscar")
         // Form web: alto 56dp, borde rojo, fondo #061534. El borde rojo
@@ -105,17 +145,28 @@ private fun SearchTvContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp)
-                .focusRequester(focusRequester),
+                .focusRequester(focusRequester)
+                .onFocusChanged { inputFocused = it.isFocused }
+                // Respaldo declarativo por si la tecla sí propaga: el siguiente
+                // foco hacia abajo es el primer chip.
+                .focusProperties { down = chipsFocus },
         )
         if (state.genres.isNotEmpty()) {
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.padding(vertical = 12.dp),
             ) {
-                items(state.genres, key = { it.id }) { genre ->
+                itemsIndexed(state.genres, key = { _, genre -> genre.id }) { index, genre ->
                     FilterChip(
-                        selected = false,
-                        onClick = { onOpenGenre(genre.id) },
+                        selected = genre.id == state.selectedGenre?.id,
+                        onClick = { onIntent(SearchIntent.SelectGenre(genre.id)) },
+                        modifier = if (index == 0) Modifier.focusRequester(chipsFocus) else Modifier,
+                        colors = FilterChipDefaults.colors(
+                            selectedContainerColor = AccentRed,
+                            selectedContentColor = OnBackgroundDark,
+                            focusedSelectedContainerColor = AccentRed,
+                            focusedSelectedContentColor = OnBackgroundDark,
+                        ),
                     ) {
                         TvText(text = genre.name)
                     }
@@ -124,10 +175,28 @@ private fun SearchTvContent(
         }
         when {
             state.isLoading -> MiteveLoadingTv()
-            errorMessage != null && state.results.isEmpty() && state.hasSubmitted -> MiteveErrorTv(
+            errorMessage != null && state.selectedGenre != null && state.genreItems.isEmpty() -> MiteveErrorTv(
                 message = errorMessage,
                 onRetry = { onIntent(SearchIntent.Retry) },
             )
+            errorMessage != null && state.selectedGenre == null &&
+                state.results.isEmpty() && state.hasSubmitted -> MiteveErrorTv(
+                message = errorMessage,
+                onRetry = { onIntent(SearchIntent.Retry) },
+            )
+            state.selectedGenre != null -> {
+                // Género elegido: el slider muestra su lista (título = género).
+                // Limpiar el chip vuelve a recomendaciones/resultados.
+                if (state.genreItems.isEmpty()) {
+                    MiteveEmptyTv(message = "No hay títulos en este género")
+                } else {
+                    ContentRowTv(
+                        title = state.selectedGenre.name,
+                        items = state.genreItems,
+                        onItemClick = onOpenDetail,
+                    )
+                }
+            }
             !state.hasSubmitted -> {
                 if (state.defaultItems.isEmpty()) {
                     MiteveEmptyTv(message = "Escribe al menos 3 letras para buscar")
