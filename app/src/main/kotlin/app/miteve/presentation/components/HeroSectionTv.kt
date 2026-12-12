@@ -184,9 +184,9 @@ fun HeroSectionTv(
                 text = content.description,
                 style = MaterialTheme.typography.bodyMedium.copy(
                     shadow = Shadow(
-                        color = Color.Black.copy(alpha = 0.8f),
-                        offset = Offset(1f, 2f),
-                        blurRadius = 4f,
+                        color = Color.Black.copy(alpha = 0.95f),
+                        offset = Offset(2f, 3f),
+                        blurRadius = 8f,
                     ),
                 ),
                 color = White90,
