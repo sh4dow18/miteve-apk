@@ -109,7 +109,7 @@ fun ContentCardTv(
             }
             Text(
                 text = title,
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelSmall,
                 color = if (focused) OnBackgroundDark else Gray300,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
