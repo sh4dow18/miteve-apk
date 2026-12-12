@@ -414,6 +414,7 @@ private fun DetailTvHeader(
     val trailer = content.trailer
     var muted by rememberSaveable { mutableStateOf(true) }
     var bannerFocused by remember { mutableStateOf(false) }
+    var backFocused by remember { mutableStateOf(false) }
     var playFocused by remember { mutableStateOf(false) }
     var downloadFocused by remember { mutableStateOf(false) }
     Log.d("HeroTv", "detail art blank=${art.isBlank()} trailer=${trailer.isNotBlank()}")
@@ -503,14 +504,24 @@ private fun DetailTvHeader(
         ) {
             Button(
                 onClick = onBack,
+                colors = ButtonDefaults.colors(
+                    containerColor = if (backFocused) OnBackgroundDark else Color(0xFF6B7280).copy(alpha = 0.7f),
+                    contentColor = if (backFocused) BackgroundDark else OnBackgroundDark,
+                    focusedContainerColor = OnBackgroundDark,
+                    focusedContentColor = BackgroundDark,
+                ),
                 contentPadding = PaddingValues(12.dp),
                 modifier = Modifier
                     .heightIn(min = 48.dp)
-                    .then(heroFocus),
+                    .onFocusChanged {
+                        backFocused = it.isFocused
+                        if (it.isFocused) showFullHero()
+                    },
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "Volver",
+                    tint = if (backFocused) BackgroundDark else OnBackgroundDark,
                     modifier = Modifier.size(20.dp),
                 )
             }
