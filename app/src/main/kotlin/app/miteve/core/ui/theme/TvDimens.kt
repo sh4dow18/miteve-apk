@@ -36,8 +36,11 @@ object TvDimens {
     /** Alto del hero en TV (phone: 220.dp). */
     val heroHeight = 360.dp
 
-    /** Borde visible del foco D-pad (phone no tiene foco). */
-    val focusBorderWidth = 3.dp
+    /** Anillo de foco D-pad estilo web (ring-2 blanco). Reemplaza el borde plano. */
+    val focusBorderWidth = 2.dp
+
+    /** Sombra blanca del foco (web: focus TV ring + shadow blanca). */
+    val focusGlowElevation = 4.dp
 
     /** Escala al tomar foco. Menor que el 1.1 anterior: evita recortes entre cards. */
     const val focusedScale = 1.08f

@@ -6,6 +6,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -118,6 +119,14 @@ val PROFILE_DESTINATION = AppDestination(
     label = "Cuenta",
     icon = Icons.Filled.Person,
     requiresAuth = true,
+)
+
+val ADMIN_DESTINATION = AppDestination(
+    route = ROUTE_ADMIN,
+    label = "Admin",
+    icon = Icons.Filled.Settings,
+    requiresAuth = true,
+    requiresAdmin = true,
 )
 
 val AUTH_REQUIRED = setOf(ROUTE_DOWNLOADS, ROUTE_PROFILE, ROUTE_PROFILE_DETAIL, ROUTE_ADMIN, ROUTE_BUG, ROUTE_SUGGEST, ROUTE_BROWSE)

@@ -7,13 +7,15 @@ import androidx.compose.ui.Modifier
 import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
+import androidx.tv.material3.Glow
 import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.theme.TvDimens
 
 /**
- * Foco D-pad unificado (Fase 2). Todo clicable TV usa este borde + escala:
- * mismos tokens ([TvDimens.focusBorderWidth], [TvDimens.focusedScale]) en
- * cards, botones y chips, para que el foco se vea igual en toda la app.
+ * Foco D-pad unificado (Fase A réplica web: anillo blanco 2dp + sombra).
+ * Todo clicable TV usa este borde + escala + glow: mismos tokens
+ * ([TvDimens.focusBorderWidth], [TvDimens.focusedScale],
+ * [TvDimens.focusGlowElevation]) en cards, botones y chips.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 object TvFocus {
@@ -27,6 +29,18 @@ object TvFocus {
     @Composable
     fun scale() = ClickableSurfaceDefaults.scale(
         focusedScale = TvDimens.focusedScale,
+    )
+
+    fun glow() = ClickableSurfaceDefaults.glow(
+        glow = Glow.None,
+        focusedGlow = Glow(
+            elevationColor = OnBackgroundDark,
+            elevation = TvDimens.focusGlowElevation,
+        ),
+        pressedGlow = Glow(
+            elevationColor = OnBackgroundDark,
+            elevation = TvDimens.focusGlowElevation,
+        ),
     )
 }
 

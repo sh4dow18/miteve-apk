@@ -1,6 +1,8 @@
 package app.miteve.presentation
 
 import android.content.Intent
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -15,7 +17,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import app.miteve.presentation.components.MiteveBottomBar
-import app.miteve.presentation.components.MiteveNavBarTv
+import app.miteve.presentation.components.MiteveRailTv
 import app.miteve.presentation.feature.maintenance.MaintenanceViewModel
 import app.miteve.presentation.navigation.BOTTOM_BAR_DESTINATIONS
 import app.miteve.presentation.navigation.MiteveNavGraph
@@ -72,22 +74,6 @@ fun MiteveApp(
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = {
-            if (isTv && !isFullscreen) {
-                MiteveNavBarTv(
-                    currentRoute = currentRoute,
-                    onNavigate = { route ->
-                        navController.navigate(route) {
-                            popUpTo(navController.graph.startDestinationId) {
-                                saveState = true
-                            }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    },
-                )
-            }
-        },
         bottomBar = {
             if (!isTv && !isFullscreen) {
                 MiteveBottomBar(
@@ -106,13 +92,45 @@ fun MiteveApp(
             }
         },
     ) { padding ->
-        MiteveNavGraph(
-            navController = navController,
-            isTv = isTv,
-            session = sessionState.session,
-            sessionReady = sessionState.isReady,
-            onGuardDenied = sessionViewModel::deny,
-            modifier = Modifier.padding(padding),
-        )
+        if (isTv) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+            ) {
+                if (!isFullscreen) {
+                    MiteveRailTv(
+                        currentRoute = currentRoute,
+                        isAdmin = sessionState.session.isAdmin,
+                        onNavigate = { route ->
+                            navController.navigate(route) {
+                                popUpTo(navController.graph.startDestinationId) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                    )
+                }
+                MiteveNavGraph(
+                    navController = navController,
+                    isTv = true,
+                    session = sessionState.session,
+                    sessionReady = sessionState.isReady,
+                    onGuardDenied = sessionViewModel::deny,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        } else {
+            MiteveNavGraph(
+                navController = navController,
+                isTv = false,
+                session = sessionState.session,
+                sessionReady = sessionState.isReady,
+                onGuardDenied = sessionViewModel::deny,
+                modifier = Modifier.padding(padding),
+            )
+        }
     }
 }

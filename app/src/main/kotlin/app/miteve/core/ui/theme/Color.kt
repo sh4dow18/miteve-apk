@@ -10,6 +10,21 @@ val MiteveRed = Color(0xFFE50914)
 val MiteveRedDark = Color(0xFFB5060E)
 val StarYellow = Color(0xFFEAB308)
 
+/**
+ * Tokens réplica web (Fase A). Equivalen a colores ya existentes
+ * ([AccentRed] == [MiteveRed], [RatingYellow] == [StarYellow]) pero con
+ * nombre canónico web para el código TV nuevo.
+ */
+val BackgroundBlack = Color(0xFF000000)
+val BackgroundDeep = Color(0xFF0A0A0A)
+val AccentRed = Color(0xFFE50914)
+val AccentRedDark = Color(0xFFB5060E)
+val PrimaryBlue = Color(0xFF2D9CDB)
+val RatingYellow = Color(0xFFEAB308)
+
+/** Degradado CTA web: #e50914 → #b5060e (la dirección la pone cada uso). */
+val CtaGradientColors = listOf(AccentRed, AccentRedDark)
+
 val OnBackgroundDark = Color(0xFFFFFFFF)
 val OnSurfaceDark = Color(0xFFFFFFFF)
 val Gray300 = Color(0xFFD1D5DB)
