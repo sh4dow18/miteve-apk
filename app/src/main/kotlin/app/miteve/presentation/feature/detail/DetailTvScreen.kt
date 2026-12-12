@@ -71,6 +71,7 @@ import androidx.tv.material3.Text
 import app.miteve.core.ui.components.MiteveErrorTv
 import app.miteve.core.ui.components.MiteveLoadingTv
 import app.miteve.core.ui.components.MiteveStars
+import app.miteve.core.ui.theme.AccentRed
 import app.miteve.core.ui.theme.BackgroundDark
 import app.miteve.core.ui.theme.Gray400
 import app.miteve.core.ui.theme.Gray600
@@ -257,6 +258,12 @@ private fun DetailTvContent(
                                             ),
                                         )
                                     },
+                                    colors = ButtonDefaults.colors(
+                                        containerColor = AccentRed,
+                                        contentColor = OnBackgroundDark,
+                                        focusedContainerColor = OnBackgroundDark,
+                                        focusedContentColor = BackgroundDark,
+                                    ),
                                     modifier = Modifier.padding(top = 8.dp, end = 8.dp),
                                 ) {
                                     Text(text = "Ver E${episode.episodeNumber}")
@@ -340,6 +347,12 @@ private fun DetailTvContent(
                                     ),
                                 )
                             },
+                            colors = ButtonDefaults.colors(
+                                containerColor = Color(0xFF6B7280).copy(alpha = 0.7f),
+                                contentColor = OnBackgroundDark,
+                                focusedContainerColor = OnBackgroundDark,
+                                focusedContentColor = BackgroundDark,
+                            ),
                         ) {
                             Text(text = "−")
                         }
@@ -356,6 +369,12 @@ private fun DetailTvContent(
                                     ),
                                 )
                             },
+                            colors = ButtonDefaults.colors(
+                                containerColor = Color(0xFF6B7280).copy(alpha = 0.7f),
+                                contentColor = OnBackgroundDark,
+                                focusedContainerColor = OnBackgroundDark,
+                                focusedContentColor = BackgroundDark,
+                            ),
                         ) {
                             Text(text = "+")
                         }
@@ -610,10 +629,10 @@ private fun DetailTvHeader(
                     onClick = onPlay,
                     enabled = !content.comingSoon,
                     colors = ButtonDefaults.colors(
-                        containerColor = if (playFocused) BackgroundDark else OnBackgroundDark,
-                        contentColor = if (playFocused) OnBackgroundDark else BackgroundDark,
-                        focusedContainerColor = if (playFocused) BackgroundDark else OnBackgroundDark,
-                        focusedContentColor = if (playFocused) OnBackgroundDark else BackgroundDark,
+                        containerColor = if (playFocused) OnBackgroundDark else AccentRed,
+                        contentColor = if (playFocused) BackgroundDark else OnBackgroundDark,
+                        focusedContainerColor = if (playFocused) OnBackgroundDark else AccentRed,
+                        focusedContentColor = if (playFocused) BackgroundDark else OnBackgroundDark,
                     ),
                     contentPadding = PaddingValues(horizontal = 32.dp, vertical = 8.dp),
                     modifier = Modifier
@@ -627,7 +646,7 @@ private fun DetailTvHeader(
                     Icon(
                         imageVector = Icons.Filled.PlayArrow,
                         contentDescription = null,
-                        tint = if (playFocused) OnBackgroundDark else BackgroundDark,
+                        tint = if (playFocused) BackgroundDark else OnBackgroundDark,
                         modifier = Modifier.size(20.dp),
                     )
                     Text(
@@ -643,7 +662,9 @@ private fun DetailTvHeader(
                         onClick = onRemoveContinueWatching,
                         enabled = !removingCw,
                         colors = OutlinedButtonDefaults.colors(
+                            containerColor = Color.Transparent,
                             contentColor = OnBackgroundDark,
+                            focusedContainerColor = OnBackgroundDark,
                             focusedContentColor = BackgroundDark,
                         ),
                         contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
@@ -662,7 +683,9 @@ private fun DetailTvHeader(
                 OutlinedButton(
                     onClick = onToggleFavorite,
                     colors = OutlinedButtonDefaults.colors(
+                        containerColor = Color.Transparent,
                         contentColor = OnBackgroundDark,
+                        focusedContainerColor = OnBackgroundDark,
                         focusedContentColor = BackgroundDark,
                     ),
                     contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
@@ -779,19 +802,64 @@ private fun DetailTvDownloadControl(
     compact: Boolean = false,
 ) {
     when (state) {
-        "DONE" -> OutlinedButton(onClick = onRemove, modifier = modifier) {
+        "DONE" -> OutlinedButton(
+            onClick = onRemove,
+            colors = OutlinedButtonDefaults.colors(
+                containerColor = Color.Transparent,
+                contentColor = OnBackgroundDark,
+                focusedContainerColor = OnBackgroundDark,
+                focusedContentColor = BackgroundDark,
+            ),
+            modifier = modifier,
+        ) {
             Text(text = if (compact) "✓" else "Descargado ✓")
         }
-        "DOWNLOADING", "QUEUED" -> OutlinedButton(onClick = onPause, modifier = modifier) {
+        "DOWNLOADING", "QUEUED" -> OutlinedButton(
+            onClick = onPause,
+            colors = OutlinedButtonDefaults.colors(
+                containerColor = Color.Transparent,
+                contentColor = OnBackgroundDark,
+                focusedContainerColor = OnBackgroundDark,
+                focusedContentColor = BackgroundDark,
+            ),
+            modifier = modifier,
+        ) {
             Text(text = if (compact) "$progress% II" else "Descargando $progress% II")
         }
-        "PAUSED" -> Button(onClick = onResume, modifier = modifier) {
+        "PAUSED" -> Button(
+            onClick = onResume,
+            colors = ButtonDefaults.colors(
+                containerColor = Color(0xFF6B7280).copy(alpha = 0.7f),
+                contentColor = OnBackgroundDark,
+                focusedContainerColor = OnBackgroundDark,
+                focusedContentColor = BackgroundDark,
+            ),
+            modifier = modifier,
+        ) {
             Text(text = if (compact) "▶ $progress%" else "Reanudar $progress%")
         }
-        "FAILED" -> Button(onClick = onDownload, modifier = modifier) {
+        "FAILED" -> Button(
+            onClick = onDownload,
+            colors = ButtonDefaults.colors(
+                containerColor = Color(0xFF6B7280).copy(alpha = 0.7f),
+                contentColor = OnBackgroundDark,
+                focusedContainerColor = OnBackgroundDark,
+                focusedContentColor = BackgroundDark,
+            ),
+            modifier = modifier,
+        ) {
             Text(text = if (compact) "↻" else "Reintentar")
         }
-        else -> Button(onClick = onDownload, modifier = modifier) {
+        else -> Button(
+            onClick = onDownload,
+            colors = ButtonDefaults.colors(
+                containerColor = Color(0xFF6B7280).copy(alpha = 0.7f),
+                contentColor = OnBackgroundDark,
+                focusedContainerColor = OnBackgroundDark,
+                focusedContentColor = BackgroundDark,
+            ),
+            modifier = modifier,
+        ) {
             Text(text = if (compact) "↓" else "Descargar")
         }
     }
@@ -814,10 +882,26 @@ private fun DetailTvBulkRow(
     var to by remember(maxEpisode) { mutableStateOf("$maxEpisode") }
     Column(modifier = Modifier.padding(vertical = 8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = onSeason) {
+            Button(
+                onClick = onSeason,
+                colors = ButtonDefaults.colors(
+                    containerColor = Color(0xFF6B7280).copy(alpha = 0.7f),
+                    contentColor = OnBackgroundDark,
+                    focusedContainerColor = OnBackgroundDark,
+                    focusedContentColor = BackgroundDark,
+                ),
+            ) {
                 Text(text = "Descargar T$seasonNumber")
             }
-            OutlinedButton(onClick = { expanded = !expanded }) {
+            OutlinedButton(
+                onClick = { expanded = !expanded },
+                colors = OutlinedButtonDefaults.colors(
+                    containerColor = Color.Transparent,
+                    contentColor = OnBackgroundDark,
+                    focusedContainerColor = OnBackgroundDark,
+                    focusedContentColor = BackgroundDark,
+                ),
+            ) {
                 Text(text = "Rango ej. 1-10")
             }
         }
@@ -848,6 +932,12 @@ private fun DetailTvBulkRow(
                         expanded = false
                         onRange(f, t)
                     },
+                    colors = ButtonDefaults.colors(
+                        containerColor = Color(0xFF6B7280).copy(alpha = 0.7f),
+                        contentColor = OnBackgroundDark,
+                        focusedContainerColor = OnBackgroundDark,
+                        focusedContentColor = BackgroundDark,
+                    ),
                 ) {
                     Text(text = "Descargar")
                 }

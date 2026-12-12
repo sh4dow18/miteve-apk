@@ -212,9 +212,9 @@ fun HeroSectionTv(
                     onClick = onPlay,
                     colors = ButtonDefaults.colors(
                         containerColor = if (playFocused) OnBackgroundDark else AccentRed,
-                        contentColor = if (playFocused) AccentRed else OnBackgroundDark,
+                        contentColor = if (playFocused) BackgroundDark else OnBackgroundDark,
                         focusedContainerColor = if (playFocused) OnBackgroundDark else AccentRed,
-                        focusedContentColor = if (playFocused) AccentRed else OnBackgroundDark,
+                        focusedContentColor = if (playFocused) BackgroundDark else OnBackgroundDark,
                     ),
                     contentPadding = PaddingValues(horizontal = 32.dp, vertical = 8.dp),
                     modifier = Modifier
@@ -229,7 +229,7 @@ fun HeroSectionTv(
                     Icon(
                         imageVector = Icons.Filled.PlayArrow,
                         contentDescription = null,
-                        tint = if (playFocused) AccentRed else OnBackgroundDark,
+                        tint = if (playFocused) BackgroundDark else OnBackgroundDark,
                         modifier = Modifier.size(20.dp),
                     )
                     Text(
