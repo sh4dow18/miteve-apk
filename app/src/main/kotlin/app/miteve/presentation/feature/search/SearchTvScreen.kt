@@ -7,9 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedTextField
@@ -35,19 +32,19 @@ import app.miteve.core.ui.theme.AccentRed
 import app.miteve.core.ui.theme.Gray400
 import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.theme.SearchFieldBackground
-import app.miteve.core.ui.theme.TvDimens
 import app.miteve.core.ui.tv.tvSafeArea
-import app.miteve.presentation.components.ContentCardTv
+import app.miteve.presentation.components.ContentRowTv
 import app.miteve.presentation.navigation.detailRoute
 import app.miteve.presentation.navigation.genreRoute
 import app.miteve.presentation.navigation.playerRoute
 
 /**
- * Espejo TV de [SearchScreen]: mismo orden (campo, géneros, etiqueta de
- * resultado, sugerencias iniciales o resultados en grid). El foco inicial va
- * al campo: en TV pulsar OK abre el IME del sistema (adaptación D-pad; sin
- * botón limpiar: el teclado ya trae borrado). Al volver de un resultado o
- * género el foco retorna al campo (recomposición + foco inicial).
+ * Espejo TV de [SearchScreen]: mismo orden (campo, géneros y un único slider
+ * horizontal [ContentRowTv] con sugerencias iniciales o resultados, igual que
+ * los sliders de Home/Películas/Series). El foco inicial va al campo: en TV
+ * pulsar OK abre el IME del sistema (adaptación D-pad; sin botón limpiar: el
+ * teclado ya trae borrado). Al volver de un resultado o género el foco retorna
+ * al campo (recomposición + foco inicial).
  */
 @Composable
 fun SearchTvScreen(
@@ -125,10 +122,6 @@ private fun SearchTvContent(
                 }
             }
         }
-        TvText(
-            text = state.resultLabel,
-            modifier = Modifier.padding(vertical = 8.dp),
-        )
         when {
             state.isLoading -> MiteveLoadingTv()
             errorMessage != null && state.results.isEmpty() && state.hasSubmitted -> MiteveErrorTv(
@@ -139,41 +132,22 @@ private fun SearchTvContent(
                 if (state.defaultItems.isEmpty()) {
                     MiteveEmptyTv(message = "Escribe al menos 3 letras para buscar")
                 } else {
-                    TvText(
-                        text = state.defaultTitle,
-                        modifier = Modifier.padding(vertical = 8.dp),
+                    // Sin query: slider de recomendaciones, mismo componente
+                    // que Home/Películas/Series (título "Recomendado para ti").
+                    ContentRowTv(
+                        title = state.defaultTitle,
+                        items = state.defaultItems,
+                        onItemClick = onOpenDetail,
                     )
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(3),
-                        verticalArrangement = Arrangement.spacedBy(TvDimens.cardSpacing),
-                        horizontalArrangement = Arrangement.spacedBy(TvDimens.cardSpacing),
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        items(state.defaultItems, key = { it.id }) { item ->
-                            ContentCardTv(
-                                title = "${item.title} • ${item.year}",
-                                artworkUrl = item.displayArtwork,
-                                onClick = { onOpenDetail(item.id) },
-                            )
-                        }
-                    }
                 }
             }
             state.results.isEmpty() -> MiteveEmptyTv(message = "No encontramos resultados")
-            else -> LazyVerticalGrid(
-                columns = GridCells.Fixed(3),
-                verticalArrangement = Arrangement.spacedBy(TvDimens.cardSpacing),
-                horizontalArrangement = Arrangement.spacedBy(TvDimens.cardSpacing),
-                modifier = Modifier.weight(1f),
-            ) {
-                items(state.results, key = { it.id }) { item ->
-                    ContentCardTv(
-                        title = "${item.title} • ${item.year}",
-                        artworkUrl = item.displayArtwork,
-                        onClick = { onOpenDetail(item.id) },
-                    )
-                }
-            }
+            // Con query: el mismo slider muestra los resultados.
+            else -> ContentRowTv(
+                title = state.resultLabel,
+                items = state.results,
+                onItemClick = onOpenDetail,
+            )
         }
     }
 }
