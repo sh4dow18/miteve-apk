@@ -152,11 +152,18 @@ fun HeroSectionTv(
         // Contenido izquierda, anclado abajo con colchón anti-solape:
         // el bloque termina 96dp sobre el borde y las filas solapan 64dp,
         // así título/sinopsis/botones nunca colisionan con la fila siguiente.
+        // El hero es full-bleed (sin safe-area en la lista), así que el texto
+        // compensa el overscan a la izquierda para mantener su posición.
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .padding(start = 8.dp, end = 280.dp, top = 24.dp, bottom = 96.dp),
+                .padding(
+                    start = TvDimens.safeAreaHorizontal + 8.dp,
+                    end = 280.dp,
+                    top = 24.dp,
+                    bottom = 96.dp,
+                ),
         ) {
             Text(
                 text = content.title,

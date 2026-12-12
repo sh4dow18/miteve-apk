@@ -28,7 +28,6 @@ import app.miteve.core.ui.components.MiteveLoadingTv
 import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.theme.TvDimens
 import app.miteve.core.ui.theme.TvMiteveTheme
-import app.miteve.core.ui.tv.tvSafeArea
 import app.miteve.domain.model.Content
 import app.miteve.presentation.components.ContentRowTv
 import app.miteve.presentation.components.HeroSectionTv
@@ -104,8 +103,10 @@ private fun HomeTvContent(
         else -> LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .tvSafeArea()
                 .focusRequester(focusRequester),
+            // Sin tvSafeArea: el hero debe sangrar hasta arriba y hasta ambos
+            // bordes del área de contenido. El inset overscan vive en cada fila.
+            contentPadding = PaddingValues(bottom = TvDimens.safeAreaVertical),
         ) {
             state.hero?.let { hero ->
                 item(key = "hero") {
@@ -132,7 +133,7 @@ private fun HomeTvContent(
                             }
                         },
                         timeLabelFor = { cwMap[it.id]?.timeLabel },
-                        modifier = Modifier.offset(y = -TvDimens.heroRowOverlap),
+                        modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal).offset(y = -TvDimens.heroRowOverlap),
                     )
                 }
             }
@@ -140,7 +141,7 @@ private fun HomeTvContent(
             if (topTen.isNotEmpty()) {
                 item(key = "topten") {
                     Column(
-                        modifier = Modifier.offset(y = -TvDimens.heroRowOverlap),
+                        modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal).offset(y = -TvDimens.heroRowOverlap),
                     ) {
                         Text(
                             text = "Tendencias",
@@ -182,7 +183,7 @@ private fun HomeTvContent(
                         title = "Recomendado para ti",
                         items = state.recommendations,
                         onItemClick = onOpenDetail,
-                        modifier = Modifier.offset(y = -TvDimens.heroRowOverlap),
+                        modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal).offset(y = -TvDimens.heroRowOverlap),
                     )
                 }
             }
@@ -191,7 +192,7 @@ private fun HomeTvContent(
                     title = "Recien Agregados",
                     items = state.recent,
                     onItemClick = onOpenDetail,
-                    modifier = Modifier.offset(y = -TvDimens.heroRowOverlap),
+                    modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal).offset(y = -TvDimens.heroRowOverlap),
                 )
             }
             item(key = "coming") {
@@ -199,7 +200,7 @@ private fun HomeTvContent(
                     title = "Próximamente en Miteve",
                     items = state.comingSoon,
                     onItemClick = onOpenDetail,
-                    modifier = Modifier.offset(y = -TvDimens.heroRowOverlap),
+                    modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal).offset(y = -TvDimens.heroRowOverlap),
                 )
             }
             if (state.favorites.isNotEmpty()) {
@@ -208,7 +209,7 @@ private fun HomeTvContent(
                         title = "Mis favoritos",
                         items = state.favorites,
                         onItemClick = onOpenDetail,
-                        modifier = Modifier.offset(y = -TvDimens.heroRowOverlap),
+                        modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal).offset(y = -TvDimens.heroRowOverlap),
                     )
                 }
             }
@@ -218,7 +219,7 @@ private fun HomeTvContent(
                         title = "Vuelve a ver",
                         items = state.watchAgain,
                         onItemClick = onOpenDetail,
-                        modifier = Modifier.offset(y = -TvDimens.heroRowOverlap),
+                        modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal).offset(y = -TvDimens.heroRowOverlap),
                     )
                 }
             }
