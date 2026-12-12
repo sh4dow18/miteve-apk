@@ -1,7 +1,9 @@
 package app.miteve.presentation.feature.movies
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
@@ -19,7 +21,6 @@ import app.miteve.core.ui.components.MiteveErrorTv
 import app.miteve.core.ui.components.MiteveLoadingTv
 import app.miteve.core.ui.theme.TvDimens
 import app.miteve.core.ui.theme.TvMiteveTheme
-import app.miteve.core.ui.tv.tvSafeArea
 import app.miteve.presentation.components.ContentRowTv
 import app.miteve.presentation.components.HeroSectionTv
 import app.miteve.presentation.navigation.detailRoute
@@ -32,6 +33,7 @@ fun MoviesTvScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val focusRequester = remember { FocusRequester() }
+    val heroFocus = remember { FocusRequester() }
     MoviesTvContent(
         state = state,
         onIntent = { intent ->
@@ -44,9 +46,16 @@ fun MoviesTvScreen(
         onPlay = { onNavigate(playerRoute(it)) },
         onDetail = { onNavigate(detailRoute(it)) },
         focusRequester = focusRequester,
+        heroFocus = heroFocus,
     )
-    LaunchedEffect(Unit) {
-        focusRequester.requestFocus()
+    // Igual que Home: el foco inicial lo pide el hero (Reproducir); la raíz
+    // solo es respaldo cuando no hay destacado.
+    LaunchedEffect(state.hero?.id) {
+        if (state.hero != null) {
+            heroFocus.requestFocus()
+        } else {
+            focusRequester.requestFocus()
+        }
     }
 }
 
@@ -57,6 +66,7 @@ private fun MoviesTvContent(
     onPlay: (String) -> Unit,
     onDetail: (String) -> Unit,
     focusRequester: FocusRequester,
+    heroFocus: FocusRequester,
 ) {
     when {
         state.isLoading -> MiteveLoadingTv()
@@ -69,8 +79,9 @@ private fun MoviesTvContent(
         else -> LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .tvSafeArea()
                 .focusRequester(focusRequester),
+            // Mismo marco que Home: hero full-bleed, inset overscan por fila.
+            contentPadding = PaddingValues(bottom = TvDimens.safeAreaVertical),
         ) {
             state.hero?.let { hero ->
                 item(key = "hero") {
@@ -78,6 +89,7 @@ private fun MoviesTvContent(
                         content = hero,
                         onPlay = { onPlay(hero.id) },
                         onDetail = { onDetail(hero.id) },
+                        focusRequester = heroFocus,
                     )
                 }
             }
@@ -86,7 +98,8 @@ private fun MoviesTvContent(
                     title = container.name,
                     items = container.items,
                     onItemClick = { onDetail(it) },
-                    modifier = Modifier.offset(y = -TvDimens.heroRowOverlap),
+                    modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal)
+                        .offset(y = -TvDimens.heroRowOverlap),
                 )
             }
         }
@@ -103,6 +116,7 @@ private fun MoviesTvContentPreview() {
             onPlay = {},
             onDetail = {},
             focusRequester = remember { FocusRequester() },
+            heroFocus = remember { FocusRequester() },
         )
     }
 }
