@@ -49,12 +49,8 @@ import app.miteve.core.ui.theme.TvDimens
 import app.miteve.domain.session.Session
 import app.miteve.presentation.navigation.AppDestination
 import app.miteve.presentation.navigation.BOTTOM_BAR_DESTINATIONS
-import app.miteve.presentation.navigation.BUG_DESTINATION
-import app.miteve.presentation.navigation.FAQ_DESTINATION
-import app.miteve.presentation.navigation.INFO_DESTINATION
 import app.miteve.presentation.navigation.LOGIN_DESTINATION
 import app.miteve.presentation.navigation.PROFILE_DESTINATION
-import app.miteve.presentation.navigation.SUGGEST_DESTINATION
 import app.miteve.presentation.navigation.profileDetailRoute
 import coil.compose.AsyncImage
 import kotlinx.coroutines.delay
@@ -73,12 +69,10 @@ fun MiteveRailTv(
     onNavigate: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val tabs = remember(session.isLoggedIn) {
-        BOTTOM_BAR_DESTINATIONS.filterNot { it.requiresAuth } +
-            FAQ_DESTINATION +
-            INFO_DESTINATION +
-            (if (session.isLoggedIn) listOf(BUG_DESTINATION, SUGGEST_DESTINATION) else emptyList()) +
-            BOTTOM_BAR_DESTINATIONS.filter { it.requiresAuth && session.isLoggedIn }
+    // TV: solo Inicio, Películas, Series y Buscar. FAQ, Info, Reportar
+    // Bug, Sugerir y Descargas existen solo en teléfono.
+    val tabs = remember {
+        BOTTOM_BAR_DESTINATIONS.filterNot { it.requiresAuth }
     }
     val selectedFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) {
