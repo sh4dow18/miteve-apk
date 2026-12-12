@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.dp
  * Reglas:
  * - Un solo padding de safe-area por pantalla (en el contenedor raíz).
  *   Los componentes internos (rows, hero) NO repiten overscan.
- * - Todo elemento clicable en TV usa [focusBorderWidth] + [focusedScale].
+ * - Todo elemento clicable en TV usa [focusBorderWidth] (anillo, sin escalado).
  */
 object TvDimens {
     /** Safe-area horizontal (overscan 5% en 1080p). Alias de [MiteveDimens.OverscanHorizontalTv]. */
@@ -24,8 +24,8 @@ object TvDimens {
     /** Separación entre filas/secciones en TV (phone: 12.dp). */
     val rowSpacing = 24.dp
 
-    /** Separación entre cards dentro de una fila (phone: 12.dp). */
-    val cardSpacing = 16.dp
+    /** Separación entre cards (denso estilo phone: ~6-7 visibles). */
+    val cardSpacing = 12.dp
 
     /** Padding vertical de títulos de sección en TV (phone: 8.dp). */
     val sectionTitleVertical = 12.dp
@@ -42,8 +42,11 @@ object TvDimens {
     /** Anillo de foco D-pad estilo web (ring-2 blanco). */
     val focusBorderWidth = 2.dp
 
-    /** Escala al tomar foco. Menor que el 1.1 anterior: evita recortes entre cards. */
-    const val focusedScale = 1.08f
+    /** Respiro para que el anillo de foco no se recorte en los bordes. */
+    val focusRingPadding = 4.dp
+
+    /** Ancho fijo de la card Top 10 (mantiene su tamaño mayor). */
+    val topTenCardWidth = 232.dp
 
     /** Target mínimo para D-pad (equivale al mínimo táctil de 48.dp en phone). */
     val minClickableSize = 48.dp

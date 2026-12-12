@@ -151,7 +151,13 @@ private fun HomeTvContent(
                         LazyRow(
                             // Scroll inicial en índice 0: el foco entra por la card nº1.
                             state = rememberLazyListState(),
-                            contentPadding = PaddingValues(end = TvDimens.cardSpacing),
+                            // Respiro en ambos bordes para que el anillo no se recorte.
+                            contentPadding = PaddingValues(
+                                start = TvDimens.cardSpacing,
+                                end = TvDimens.cardSpacing,
+                                top = TvDimens.focusRingPadding,
+                                bottom = TvDimens.focusRingPadding,
+                            ),
                             horizontalArrangement = Arrangement.spacedBy(TvDimens.cardSpacing),
                         ) {
                             items(

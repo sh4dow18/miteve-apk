@@ -44,8 +44,14 @@ fun ContentRowTv(
         LazyRow(
             // Scroll inicial en índice 0: el foco entra siempre por la primera card.
             state = rememberLazyListState(),
-            // Solo respiro final para la última card con foco; el inicio lo da la raíz.
-            contentPadding = PaddingValues(end = TvDimens.cardSpacing),
+            // Respiro en ambos bordes (más vertical) para que el anillo de foco
+            // de la primera/última card nunca se recorte contra el viewport.
+            contentPadding = PaddingValues(
+                start = TvDimens.cardSpacing,
+                end = TvDimens.cardSpacing,
+                top = TvDimens.focusRingPadding,
+                bottom = TvDimens.focusRingPadding,
+            ),
             horizontalArrangement = Arrangement.spacedBy(TvDimens.cardSpacing),
             modifier = if (focusRequester != null) {
                 Modifier.focusRequester(focusRequester)

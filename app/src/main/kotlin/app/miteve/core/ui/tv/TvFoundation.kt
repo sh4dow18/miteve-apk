@@ -14,9 +14,8 @@ import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.theme.TvDimens
 
 /**
- * Foco D-pad unificado estilo Netflix: anillo blanco 2dp + escala.
- * Todo clicable TV usa este borde + escala ([TvDimens.focusBorderWidth],
- * [TvDimens.focusedScale]) en cards y botones: sin fondos blancos.
+ * Foco D-pad estilo Netflix: anillo blanco 2dp, sin escalado ni lavados.
+ * Todo clicable TV usa este borde ([TvDimens.focusBorderWidth]).
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 object TvFocus {
@@ -28,8 +27,8 @@ object TvFocus {
     )
 
     @Composable
-    fun scale() = ClickableSurfaceDefaults.scale(
-        focusedScale = TvDimens.focusedScale,
+    fun scaleNone() = ClickableSurfaceDefaults.scale(
+        focusedScale = 1f,
     )
 
     /**

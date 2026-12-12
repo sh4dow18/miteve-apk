@@ -6,8 +6,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,7 +40,7 @@ import coil.compose.AsyncImage
 
 /**
  * Card TV estilo Netflix: póster aspect 2/3 siempre visible, foco con
- * escala + anillo blanco y título a una línea (gris fuera de foco,
+ * anillo blanco (sin escalado) y título a una línea (gris fuera de foco,
  * blanco en foco). Sin lavados ni overlays.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
@@ -53,7 +57,7 @@ fun ContentCardTv(
     Surface(
         onClick = onClick,
         border = TvFocus.border(),
-        scale = TvFocus.scale(),
+        scale = TvFocus.scaleNone(),
         colors = TvFocus.surfaceColors(),
         modifier = modifier
             .width(TvDimens.cardWidth)
@@ -90,6 +94,16 @@ fun ContentCardTv(
                             .clip(RoundedCornerShape(4.dp))
                             .background(Black60)
                             .padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
+                }
+                if (focused) {
+                    Icon(
+                        imageVector = Icons.Filled.PlayArrow,
+                        contentDescription = null,
+                        tint = OnBackgroundDark,
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .size(40.dp),
                     )
                 }
             }

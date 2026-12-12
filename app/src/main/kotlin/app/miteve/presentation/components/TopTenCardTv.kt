@@ -38,7 +38,7 @@ import coil.compose.AsyncImage
 /**
  * Top 10 espejo de TopTenCardTV web: número gigante con contorno blanco
  * tenue detrás (sin Webkit) y póster al 62% a la derecha. Todo el conjunto
- * es un solo foco con overlay + título como la card web.
+ * es un solo foco con anillo blanco, sin escalado ni lavados.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -53,10 +53,10 @@ fun TopTenCardTv(
     Surface(
         onClick = onClick,
         border = TvFocus.border(),
-        scale = TvFocus.scale(),
+        scale = TvFocus.scaleNone(),
         colors = TvFocus.surfaceColors(),
         modifier = modifier
-            .width(TvDimens.cardWidth + TvDimens.cardSpacing * 2)
+            .width(TvDimens.topTenCardWidth)
             .onFocusChanged { focused = it.isFocused },
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -74,7 +74,7 @@ fun TopTenCardTv(
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .width(TvDimens.cardWidth * 0.62f)
+                    .width(TvDimens.topTenCardWidth * 0.62f)
                     .padding(8.dp),
             ) {
                 AsyncImage(
