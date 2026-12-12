@@ -17,10 +17,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,35 +48,29 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.Border
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.OutlinedButton
-import androidx.tv.material3.OutlinedButtonDefaults
 import androidx.tv.material3.Text
 import app.miteve.core.ui.components.MiteveStars
+import app.miteve.core.ui.theme.AccentRed
 import app.miteve.core.ui.theme.BackgroundDark
 import app.miteve.core.ui.theme.Gray400
-import app.miteve.core.ui.theme.MiteveRed
 import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.theme.SurfaceVariantDark
 import app.miteve.core.ui.theme.TvDimens
+import app.miteve.core.ui.theme.White90
 import app.miteve.domain.model.Content
 import coil.compose.AsyncImage
 import kotlinx.coroutines.launch
 
 /**
- * Hero TV espejo web: vídeo del tráiler (o backdrop) full-cover con doble
- * scrim y contenido abajo-izquierda: título, sinopsis, metadata y acciones
- * (Reproducir blanco / Más información gris) + mute enfocable. Vive dentro
- * del safe-area de la raíz (overscan único).
- *
- * - El banner es alcanzable por D-pad (informativo, sin onClick ni ripple).
- * - El foco D-pad inicial queda en Reproducir (una sola vez por pantalla);
- *   al recibir foco cualquier elemento se encuadra el bloque completo.
- * - Botones con colores y medidas explícitos (defaults tv = píldoras grises).
+ * Hero TV espejo de HeroSectionTV web: backdrop full-cover con degradados
+ * (horizontal negro→transparente + vertical #141414→transparente), contenido
+ * a la izquierda (título display, sinopsis gris, metadata, Reproducir blanco
+ * + Más información gris) y mute circular abajo-derecha. Tráiler con
+ * autoplay silenciado cuando hay; si no, backdrop.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -86,7 +83,7 @@ fun HeroSectionTv(
     val art = content.background.ifBlank { content.displayArtwork }
     val trailer = content.trailer
     var muted by rememberSaveable { mutableStateOf(true) }
-    Log.d("HeroTv", "build=hero-web-c trailer=${trailer.isNotBlank()} art blank=${art.isBlank()}")
+    Log.d("HeroTv", "build=hero-web-v1 art blank=${art.isBlank()} trailer=${trailer.isNotBlank()}")
     val playFocus = remember { FocusRequester() }
     var initialFocusDone by rememberSaveable { mutableStateOf(false) }
     val heroBiv = remember { BringIntoViewRequester() }
@@ -133,6 +130,30 @@ fun HeroSectionTv(
                 )
             }
         }
+        // Gradientes web: horizontal negro→transparente + vertical #141414→transparente.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.horizontalGradient(
+                        0f to BackgroundDark,
+                        0.55f to BackgroundDark.copy(alpha = 0.6f),
+                        1f to Color.Transparent,
+                    ),
+                ),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        0.5f to BackgroundDark.copy(alpha = 0.5f),
+                        1f to BackgroundDark,
+                    ),
+                ),
+        )
+        // Banner accesible: informativo, sin acción (foco + borde, sin onClick).
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -150,79 +171,51 @@ fun HeroSectionTv(
                     color = if (bannerFocused) OnBackgroundDark else Color.Transparent,
                 ),
         )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.horizontalGradient(
-                        0f to BackgroundDark.copy(alpha = 0.88f),
-                        0.55f to BackgroundDark.copy(alpha = 0.25f),
-                        1f to Color.Transparent,
-                    ),
-                ),
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0f to Color.Transparent,
-                        0.5f to Color.Transparent,
-                        1f to BackgroundDark.copy(alpha = 0.92f),
-                    ),
-                ),
-        )
-        if (trailer.isNotBlank()) {
-            Button(
-                onClick = { muted = !muted },
-                contentPadding = PaddingValues(12.dp),
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(16.dp)
-                    .onFocusChanged { if (it.isFocused) showFullHero() },
-            ) {
-                Icon(
-                    imageVector = if (muted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
-                    contentDescription = if (muted) "Activar sonido" else "Silenciar",
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        }
+        // Contenido izquierda, centrado vertical (web sm:justify-center).
         Column(
             modifier = Modifier
-                .align(Alignment.BottomStart)
+                .align(Alignment.CenterStart)
                 .fillMaxWidth()
-                .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 20.dp),
+                .padding(start = 8.dp, end = 280.dp),
         ) {
             Text(
                 text = content.title,
-                style = MaterialTheme.typography.displaySmall,
+                style = MaterialTheme.typography.displayLarge,
                 color = OnBackgroundDark,
-                maxLines = 2,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = content.description,
                 style = MaterialTheme.typography.bodyLarge,
-                color = OnBackgroundDark,
-                maxLines = 2,
+                color = White90,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier.padding(top = 12.dp),
             )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier.padding(top = 12.dp),
             ) {
                 MiteveStars(rating = content.rating)
+                Text(
+                    text = "(${content.rating})",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Gray400,
+                    modifier = Modifier.padding(start = 6.dp),
+                )
                 Text(
                     text = "+${content.age}",
                     style = MaterialTheme.typography.bodySmall,
                     color = OnBackgroundDark,
                     modifier = Modifier
                         .padding(start = 8.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(SurfaceVariantDark)
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                        .border(
+                            width = 2.dp,
+                            color = Gray400,
+                            shape = RoundedCornerShape(8.dp),
+                        )
+                        .padding(horizontal = 12.dp, vertical = 4.dp),
                 )
                 Text(
                     text = "${content.year}",
@@ -232,49 +225,88 @@ fun HeroSectionTv(
                 )
             }
             Row(
-                modifier = Modifier.padding(top = 12.dp),
+                modifier = Modifier.padding(top = 16.dp),
             ) {
                 Button(
                     onClick = onPlay,
                     colors = ButtonDefaults.colors(
                         containerColor = OnBackgroundDark,
                         contentColor = BackgroundDark,
-                        focusedContainerColor = MiteveRed,
+                        focusedContainerColor = AccentRed,
                         focusedContentColor = OnBackgroundDark,
                     ),
-                    border = ButtonDefaults.border(
-                        focusedBorder = Border(
-                            border = BorderStroke(TvDimens.focusBorderWidth, OnBackgroundDark),
-                        ),
-                    ),
-                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+                    contentPadding = PaddingValues(horizontal = 32.dp, vertical = 12.dp),
                     modifier = Modifier
                         .padding(end = 12.dp)
                         .heightIn(min = 52.dp)
                         .onFocusChanged { if (it.isFocused) showFullHero() }
                         .focusRequester(playFocus),
                 ) {
+                    Icon(
+                        imageVector = Icons.Filled.PlayArrow,
+                        contentDescription = null,
+                        tint = BackgroundDark,
+                        modifier = Modifier.size(28.dp),
+                    )
                     Text(
                         text = if (content.comingSoon) "Próximamente" else "Reproducir",
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleLarge,
                     )
                 }
-                OutlinedButton(
+                Button(
                     onClick = onDetail,
-                    colors = OutlinedButtonDefaults.colors(
-                        contentColor = Gray400,
+                    colors = ButtonDefaults.colors(
+                        containerColor = Color(0xFF6B7280).copy(alpha = 0.7f),
+                        contentColor = OnBackgroundDark,
+                        focusedContainerColor = OnBackgroundDark,
                         focusedContentColor = BackgroundDark,
                     ),
-                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+                    contentPadding = PaddingValues(horizontal = 32.dp, vertical = 12.dp),
                     modifier = Modifier
                         .heightIn(min = 52.dp)
                         .onFocusChanged { if (it.isFocused) showFullHero() },
                 ) {
+                    Icon(
+                        imageVector = Icons.Filled.Info,
+                        contentDescription = null,
+                        tint = OnBackgroundDark,
+                        modifier = Modifier.size(28.dp),
+                    )
                     Text(
                         text = "Más información",
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.padding(start = 8.dp),
                     )
                 }
+            }
+        }
+        if (trailer.isNotBlank()) {
+            Button(
+                onClick = { muted = !muted },
+                colors = ButtonDefaults.colors(
+                    containerColor = BackgroundDark.copy(alpha = 0.6f),
+                    contentColor = OnBackgroundDark,
+                    focusedContainerColor = OnBackgroundDark,
+                    focusedContentColor = BackgroundDark,
+                ),
+                contentPadding = PaddingValues(0.dp),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(16.dp)
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .border(
+                        width = 1.5.dp,
+                        color = OnBackgroundDark.copy(alpha = 0.5f),
+                        shape = CircleShape,
+                    )
+                    .onFocusChanged { if (it.isFocused) showFullHero() },
+            ) {
+                Icon(
+                    imageVector = if (muted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
+                    contentDescription = if (muted) "Activar sonido" else "Silenciar",
+                    modifier = Modifier.size(20.dp),
+                )
             }
         }
     }

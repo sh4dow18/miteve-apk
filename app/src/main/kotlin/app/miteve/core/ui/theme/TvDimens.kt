@@ -30,14 +30,14 @@ object TvDimens {
     /** Padding vertical de títulos de sección en TV (phone: 8.dp). */
     val sectionTitleVertical = 12.dp
 
-    /** Solape de la primera fila sobre el hero (web -mt-16 adaptado a TV). */
-    val heroRowOverlap = 48.dp
+    /** Solape de la primera fila sobre el hero (web -mt-16 = 64px). */
+    val heroRowOverlap = 64.dp
 
     /** Ancho de card en TV. Alias de [MiteveDimens.CardWidthTv]. */
     val cardWidth = MiteveDimens.CardWidthTv
 
-    /** Alto del hero en TV (phone: 220.dp). */
-    val heroHeight = 360.dp
+    /** Alto del hero en TV (web h-85vh). */
+    val heroHeight = 460.dp
 
     /** Anillo de foco D-pad estilo web (ring-2 blanco). Reemplaza el borde plano. */
     val focusBorderWidth = 2.dp

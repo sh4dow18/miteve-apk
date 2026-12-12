@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,17 +23,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
-import androidx.compose.material3.LinearProgressIndicator as PhoneProgress
 import app.miteve.core.ui.theme.Black60
-import app.miteve.core.ui.theme.Gray400
+import app.miteve.core.ui.theme.Gray300
 import app.miteve.core.ui.theme.MiteveRed
 import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.theme.TvDimens
@@ -40,8 +40,9 @@ import app.miteve.core.ui.tv.TvFocus
 import coil.compose.AsyncImage
 
 /**
- * Card TV espejo web: overlay + play solo en foco, etiqueta de tiempo y
- * porcentaje de progreso. El título se mantiene debajo como en phone.
+ * Card TV espejo de ContentCardTV web: póster aspect 2/3, overlay + play
+ * solo en foco, barra fina de progreso abajo y título a una línea
+ * (gris fuera de foco, blanco semibold en foco).
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -88,6 +89,16 @@ fun ContentCardTv(
                         )
                     }
                 }
+                if (progress > 0f) {
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        color = MiteveRed,
+                        trackColor = Color.White.copy(alpha = 0.2f),
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth(),
+                    )
+                }
                 if (timeLabel != null) {
                     Text(
                         text = timeLabel,
@@ -105,28 +116,11 @@ fun ContentCardTv(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                color = OnBackgroundDark,
-                maxLines = 2,
+                color = if (focused) OnBackgroundDark else Gray300,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
             )
-            if (progress > 0f) {
-                PhoneProgress(
-                    progress = { progress },
-                    color = MiteveRed,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Text(
-                    text = "${(progress * 100).toInt()}%",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Gray400,
-                    textAlign = TextAlign.End,
-                    maxLines = 1,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 4.dp),
-                )
-            }
         }
     }
 }

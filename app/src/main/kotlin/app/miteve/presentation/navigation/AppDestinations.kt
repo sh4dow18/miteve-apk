@@ -1,8 +1,13 @@
 package app.miteve.presentation.navigation
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Help
+import androidx.compose.material.icons.automirrored.filled.Login
+import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
@@ -121,12 +126,49 @@ val PROFILE_DESTINATION = AppDestination(
     requiresAuth = true,
 )
 
+val FAQ_DESTINATION = AppDestination(
+    route = ROUTE_FAQ,
+    label = "FAQ",
+    icon = Icons.AutoMirrored.Filled.Help,
+    showInBottomBar = false,
+)
+
+val INFO_DESTINATION = AppDestination(
+    route = ROUTE_APP_INFO,
+    label = "Info",
+    icon = Icons.Filled.Info,
+    showInBottomBar = false,
+)
+
+val BUG_DESTINATION = AppDestination(
+    route = ROUTE_BUG,
+    label = "Reportar Bug",
+    icon = Icons.Filled.BugReport,
+    showInBottomBar = false,
+    requiresAuth = true,
+)
+
+val SUGGEST_DESTINATION = AppDestination(
+    route = ROUTE_SUGGEST,
+    label = "Sugerir",
+    icon = Icons.Filled.Lightbulb,
+    showInBottomBar = false,
+    requiresAuth = true,
+)
+
 val ADMIN_DESTINATION = AppDestination(
     route = ROUTE_ADMIN,
     label = "Admin",
     icon = Icons.Filled.Settings,
     requiresAuth = true,
     requiresAdmin = true,
+)
+
+val LOGIN_DESTINATION = AppDestination(
+    route = ROUTE_LOGIN,
+    label = "Login",
+    icon = Icons.AutoMirrored.Filled.Login,
+    showInBottomBar = false,
 )
 
 val AUTH_REQUIRED = setOf(ROUTE_DOWNLOADS, ROUTE_PROFILE, ROUTE_PROFILE_DETAIL, ROUTE_ADMIN, ROUTE_BUG, ROUTE_SUGGEST, ROUTE_BROWSE)

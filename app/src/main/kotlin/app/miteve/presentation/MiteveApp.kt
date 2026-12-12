@@ -101,16 +101,14 @@ fun MiteveApp(
                 if (!isFullscreen) {
                     MiteveRailTv(
                         currentRoute = currentRoute,
-                        isAdmin = sessionState.session.isAdmin,
-                        onNavigate = { route ->
-                            navController.navigate(route) {
-                                popUpTo(navController.graph.startDestinationId) {
-                                    saveState = true
-                                }
-                                launchSingleTop = true
-                                restoreState = true
+                        session = sessionState.session,
+                        onNavigate = { route -> navController.navigate(route) {
+                            popUpTo(navController.graph.startDestinationId) {
+                                saveState = true
                             }
-                        },
+                            launchSingleTop = true
+                            restoreState = true
+                        } },
                     )
                 }
                 MiteveNavGraph(

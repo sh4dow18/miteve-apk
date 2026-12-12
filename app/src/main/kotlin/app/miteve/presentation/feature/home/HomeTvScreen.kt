@@ -130,7 +130,7 @@ private fun HomeTvContent(
                         modifier = Modifier.offset(y = -TvDimens.heroRowOverlap),
                     ) {
                         Text(
-                            text = "Top 10",
+                            text = "Tendencias",
                             style = MaterialTheme.typography.headlineSmall,
                             color = OnBackgroundDark,
                             modifier = Modifier.padding(vertical = TvDimens.sectionTitleVertical),
@@ -167,7 +167,7 @@ private fun HomeTvContent(
             }
             item(key = "recent") {
                 ContentRowTv(
-                    title = "Novedades",
+                    title = "Recien Agregados",
                     items = state.recent,
                     onItemClick = onOpenDetail,
                     modifier = Modifier.offset(y = -TvDimens.heroRowOverlap),
@@ -175,7 +175,7 @@ private fun HomeTvContent(
             }
             item(key = "coming") {
                 ContentRowTv(
-                    title = "Próximamente",
+                    title = "Próximamente en Miteve",
                     items = state.comingSoon,
                     onItemClick = onOpenDetail,
                     modifier = Modifier.offset(y = -TvDimens.heroRowOverlap),
@@ -184,7 +184,7 @@ private fun HomeTvContent(
             if (state.favorites.isNotEmpty()) {
                 item(key = "fav") {
                     ContentRowTv(
-                        title = "Favoritos",
+                        title = "Mis favoritos",
                         items = state.favorites,
                         onItemClick = onOpenDetail,
                         modifier = Modifier.offset(y = -TvDimens.heroRowOverlap),
@@ -194,20 +194,12 @@ private fun HomeTvContent(
             if (state.watchAgain.isNotEmpty()) {
                 item(key = "again") {
                     ContentRowTv(
-                        title = "Ver de nuevo",
+                        title = "Vuelve a ver",
                         items = state.watchAgain,
                         onItemClick = onOpenDetail,
                         modifier = Modifier.offset(y = -TvDimens.heroRowOverlap),
                     )
                 }
-            }
-            item(key = "trending") {
-                ContentRowTv(
-                    title = "Tendencias",
-                    items = state.trending,
-                    onItemClick = onOpenDetail,
-                    modifier = Modifier.offset(y = -TvDimens.heroRowOverlap),
-                )
             }
         }
     }
