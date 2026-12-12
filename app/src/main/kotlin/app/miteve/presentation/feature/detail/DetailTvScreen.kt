@@ -28,6 +28,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,6 +50,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -66,13 +71,15 @@ import androidx.tv.material3.Text
 import app.miteve.core.ui.components.MiteveErrorTv
 import app.miteve.core.ui.components.MiteveLoadingTv
 import app.miteve.core.ui.components.MiteveStars
-import app.miteve.core.ui.theme.AccentRed
 import app.miteve.core.ui.theme.BackgroundDark
 import app.miteve.core.ui.theme.Gray400
+import app.miteve.core.ui.theme.Gray600
 import app.miteve.core.ui.theme.OnBackgroundDark
+import app.miteve.core.ui.theme.StarYellow
 import app.miteve.core.ui.theme.SurfaceVariantDark
 import app.miteve.core.ui.theme.TvDimens
 import app.miteve.core.ui.theme.TvMiteveTheme
+import app.miteve.core.ui.theme.White90
 import app.miteve.core.ui.tv.tvSafeArea
 import app.miteve.data.db.buildDownloadKey
 import app.miteve.domain.model.Content
@@ -168,55 +175,14 @@ private fun DetailTvContent(
                     onBack = onBack,
                 )
             }
-            state.content.tagline?.takeIf { it.isNotBlank() }?.let {
-                item(key = "tagline") {
+            if (!state.content.note.isNullOrBlank() && !state.content.comingSoon) {
+                item(key = "note") {
                     Text(
-                        text = "\"$it\"",
+                        text = "Nota de Miteve: ${state.content.note}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = OnBackgroundDark,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 8.dp),
+                        modifier = Modifier.padding(top = 8.dp, bottom = 8.dp),
                     )
-                }
-            }
-            item(key = "synopsis") {
-                Column {
-                    Text(
-                        text = state.content.description,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = OnBackgroundDark,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                    if (state.content.genres.isNotEmpty()) {
-                        LazyRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.padding(vertical = 8.dp),
-                        ) {
-                            items(state.content.genres, key = { it.id }) { genre ->
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(SurfaceVariantDark)
-                                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                                ) {
-                                    Text(
-                                        text = genre.name,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = OnBackgroundDark,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    if (!state.content.note.isNullOrBlank() && !state.content.comingSoon) {
-                        Text(
-                            text = "Nota de Miteve: ${state.content.note}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = OnBackgroundDark,
-                            modifier = Modifier.padding(bottom = 8.dp),
-                        )
-                    }
                 }
             }
             if (state.seasons.isNotEmpty()) {
@@ -429,6 +395,8 @@ private fun DetailTvHeader(
     val trailer = content.trailer
     var muted by rememberSaveable { mutableStateOf(true) }
     var bannerFocused by remember { mutableStateOf(false) }
+    var playFocused by remember { mutableStateOf(false) }
+    var downloadFocused by remember { mutableStateOf(false) }
     Log.d("HeroTv", "detail art blank=${art.isBlank()} trailer=${trailer.isNotBlank()}")
     val heroBiv = remember { BringIntoViewRequester() }
     val scope = rememberCoroutineScope()
@@ -556,7 +524,7 @@ private fun DetailTvHeader(
         ) {
             Text(
                 text = content.title,
-                style = MaterialTheme.typography.displayMedium,
+                style = MaterialTheme.typography.headlineLarge,
                 color = OnBackgroundDark,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -565,49 +533,109 @@ private fun DetailTvHeader(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(top = 8.dp),
             ) {
-                MiteveStars(rating = content.rating)
-                Box(
+                DetailTvStars(rating = content.rating)
+                Text(
+                    text = "(${"%.1f".format(java.util.Locale.US, content.rating)})",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Gray400,
+                    modifier = Modifier.padding(start = 6.dp),
+                )
+                Text(
+                    text = "+${content.age}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = OnBackgroundDark,
                     modifier = Modifier
                         .padding(start = 8.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(SurfaceVariantDark)
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                ) {
-                    Text(
-                        text = "+${content.age}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = OnBackgroundDark,
-                    )
-                }
+                        .border(
+                            width = 2.dp,
+                            color = Gray400,
+                            shape = RoundedCornerShape(8.dp),
+                        )
+                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                )
                 Text(
                     text = "${content.year}",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = OnBackgroundDark,
                     modifier = Modifier.padding(start = 8.dp),
                 )
             }
+            content.tagline?.takeIf { it.isNotBlank() }?.let { tagline ->
+                Text(
+                    text = "\"$tagline\"",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic),
+                    color = White90,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+            Text(
+                text = content.description,
+                style = MaterialTheme.typography.bodyMedium,
+                color = White90,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+            if (content.genres.isNotEmpty()) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(top = 12.dp),
+                ) {
+                    content.genres.forEach { genre ->
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(SurfaceVariantDark)
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                        ) {
+                            Text(
+                                text = genre.name,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = OnBackgroundDark,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+            }
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(top = 12.dp),
+                modifier = Modifier.padding(top = 16.dp),
             ) {
                 Button(
                     onClick = onPlay,
                     enabled = !content.comingSoon,
                     colors = ButtonDefaults.colors(
-                        containerColor = AccentRed,
-                        contentColor = OnBackgroundDark,
-                        focusedContainerColor = OnBackgroundDark,
-                        focusedContentColor = BackgroundDark,
+                        containerColor = if (playFocused) BackgroundDark else OnBackgroundDark,
+                        contentColor = if (playFocused) OnBackgroundDark else BackgroundDark,
+                        focusedContainerColor = if (playFocused) BackgroundDark else OnBackgroundDark,
+                        focusedContentColor = if (playFocused) OnBackgroundDark else BackgroundDark,
                     ),
-                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+                    contentPadding = PaddingValues(horizontal = 32.dp, vertical = 8.dp),
                     modifier = Modifier
-                        .heightIn(min = 52.dp)
-                        .then(heroFocus),
+                        .padding(end = 8.dp)
+                        .heightIn(min = 40.dp)
+                        .onFocusChanged {
+                            playFocused = it.isFocused
+                            if (it.isFocused) showFullHero()
+                        },
                 ) {
+                    Icon(
+                        imageVector = Icons.Filled.PlayArrow,
+                        contentDescription = null,
+                        tint = if (playFocused) OnBackgroundDark else BackgroundDark,
+                        modifier = Modifier.size(20.dp),
+                    )
                     Text(
                         text = playLabel,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = 8.dp),
                     )
                 }
                 if (continueWatchingId != null) {
@@ -618,14 +646,16 @@ private fun DetailTvHeader(
                             contentColor = OnBackgroundDark,
                             focusedContentColor = BackgroundDark,
                         ),
-                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
                         modifier = Modifier
-                            .heightIn(min = 52.dp)
+                            .heightIn(min = 40.dp)
                             .then(heroFocus),
                     ) {
                         Text(
                             text = if (removingCw) "Quitando…" else "Quitar de Continuar viendo",
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -635,30 +665,99 @@ private fun DetailTvHeader(
                         contentColor = OnBackgroundDark,
                         focusedContentColor = BackgroundDark,
                     ),
-                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
                     modifier = Modifier
-                        .heightIn(min = 52.dp)
+                        .heightIn(min = 40.dp)
                         .then(heroFocus),
                 ) {
                     Text(
                         text = if (isFavorite) "★ Favorito" else "☆ Favorito",
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 if (!content.comingSoon) {
                     val movieKey = buildDownloadKey(content.id)
                     val dl = downloads.find { it.key == movieKey }
-                    DetailTvDownloadControl(
-                        state = dl?.state ?: "IDLE",
-                        progress = dl?.progress ?: 0,
-                        onDownload = onDownloadMovie,
-                        onRemove = { dl?.let { onRemoveDownload(it.key) } },
-                        onPause = { dl?.let { onPauseDownload(it.key) } },
-                        onResume = { dl?.let { onResumeDownload(it.key) } },
-                        modifier = heroFocus,
-                    )
+                    val dlState = dl?.state ?: "IDLE"
+                    val dlProgress = dl?.progress ?: 0
+                    val dlText = when (dlState) {
+                        "DONE" -> "Descargado"
+                        "DOWNLOADING", "QUEUED" -> "Descargando $dlProgress%"
+                        "PAUSED" -> "Reanudar $dlProgress%"
+                        "FAILED" -> "Reintentar"
+                        else -> "Descargar"
+                    }
+                    val dlOnClick: () -> Unit = when (dlState) {
+                        "DONE" -> ({ dl?.let { onRemoveDownload(it.key) } })
+                        "DOWNLOADING", "QUEUED" -> ({ dl?.let { onPauseDownload(it.key) } })
+                        "PAUSED" -> ({ dl?.let { onResumeDownload(it.key) } })
+                        else -> onDownloadMovie
+                    }
+                    Button(
+                        onClick = dlOnClick,
+                        colors = ButtonDefaults.colors(
+                            containerColor = if (downloadFocused) {
+                                OnBackgroundDark
+                            } else {
+                                Color(0xFF6B7280).copy(alpha = 0.7f)
+                            },
+                            contentColor = if (downloadFocused) BackgroundDark else OnBackgroundDark,
+                            focusedContainerColor = if (downloadFocused) {
+                                OnBackgroundDark
+                            } else {
+                                Color(0xFF6B7280).copy(alpha = 0.7f)
+                            },
+                            focusedContentColor = if (downloadFocused) BackgroundDark else OnBackgroundDark,
+                        ),
+                        contentPadding = PaddingValues(horizontal = 32.dp, vertical = 8.dp),
+                        modifier = Modifier
+                            .heightIn(min = 40.dp)
+                            .onFocusChanged {
+                                downloadFocused = it.isFocused
+                                if (it.isFocused) showFullHero()
+                            },
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Download,
+                            contentDescription = null,
+                            tint = if (downloadFocused) BackgroundDark else OnBackgroundDark,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Text(
+                            text = dlText,
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(start = 8.dp),
+                        )
+                    }
                 }
             }
+        }
+    }
+}
+
+/**
+ * Estrellas web (10 fijas en escala 0-10): espejo de TvHeroStars del hero
+ * para que el detalle comparta el mismo lenguaje que el home.
+ */
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun DetailTvStars(rating: Float) {
+    val full = rating.toInt().coerceIn(0, 10)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        repeat(10) { index ->
+            Icon(
+                imageVector = if (index < full) Icons.Filled.Star else Icons.Filled.StarBorder,
+                contentDescription = null,
+                tint = if (index < full) StarYellow else Gray600,
+                modifier = Modifier.size(20.dp),
+            )
         }
     }
 }
