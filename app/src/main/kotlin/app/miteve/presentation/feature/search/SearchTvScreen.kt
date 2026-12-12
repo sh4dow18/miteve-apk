@@ -4,13 +4,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,6 +31,10 @@ import androidx.tv.material3.Text as TvText
 import app.miteve.core.ui.components.MiteveEmptyTv
 import app.miteve.core.ui.components.MiteveErrorTv
 import app.miteve.core.ui.components.MiteveLoadingTv
+import app.miteve.core.ui.theme.AccentRed
+import app.miteve.core.ui.theme.Gray400
+import app.miteve.core.ui.theme.OnBackgroundDark
+import app.miteve.core.ui.theme.SearchFieldBackground
 import app.miteve.core.ui.theme.TvDimens
 import app.miteve.core.ui.tv.tvSafeArea
 import app.miteve.presentation.components.ContentCardTv
@@ -39,7 +46,8 @@ import app.miteve.presentation.navigation.playerRoute
  * Espejo TV de [SearchScreen]: mismo orden (campo, géneros, etiqueta de
  * resultado, sugerencias iniciales o resultados en grid). El foco inicial va
  * al campo: en TV pulsar OK abre el IME del sistema (adaptación D-pad; sin
- * botón limpiar: el teclado ya trae borrado).
+ * botón limpiar: el teclado ya trae borrado). Al volver de un resultado o
+ * género el foco retorna al campo (recomposición + foco inicial).
  */
 @Composable
 fun SearchTvScreen(
@@ -78,13 +86,28 @@ private fun SearchTvContent(
             .tvSafeArea(),
     ) {
         TvText(text = "Buscar")
+        // Form web: alto 56dp, borde rojo, fondo #061534. El borde rojo
+        // también es el indicador de foco (1dp tenue → 2dp pleno).
         OutlinedTextField(
             value = state.query,
             onValueChange = { onIntent(SearchIntent.QueryChange(it)) },
             label = { Text(text = "Buscar película o serie") },
             singleLine = true,
+            shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = SearchFieldBackground,
+                unfocusedContainerColor = SearchFieldBackground,
+                focusedBorderColor = AccentRed,
+                unfocusedBorderColor = AccentRed.copy(alpha = 0.6f),
+                focusedTextColor = OnBackgroundDark,
+                unfocusedTextColor = OnBackgroundDark,
+                cursorColor = OnBackgroundDark,
+                focusedLabelColor = Gray400,
+                unfocusedLabelColor = Gray400,
+            ),
             modifier = Modifier
                 .fillMaxWidth()
+                .height(56.dp)
                 .focusRequester(focusRequester),
         )
         if (state.genres.isNotEmpty()) {

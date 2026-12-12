@@ -1,8 +1,11 @@
 package app.miteve.presentation.feature.player
 
+import android.view.View
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -17,12 +20,20 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.ui.DefaultTimeBar
 import androidx.media3.ui.PlayerView
 import androidx.tv.material3.Button
+import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.OutlinedButton
+import androidx.tv.material3.OutlinedButtonDefaults
 import androidx.tv.material3.Text
 import app.miteve.core.ui.components.MiteveErrorTv
 import app.miteve.core.ui.components.MiteveLoadingTv
+import app.miteve.core.ui.theme.AccentRed
+import app.miteve.core.ui.theme.BackgroundDark
+import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.theme.TvMiteveTheme
 import app.miteve.core.ui.tv.tvSafeArea
 import app.miteve.domain.model.Content
@@ -84,7 +95,25 @@ fun PlayerTvScreen(
                     factory = { context ->
                         PlayerView(context).apply {
                             this.player = state.player
+                            // Player simplificado web: sin volumen/PiP/fullscreen.
+                            // El layout nativo no trae volumen ni PiP; se oculta
+                            // pantalla completa y se quitan shuffle/VR.
                             useController = true
+                            setShowShuffleButton(false)
+                            setShowVrButton(false)
+                            findViewById<View>(androidx.media3.ui.R.id.exo_fullscreen)?.visibility =
+                                View.GONE
+                            // Thumb del seek siempre visible mientras el control
+                            // está en pantalla (seekbar fina por defecto).
+                            setControllerVisibilityListener(
+                                PlayerView.ControllerVisibilityListener { visibility ->
+                                    if (visibility == View.VISIBLE) {
+                                        findViewById<DefaultTimeBar>(
+                                            androidx.media3.ui.R.id.exo_progress,
+                                        )?.showScrubber()
+                                    }
+                                },
+                            )
                         }
                     },
                     update = { view ->
@@ -142,21 +171,43 @@ fun PlayerTvScreen(
                     if (showCredits && !state.ended) {
                         Button(
                             onClick = { onIntent(PlayerIntent.SkipCredits) },
+                            colors = ButtonDefaults.colors(
+                                containerColor = AccentRed,
+                                contentColor = OnBackgroundDark,
+                                focusedContainerColor = OnBackgroundDark,
+                                focusedContentColor = BackgroundDark,
+                            ),
+                            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
                             modifier = Modifier
                                 .align(Alignment.BottomStart)
-                                .padding(16.dp),
+                                .padding(16.dp)
+                                .heightIn(min = 52.dp),
                         ) {
-                            Text(text = "Saltar créditos")
+                            Text(
+                                text = "Saltar créditos",
+                                style = MaterialTheme.typography.titleMedium,
+                            )
                         }
                     }
                     if (showSkip) {
                         Button(
                             onClick = { onIntent(PlayerIntent.SkipIntro) },
+                            colors = ButtonDefaults.colors(
+                                containerColor = AccentRed,
+                                contentColor = OnBackgroundDark,
+                                focusedContainerColor = OnBackgroundDark,
+                                focusedContentColor = BackgroundDark,
+                            ),
+                            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
                             modifier = Modifier
                                 .align(Alignment.BottomEnd)
-                                .padding(16.dp),
+                                .padding(16.dp)
+                                .heightIn(min = 52.dp),
                         ) {
-                            Text(text = "Saltar intro")
+                            Text(
+                                text = "Saltar intro",
+                                style = MaterialTheme.typography.titleMedium,
+                            )
                         }
                     }
                     if (state.ended) {
@@ -165,37 +216,87 @@ fun PlayerTvScreen(
                             contentAlignment = Alignment.Center,
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(text = "Fin de ${state.content.title}")
+                                Text(
+                                    text = "Fin de ${state.content.title}",
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    color = OnBackgroundDark,
+                                )
                                 if (state.autoplayIn != null && state.nextEpisode != null) {
                                     Text(
                                         text = "Siguiente episodio en ${state.autoplayIn}…",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = OnBackgroundDark,
                                         modifier = Modifier.padding(top = 8.dp),
                                     )
                                     Button(
                                         onClick = { onIntent(PlayerIntent.PlayNext) },
-                                        modifier = Modifier.padding(top = 8.dp),
+                                        colors = ButtonDefaults.colors(
+                                            containerColor = AccentRed,
+                                            contentColor = OnBackgroundDark,
+                                            focusedContainerColor = OnBackgroundDark,
+                                            focusedContentColor = BackgroundDark,
+                                        ),
+                                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+                                        modifier = Modifier
+                                            .padding(top = 8.dp)
+                                            .heightIn(min = 52.dp),
                                     ) {
-                                        Text(text = "Ver ahora")
+                                        Text(
+                                            text = "Ver ahora",
+                                            style = MaterialTheme.typography.titleMedium,
+                                        )
                                     }
                                 } else if (state.nextEpisode != null) {
                                     Button(
                                         onClick = { onIntent(PlayerIntent.PlayNext) },
-                                        modifier = Modifier.padding(top = 12.dp),
+                                        colors = ButtonDefaults.colors(
+                                            containerColor = AccentRed,
+                                            contentColor = OnBackgroundDark,
+                                            focusedContainerColor = OnBackgroundDark,
+                                            focusedContentColor = BackgroundDark,
+                                        ),
+                                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+                                        modifier = Modifier
+                                            .padding(top = 12.dp)
+                                            .heightIn(min = 52.dp),
                                     ) {
-                                        Text(text = "Siguiente episodio")
+                                        Text(
+                                            text = "Siguiente episodio",
+                                            style = MaterialTheme.typography.titleMedium,
+                                        )
                                     }
                                 }
-                                Button(
+                                OutlinedButton(
                                     onClick = { onIntent(PlayerIntent.TogglePlay) },
-                                    modifier = Modifier.padding(top = 8.dp),
+                                    colors = OutlinedButtonDefaults.colors(
+                                        contentColor = OnBackgroundDark,
+                                        focusedContentColor = BackgroundDark,
+                                    ),
+                                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+                                    modifier = Modifier
+                                        .padding(top = 8.dp)
+                                        .heightIn(min = 52.dp),
                                 ) {
-                                    Text(text = "Ver de nuevo")
+                                    Text(
+                                        text = "Ver de nuevo",
+                                        style = MaterialTheme.typography.titleMedium,
+                                    )
                                 }
-                                Button(
+                                OutlinedButton(
                                     onClick = onBack,
-                                    modifier = Modifier.padding(top = 8.dp),
+                                    colors = OutlinedButtonDefaults.colors(
+                                        contentColor = OnBackgroundDark,
+                                        focusedContentColor = BackgroundDark,
+                                    ),
+                                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+                                    modifier = Modifier
+                                        .padding(top = 8.dp)
+                                        .heightIn(min = 52.dp),
                                 ) {
-                                    Text(text = "Volver")
+                                    Text(
+                                        text = "Volver",
+                                        style = MaterialTheme.typography.titleMedium,
+                                    )
                                 }
                             }
                         }

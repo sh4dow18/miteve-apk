@@ -1,6 +1,7 @@
 package app.miteve.presentation.feature.movies
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
@@ -16,6 +17,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.miteve.core.ui.components.MiteveEmptyTv
 import app.miteve.core.ui.components.MiteveErrorTv
 import app.miteve.core.ui.components.MiteveLoadingTv
+import app.miteve.core.ui.theme.TvDimens
 import app.miteve.core.ui.theme.TvMiteveTheme
 import app.miteve.core.ui.tv.tvSafeArea
 import app.miteve.presentation.components.ContentRowTv
@@ -84,6 +86,7 @@ private fun MoviesTvContent(
                     title = container.name,
                     items = container.items,
                     onItemClick = { onDetail(it) },
+                    modifier = Modifier.offset(y = -TvDimens.heroRowOverlap),
                 )
             }
         }

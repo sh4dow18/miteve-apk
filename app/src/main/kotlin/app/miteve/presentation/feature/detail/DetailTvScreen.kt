@@ -2,45 +2,72 @@ package app.miteve.presentation.feature.detail
 
 import android.util.Log
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Button
+import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.FilterChip
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
+import androidx.tv.material3.OutlinedButtonDefaults
 import androidx.tv.material3.Text
 import app.miteve.core.ui.components.MiteveErrorTv
 import app.miteve.core.ui.components.MiteveLoadingTv
 import app.miteve.core.ui.components.MiteveStars
+import app.miteve.core.ui.theme.AccentRed
+import app.miteve.core.ui.theme.BackgroundDark
 import app.miteve.core.ui.theme.Gray400
 import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.theme.SurfaceVariantDark
@@ -51,9 +78,11 @@ import app.miteve.data.db.buildDownloadKey
 import app.miteve.domain.model.Content
 import app.miteve.domain.model.Download
 import app.miteve.presentation.components.ContentRowTv
+import app.miteve.presentation.components.TvTrailerPlayer
 import app.miteve.presentation.navigation.detailRoute
 import app.miteve.presentation.navigation.playerRoute
 import coil.compose.AsyncImage
+import kotlinx.coroutines.launch
 
 @Composable
 fun DetailTvScreen(
@@ -136,7 +165,59 @@ private fun DetailTvContent(
                     onResumeDownload = { onIntent(DetailIntent.ResumeDownload(it)) },
                     onRemoveDownload = { onIntent(DetailIntent.RemoveDownload(it)) },
                     onRemoveContinueWatching = { onIntent(DetailIntent.RemoveContinueWatching) },
+                    onBack = onBack,
                 )
+            }
+            state.content.tagline?.takeIf { it.isNotBlank() }?.let {
+                item(key = "tagline") {
+                    Text(
+                        text = "\"$it\"",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = OnBackgroundDark,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+            }
+            item(key = "synopsis") {
+                Column {
+                    Text(
+                        text = state.content.description,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = OnBackgroundDark,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                    if (state.content.genres.isNotEmpty()) {
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(vertical = 8.dp),
+                        ) {
+                            items(state.content.genres, key = { it.id }) { genre ->
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(SurfaceVariantDark)
+                                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                                ) {
+                                    Text(
+                                        text = genre.name,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = OnBackgroundDark,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (!state.content.note.isNullOrBlank() && !state.content.comingSoon) {
+                        Text(
+                            text = "Nota de Miteve: ${state.content.note}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = OnBackgroundDark,
+                            modifier = Modifier.padding(bottom = 8.dp),
+                        )
+                    }
+                }
             }
             if (state.seasons.isNotEmpty()) {
                 item(key = "seasons-title") {
@@ -156,7 +237,7 @@ private fun DetailTvContent(
                                 selected = season.seasonNumber == state.currentSeason?.seasonNumber,
                                 onClick = { onIntent(DetailIntent.SelectSeason(season.seasonNumber)) },
                             ) {
-                                Text(text = "T${season.seasonNumber}")
+                                Text(text = "Temporada ${season.seasonNumber}")
                             }
                         }
                     }
@@ -274,15 +355,16 @@ private fun DetailTvContent(
                 }
             }
             item(key = "comment-input") {
-                Column {
+                Column(modifier = Modifier.padding(vertical = 8.dp)) {
                     Text(
                         text = "Tu valoración",
                         style = MaterialTheme.typography.titleSmall,
+                        color = OnBackgroundDark,
                     )
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(vertical = 8.dp),
+                        modifier = Modifier.padding(top = 8.dp),
                     ) {
                         Button(
                             onClick = {
@@ -298,6 +380,7 @@ private fun DetailTvContent(
                         Text(
                             text = "${state.commentRating}/10",
                             style = MaterialTheme.typography.titleMedium,
+                            color = OnBackgroundDark,
                         )
                         Button(
                             onClick = {
@@ -311,19 +394,6 @@ private fun DetailTvContent(
                             Text(text = "+")
                         }
                     }
-                    androidx.compose.material3.OutlinedTextField(
-                        value = state.commentDraft,
-                        onValueChange = { onIntent(DetailIntent.CommentChange(it)) },
-                        label = { androidx.compose.material3.Text(text = "Escribe un comentario") },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Button(
-                        onClick = { onIntent(DetailIntent.SendComment) },
-                        enabled = state.commentDraft.trim().length >= 2 && state.commentRating in 1..10,
-                        modifier = Modifier.padding(top = 8.dp),
-                    ) {
-                        Text(text = "Enviar")
-                    }
                 }
             }
         }
@@ -331,10 +401,11 @@ private fun DetailTvContent(
 }
 
 /**
- * Cabecera espejo de la de phone: backdrop, título, stars + edad + año,
- * tagline, sinopsis, géneros, nota de Miteve y acciones (play / favorito /
- * descarga / quitar de continuar viendo). Sin botón atrás explícito: en TV
- * manda el botón back del sistema.
+ * Hero de detalle espejo de DetailTV web: tráiler (mute por defecto,
+ * autoplay silenciado) o backdrop full-cover con scrims, atrás + mute
+ * visibles arriba y abajo título, metadata y fila de acciones completa
+ * (Play / Quitar de continuar viendo / Favorito / Descarga). Tagline,
+ * sinopsis, géneros y nota van debajo como contenido con scroll.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -352,26 +423,52 @@ private fun DetailTvHeader(
     onResumeDownload: (String) -> Unit,
     onRemoveDownload: (String) -> Unit,
     onRemoveContinueWatching: () -> Unit,
+    onBack: () -> Unit,
 ) {
-    // Misma resolución de arte que phone; si viene vacío se muestra un
-    // placeholder con la inicial (nunca un hueco negro) y se deja traza en
-    // Logcat (tag HeroTv) para verificar la URL en el test.
     val art = content.background.ifBlank { content.displayArtwork }
-    Log.d("HeroTv", "detail art blank=${art.isBlank()} title=${content.title}")
-    Column {
+    val trailer = content.trailer
+    var muted by rememberSaveable { mutableStateOf(true) }
+    var bannerFocused by remember { mutableStateOf(false) }
+    Log.d("HeroTv", "detail art blank=${art.isBlank()} trailer=${trailer.isNotBlank()}")
+    val heroBiv = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
+    val showFullHero: () -> Unit = { scope.launch { heroBiv.bringIntoView() } }
+    val heroFocus = Modifier.onFocusChanged { if (it.isFocused) showFullHero() }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(TvDimens.heroHeight)
+            .background(SurfaceVariantDark)
+            .bringIntoViewRequester(heroBiv),
+    ) {
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(TvDimens.heroHeight)
-                .background(SurfaceVariantDark),
-            contentAlignment = Alignment.Center,
+                .fillMaxSize()
+                .onFocusChanged {
+                    bannerFocused = it.isFocused
+                    if (it.isFocused) showFullHero()
+                }
+                .focusable()
+                .semantics(mergeDescendants = true) {
+                    contentDescription = content.title
+                    role = Role.Image
+                }
+                .border(
+                    width = if (bannerFocused) TvDimens.focusBorderWidth else 0.dp,
+                    color = if (bannerFocused) OnBackgroundDark else Color.Transparent,
+                ),
         ) {
-            if (art.isBlank()) {
-                Text(
-                    text = content.title.firstOrNull()?.uppercase() ?: "•",
-                    style = MaterialTheme.typography.displayLarge,
-                    color = Gray400,
-                )
+            if (art.isBlank() && trailer.isBlank()) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = content.title.firstOrNull()?.uppercase() ?: "•",
+                        style = MaterialTheme.typography.displayLarge,
+                        color = Gray400,
+                    )
+                }
             } else {
                 AsyncImage(
                     model = art,
@@ -379,117 +476,187 @@ private fun DetailTvHeader(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
                 )
-            }
-        }
-        Text(
-            text = content.title,
-            style = MaterialTheme.typography.displaySmall,
-            color = OnBackgroundDark,
-            modifier = Modifier.padding(vertical = TvDimens.sectionTitleVertical),
-        )
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            MiteveStars(rating = content.rating)
-            Box(
-                modifier = Modifier
-                    .padding(start = 8.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(SurfaceVariantDark)
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-            ) {
-                Text(
-                    text = "+${content.age}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = OnBackgroundDark,
-                )
-            }
-            Text(
-                text = "${content.year}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = OnBackgroundDark,
-                modifier = Modifier.padding(start = 8.dp),
-            )
-        }
-        content.tagline?.takeIf { it.isNotBlank() }?.let {
-            Text(
-                text = "\"$it\"",
-                style = MaterialTheme.typography.bodyMedium,
-                color = OnBackgroundDark,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(vertical = 4.dp),
-            )
-        }
-        Text(
-            text = content.description,
-            style = MaterialTheme.typography.bodyLarge,
-            color = OnBackgroundDark,
-            modifier = Modifier.padding(vertical = 8.dp),
-        )
-        if (content.genres.isNotEmpty()) {
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(vertical = 8.dp),
-            ) {
-                items(content.genres, key = { it.id }) { genre ->
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(SurfaceVariantDark)
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                    ) {
-                        Text(
-                            text = genre.name,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = OnBackgroundDark,
-                        )
-                    }
+                if (trailer.isNotBlank()) {
+                    TvTrailerPlayer(
+                        url = trailer,
+                        muted = muted,
+                        modifier = Modifier.fillMaxSize(),
+                    )
                 }
             }
         }
-        if (!content.note.isNullOrBlank() && !content.comingSoon) {
-            Text(
-                text = "Nota de Miteve: ${content.note}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = OnBackgroundDark,
-                modifier = Modifier.padding(vertical = 8.dp),
-            )
-        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.horizontalGradient(
+                        0f to BackgroundDark.copy(alpha = 0.88f),
+                        0.55f to BackgroundDark.copy(alpha = 0.25f),
+                        1f to Color.Transparent,
+                    ),
+                ),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        0.5f to Color.Transparent,
+                        1f to BackgroundDark.copy(alpha = 0.92f),
+                    ),
+                ),
+        )
         Row(
-            modifier = Modifier.padding(vertical = 8.dp),
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Button(
-                onClick = onPlay,
-                enabled = !content.comingSoon,
-                modifier = Modifier.padding(end = 8.dp),
+                onClick = onBack,
+                contentPadding = PaddingValues(12.dp),
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .then(heroFocus),
             ) {
-                Text(text = playLabel)
-            }
-            OutlinedButton(
-                onClick = onToggleFavorite,
-                modifier = Modifier.padding(end = 8.dp),
-            ) {
-                Text(text = if (isFavorite) "★ Favorito" else "☆ Favorito")
-            }
-            if (!content.comingSoon) {
-                val movieKey = buildDownloadKey(content.id)
-                val dl = downloads.find { it.key == movieKey }
-                DetailTvDownloadControl(
-                    state = dl?.state ?: "IDLE",
-                    progress = dl?.progress ?: 0,
-                    onDownload = onDownloadMovie,
-                    onRemove = { dl?.let { onRemoveDownload(it.key) } },
-                    onPause = { dl?.let { onPauseDownload(it.key) } },
-                    onResume = { dl?.let { onResumeDownload(it.key) } },
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Volver",
+                    modifier = Modifier.size(20.dp),
                 )
             }
-            if (continueWatchingId != null) {
-                OutlinedButton(
-                    onClick = onRemoveContinueWatching,
-                    enabled = !removingCw,
+            Spacer(modifier = Modifier.weight(1f))
+            if (trailer.isNotBlank()) {
+                Button(
+                    onClick = { muted = !muted },
+                    contentPadding = PaddingValues(12.dp),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .then(heroFocus),
                 ) {
-                    Text(text = if (removingCw) "Quitando…" else "Quitar de Continuar viendo")
+                    Icon(
+                        imageVector = if (muted) {
+                            Icons.AutoMirrored.Filled.VolumeOff
+                        } else {
+                            Icons.AutoMirrored.Filled.VolumeUp
+                        },
+                        contentDescription = if (muted) "Activar sonido" else "Silenciar",
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+        }
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 20.dp),
+        ) {
+            Text(
+                text = content.title,
+                style = MaterialTheme.typography.displayMedium,
+                color = OnBackgroundDark,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(top = 8.dp),
+            ) {
+                MiteveStars(rating = content.rating)
+                Box(
+                    modifier = Modifier
+                        .padding(start = 8.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(SurfaceVariantDark)
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                ) {
+                    Text(
+                        text = "+${content.age}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = OnBackgroundDark,
+                    )
+                }
+                Text(
+                    text = "${content.year}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = OnBackgroundDark,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+            }
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(top = 12.dp),
+            ) {
+                Button(
+                    onClick = onPlay,
+                    enabled = !content.comingSoon,
+                    colors = ButtonDefaults.colors(
+                        containerColor = AccentRed,
+                        contentColor = OnBackgroundDark,
+                        focusedContainerColor = OnBackgroundDark,
+                        focusedContentColor = BackgroundDark,
+                    ),
+                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+                    modifier = Modifier
+                        .heightIn(min = 52.dp)
+                        .then(heroFocus),
+                ) {
+                    Text(
+                        text = playLabel,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
+                if (continueWatchingId != null) {
+                    OutlinedButton(
+                        onClick = onRemoveContinueWatching,
+                        enabled = !removingCw,
+                        colors = OutlinedButtonDefaults.colors(
+                            contentColor = OnBackgroundDark,
+                            focusedContentColor = BackgroundDark,
+                        ),
+                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+                        modifier = Modifier
+                            .heightIn(min = 52.dp)
+                            .then(heroFocus),
+                    ) {
+                        Text(
+                            text = if (removingCw) "Quitando…" else "Quitar de Continuar viendo",
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
+                }
+                OutlinedButton(
+                    onClick = onToggleFavorite,
+                    colors = OutlinedButtonDefaults.colors(
+                        contentColor = OnBackgroundDark,
+                        focusedContentColor = BackgroundDark,
+                    ),
+                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+                    modifier = Modifier
+                        .heightIn(min = 52.dp)
+                        .then(heroFocus),
+                ) {
+                    Text(
+                        text = if (isFavorite) "★ Favorito" else "☆ Favorito",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
+                if (!content.comingSoon) {
+                    val movieKey = buildDownloadKey(content.id)
+                    val dl = downloads.find { it.key == movieKey }
+                    DetailTvDownloadControl(
+                        state = dl?.state ?: "IDLE",
+                        progress = dl?.progress ?: 0,
+                        onDownload = onDownloadMovie,
+                        onRemove = { dl?.let { onRemoveDownload(it.key) } },
+                        onPause = { dl?.let { onPauseDownload(it.key) } },
+                        onResume = { dl?.let { onResumeDownload(it.key) } },
+                        modifier = heroFocus,
+                    )
                 }
             }
         }

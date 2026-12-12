@@ -2,9 +2,11 @@ package app.miteve.presentation.feature.profile
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,11 +20,16 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Button
+import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Checkbox
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
+import androidx.tv.material3.OutlinedButtonDefaults
 import androidx.tv.material3.Text
+import app.miteve.core.ui.theme.AccentRed
+import app.miteve.core.ui.theme.BackgroundDark
+import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.tv.tvSafeArea
 import app.miteve.presentation.navigation.ROUTE_ADMIN
 import app.miteve.presentation.navigation.ROUTE_APP_INFO
@@ -59,56 +66,100 @@ fun ProfileTvScreen(
     ) {
         Text(
             text = "Cuenta",
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.headlineMedium,
+            color = OnBackgroundDark,
         )
         Text(
             text = state.session.profile?.name ?: "Invitado",
             style = MaterialTheme.typography.titleLarge,
+            color = OnBackgroundDark,
             modifier = Modifier.padding(vertical = 8.dp),
         )
         Text(
             text = if (state.session.isAdmin) "Administrador" else "Usuario",
             style = MaterialTheme.typography.bodyMedium,
+            color = OnBackgroundDark,
         )
         Button(
             onClick = { viewModel.onIntent(ProfileIntent.Switch) },
+            colors = ButtonDefaults.colors(
+                containerColor = AccentRed,
+                contentColor = OnBackgroundDark,
+                focusedContainerColor = OnBackgroundDark,
+                focusedContentColor = BackgroundDark,
+            ),
+            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 24.dp),
+                .padding(top = 24.dp)
+                .heightIn(min = 52.dp),
         ) {
-            Text(text = "Cambiar perfil")
+            Text(
+                text = "Cambiar perfil",
+                style = MaterialTheme.typography.titleMedium,
+            )
         }
         state.session.profile?.let { profile ->
             OutlinedButton(
                 onClick = { onNavigate(profileDetailRoute(profile.id)) },
+                colors = OutlinedButtonDefaults.colors(
+                    contentColor = OnBackgroundDark,
+                    focusedContentColor = BackgroundDark,
+                ),
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 8.dp),
+                    .padding(top = 8.dp)
+                    .heightIn(min = 52.dp),
             ) {
-                Text(text = "Ver historial")
+                Text(
+                    text = "Ver historial",
+                    style = MaterialTheme.typography.titleMedium,
+                )
             }
         }
         if (state.session.isAdmin) {
             Button(
                 onClick = { onNavigate(ROUTE_ADMIN) },
+                colors = ButtonDefaults.colors(
+                    containerColor = AccentRed,
+                    contentColor = OnBackgroundDark,
+                    focusedContainerColor = OnBackgroundDark,
+                    focusedContentColor = BackgroundDark,
+                ),
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 8.dp),
+                    .padding(top = 8.dp)
+                    .heightIn(min = 52.dp),
             ) {
-                Text(text = "Administración")
+                Text(
+                    text = "Administración",
+                    style = MaterialTheme.typography.titleMedium,
+                )
             }
         }
         OutlinedButton(
             onClick = { viewModel.onIntent(ProfileIntent.Logout) },
+            colors = OutlinedButtonDefaults.colors(
+                contentColor = OnBackgroundDark,
+                focusedContentColor = BackgroundDark,
+            ),
+            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 8.dp),
+                .padding(top = 8.dp)
+                .heightIn(min = 52.dp),
         ) {
-            Text(text = "Cerrar sesión")
+            Text(
+                text = "Cerrar sesión",
+                style = MaterialTheme.typography.titleMedium,
+            )
         }
         Text(
             text = "Ayuda",
             style = MaterialTheme.typography.titleMedium,
+            color = OnBackgroundDark,
             modifier = Modifier.padding(top = 24.dp),
         )
         Row(
@@ -122,31 +173,60 @@ fun ProfileTvScreen(
             Text(
                 text = "Compartir datos de diagnóstico",
                 style = MaterialTheme.typography.bodyMedium,
+                color = OnBackgroundDark,
             )
         }
         OutlinedButton(
             onClick = { onNavigate(ROUTE_FAQ) },
+            colors = OutlinedButtonDefaults.colors(
+                contentColor = OnBackgroundDark,
+                focusedContentColor = BackgroundDark,
+            ),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(text = "Preguntas frecuentes")
+            Text(
+                text = "Preguntas frecuentes",
+                style = MaterialTheme.typography.titleMedium,
+            )
         }
         OutlinedButton(
             onClick = { onNavigate(ROUTE_APP_INFO) },
+            colors = OutlinedButtonDefaults.colors(
+                contentColor = OnBackgroundDark,
+                focusedContentColor = BackgroundDark,
+            ),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(text = "Acerca de Miteve")
+            Text(
+                text = "Acerca de Miteve",
+                style = MaterialTheme.typography.titleMedium,
+            )
         }
         OutlinedButton(
             onClick = { onNavigate(ROUTE_BUG) },
+            colors = OutlinedButtonDefaults.colors(
+                contentColor = OnBackgroundDark,
+                focusedContentColor = BackgroundDark,
+            ),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(text = "Reportar un bug")
+            Text(
+                text = "Reportar un bug",
+                style = MaterialTheme.typography.titleMedium,
+            )
         }
         OutlinedButton(
             onClick = { onNavigate(ROUTE_SUGGEST) },
+            colors = OutlinedButtonDefaults.colors(
+                contentColor = OnBackgroundDark,
+                focusedContentColor = BackgroundDark,
+            ),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(text = "Sugerir contenido")
+            Text(
+                text = "Sugerir contenido",
+                style = MaterialTheme.typography.titleMedium,
+            )
         }
     }
 }

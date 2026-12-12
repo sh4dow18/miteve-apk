@@ -1,7 +1,14 @@
 package app.miteve.presentation.feature.home
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -12,14 +19,19 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
 import app.miteve.core.ui.components.MiteveEmptyTv
 import app.miteve.core.ui.components.MiteveErrorTv
 import app.miteve.core.ui.components.MiteveLoadingTv
+import app.miteve.core.ui.theme.OnBackgroundDark
+import app.miteve.core.ui.theme.TvDimens
 import app.miteve.core.ui.theme.TvMiteveTheme
 import app.miteve.core.ui.tv.tvSafeArea
 import app.miteve.domain.model.Content
 import app.miteve.presentation.components.ContentRowTv
 import app.miteve.presentation.components.HeroSectionTv
+import app.miteve.presentation.components.TopTenCardTv
 import app.miteve.presentation.navigation.continueWatchingRoute
 import app.miteve.presentation.navigation.detailRoute
 import app.miteve.presentation.navigation.playerRoute
@@ -107,7 +119,40 @@ private fun HomeTvContent(
                             }
                         },
                         timeLabelFor = { cwMap[it.id]?.timeLabel },
+                        modifier = Modifier.offset(y = -TvDimens.heroRowOverlap),
                     )
+                }
+            }
+            val topTen = state.trending.take(10)
+            if (topTen.isNotEmpty()) {
+                item(key = "topten") {
+                    Column(
+                        modifier = Modifier.offset(y = -TvDimens.heroRowOverlap),
+                    ) {
+                        Text(
+                            text = "Top 10",
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = OnBackgroundDark,
+                            modifier = Modifier.padding(vertical = TvDimens.sectionTitleVertical),
+                        )
+                        LazyRow(
+                            contentPadding = PaddingValues(end = TvDimens.cardSpacing),
+                            horizontalArrangement = Arrangement.spacedBy(TvDimens.cardSpacing),
+                        ) {
+                            items(
+                                count = topTen.size,
+                                key = { index -> topTen[index].id },
+                            ) { index ->
+                                val item = topTen[index]
+                                TopTenCardTv(
+                                    rank = index + 1,
+                                    title = item.title,
+                                    artworkUrl = item.displayArtwork,
+                                    onClick = { onOpenDetail(item.id) },
+                                )
+                            }
+                        }
+                    }
                 }
             }
             if (state.recommendations.isNotEmpty()) {
@@ -116,6 +161,7 @@ private fun HomeTvContent(
                         title = "Recomendado para ti",
                         items = state.recommendations,
                         onItemClick = onOpenDetail,
+                        modifier = Modifier.offset(y = -TvDimens.heroRowOverlap),
                     )
                 }
             }
@@ -124,6 +170,7 @@ private fun HomeTvContent(
                     title = "Novedades",
                     items = state.recent,
                     onItemClick = onOpenDetail,
+                    modifier = Modifier.offset(y = -TvDimens.heroRowOverlap),
                 )
             }
             item(key = "coming") {
@@ -131,6 +178,7 @@ private fun HomeTvContent(
                     title = "Próximamente",
                     items = state.comingSoon,
                     onItemClick = onOpenDetail,
+                    modifier = Modifier.offset(y = -TvDimens.heroRowOverlap),
                 )
             }
             if (state.favorites.isNotEmpty()) {
@@ -139,6 +187,7 @@ private fun HomeTvContent(
                         title = "Favoritos",
                         items = state.favorites,
                         onItemClick = onOpenDetail,
+                        modifier = Modifier.offset(y = -TvDimens.heroRowOverlap),
                     )
                 }
             }
@@ -148,6 +197,7 @@ private fun HomeTvContent(
                         title = "Ver de nuevo",
                         items = state.watchAgain,
                         onItemClick = onOpenDetail,
+                        modifier = Modifier.offset(y = -TvDimens.heroRowOverlap),
                     )
                 }
             }
@@ -156,6 +206,7 @@ private fun HomeTvContent(
                     title = "Tendencias",
                     items = state.trending,
                     onItemClick = onOpenDetail,
+                    modifier = Modifier.offset(y = -TvDimens.heroRowOverlap),
                 )
             }
         }

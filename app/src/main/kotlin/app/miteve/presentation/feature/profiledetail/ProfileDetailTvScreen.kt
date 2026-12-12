@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,6 +34,10 @@ import androidx.tv.material3.Text
 import app.miteve.core.ui.components.MiteveEmptyTv
 import app.miteve.core.ui.components.MiteveErrorTv
 import app.miteve.core.ui.components.MiteveLoadingTv
+import app.miteve.core.ui.theme.AccentRed
+import app.miteve.core.ui.theme.Gray400
+import app.miteve.core.ui.theme.OnBackgroundDark
+import app.miteve.core.ui.theme.SearchFieldBackground
 import app.miteve.core.ui.theme.TvDimens
 import app.miteve.core.ui.tv.tvSafeArea
 import app.miteve.domain.model.HistoryEntry
@@ -67,16 +73,22 @@ fun ProfileDetailTvScreen(
         ) {
             item(key = "header") {
                 Column {
-                    Text(text = "Perfil", style = MaterialTheme.typography.headlineSmall)
+                    Text(
+                        text = "Perfil",
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = OnBackgroundDark,
+                    )
                     Text(
                         text = state.profileName ?: "Perfil",
                         style = MaterialTheme.typography.titleLarge,
+                        color = OnBackgroundDark,
                         modifier = Modifier.padding(top = 8.dp),
                     )
                     if (state.isCurrentProfile) {
                         Text(
                             text = "Perfil seleccionado actualmente",
                             style = MaterialTheme.typography.bodySmall,
+                            color = OnBackgroundDark,
                         )
                         if (!editing) {
                             Button(
@@ -94,6 +106,18 @@ fun ProfileDetailTvScreen(
                                 onValueChange = { viewModel.onIntent(ProfileDetailIntent.NameChange(it)) },
                                 label = { androidx.compose.material3.Text(text = "Nombre del perfil") },
                                 singleLine = true,
+                                shape = RoundedCornerShape(12.dp),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedContainerColor = SearchFieldBackground,
+                                    unfocusedContainerColor = SearchFieldBackground,
+                                    focusedBorderColor = AccentRed,
+                                    unfocusedBorderColor = AccentRed.copy(alpha = 0.6f),
+                                    focusedTextColor = OnBackgroundDark,
+                                    unfocusedTextColor = OnBackgroundDark,
+                                    cursorColor = OnBackgroundDark,
+                                    focusedLabelColor = Gray400,
+                                    unfocusedLabelColor = Gray400,
+                                ),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(top = 8.dp),
@@ -134,6 +158,7 @@ fun ProfileDetailTvScreen(
                 Text(
                     text = "Historial de visualización (${state.history.size})",
                     style = MaterialTheme.typography.headlineSmall,
+                    color = OnBackgroundDark,
                     modifier = Modifier.padding(vertical = TvDimens.sectionTitleVertical),
                 )
             }
@@ -164,6 +189,7 @@ fun ProfileDetailTvScreen(
                                 Text(
                                     text = entry.title,
                                     style = MaterialTheme.typography.titleMedium,
+                                    color = OnBackgroundDark,
                                 )
                                 val caption = buildString {
                                     append(if (entry.viewCount == 1) "1 vez" else "${entry.viewCount} veces")
@@ -174,6 +200,7 @@ fun ProfileDetailTvScreen(
                                 Text(
                                     text = caption,
                                     style = MaterialTheme.typography.bodySmall,
+                                    color = OnBackgroundDark,
                                 )
                             }
                         }

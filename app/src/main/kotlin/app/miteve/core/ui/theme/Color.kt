@@ -25,6 +25,9 @@ val RatingYellow = Color(0xFFEAB308)
 /** Degradado CTA web: #e50914 → #b5060e (la dirección la pone cada uso). */
 val CtaGradientColors = listOf(AccentRed, AccentRedDark)
 
+/** Fondo del campo de búsqueda web: `bg-[#061534]`. */
+val SearchFieldBackground = Color(0xFF061534)
+
 val OnBackgroundDark = Color(0xFFFFFFFF)
 val OnSurfaceDark = Color(0xFFFFFFFF)
 val Gray300 = Color(0xFFD1D5DB)

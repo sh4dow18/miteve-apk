@@ -25,11 +25,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Button
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.FilterChip
+import androidx.tv.material3.FilterChipDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import app.miteve.core.ui.components.MiteveEmptyTv
 import app.miteve.core.ui.components.MiteveErrorTv
 import app.miteve.core.ui.components.MiteveLoadingTv
+import app.miteve.core.ui.theme.AccentRed
+import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.theme.SurfaceVariantDark
 import app.miteve.core.ui.theme.TvDimens
 import app.miteve.core.ui.tv.tvSafeArea
@@ -63,6 +66,12 @@ fun GenreTvScreen(
                 FilterChip(
                     selected = genre.id == selectedId,
                     onClick = { viewModel.onIntent(GenreIntent.Select(genre.id)) },
+                    colors = FilterChipDefaults.colors(
+                        selectedContainerColor = AccentRed,
+                        selectedContentColor = OnBackgroundDark,
+                        focusedSelectedContainerColor = AccentRed,
+                        focusedSelectedContentColor = OnBackgroundDark,
+                    ),
                 ) {
                     Text(text = genre.name)
                 }

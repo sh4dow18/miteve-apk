@@ -47,7 +47,7 @@ fun formatHistoryDate(iso: String): String {
     if (iso.isBlank()) return ""
     return try {
         ZonedDateTime.parse(iso).format(
-            DateTimeFormatter.ofPattern("d MMM yyyy", Locale("es")),
+            DateTimeFormatter.ofPattern("d MMM yyyy", Locale.forLanguageTag("es")),
         )
     } catch (_: Exception) {
         iso.take(10)

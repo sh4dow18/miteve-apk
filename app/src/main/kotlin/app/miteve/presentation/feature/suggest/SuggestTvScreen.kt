@@ -2,31 +2,44 @@ package app.miteve.presentation.feature.suggest
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Button
+import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.FilterChip
+import androidx.tv.material3.FilterChipDefaults
+import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
+import androidx.tv.material3.OutlinedButtonDefaults
 import androidx.tv.material3.Text
 import app.miteve.core.ui.components.MiteveEmptyTv
 import app.miteve.core.ui.components.MiteveErrorTv
 import app.miteve.core.ui.components.MiteveLoadingTv
-import app.miteve.core.ui.theme.MiteveDimens
+import app.miteve.core.ui.theme.AccentRed
+import app.miteve.core.ui.theme.BackgroundDark
+import app.miteve.core.ui.theme.Gray400
+import app.miteve.core.ui.theme.OnBackgroundDark
+import app.miteve.core.ui.theme.SearchFieldBackground
+import app.miteve.core.ui.tv.tvSafeArea
 import app.miteve.domain.model.TmdbTitle
 import app.miteve.presentation.components.ContentCardTv
 import app.miteve.presentation.components.ContentRowTv
@@ -39,10 +52,15 @@ fun SuggestTvScreen(
     viewModel: SuggestViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        focusRequester.requestFocus()
+    }
     SuggestTvContent(
         state = state,
         onIntent = viewModel::onIntent,
         onBrowse = { onNavigate(browseRoute(it.movie, it.id)) },
+        focusRequester = focusRequester,
     )
 }
 
@@ -52,43 +70,55 @@ private fun SuggestTvContent(
     state: SuggestUiState,
     onIntent: (SuggestIntent) -> Unit,
     onBrowse: (TmdbTitle) -> Unit,
+    focusRequester: FocusRequester,
 ) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(
-                horizontal = MiteveDimens.OverscanHorizontalTv,
-                vertical = MiteveDimens.OverscanVerticalTv,
-            ),
+            .tvSafeArea()
+            .focusRequester(focusRequester),
     ) {
         item {
-            Text(text = "Solicitar Contenido")
+            Text(
+                text = "Solicitar Contenido",
+                style = MaterialTheme.typography.headlineSmall,
+                color = OnBackgroundDark,
+            )
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                val chipColors = FilterChipDefaults.colors(
+                    selectedContainerColor = AccentRed,
+                    selectedContentColor = OnBackgroundDark,
+                    focusedSelectedContainerColor = AccentRed,
+                    focusedSelectedContentColor = OnBackgroundDark,
+                )
                 FilterChip(
                     selected = state.movie,
                     onClick = { onIntent(SuggestIntent.Type(true)) },
+                    colors = chipColors,
                 ) {
                     Text(text = "Películas")
                 }
                 FilterChip(
                     selected = !state.movie,
                     onClick = { onIntent(SuggestIntent.Type(false)) },
+                    colors = chipColors,
                 ) {
                     Text(text = "Series")
                 }
             }
         }
         item {
-            androidx.compose.material3.OutlinedTextField(
+            SuggestField(
                 value = state.query,
                 onValueChange = { onIntent(SuggestIntent.Query(it)) },
-                label = { androidx.compose.material3.Text(text = "Buscar en TMDB") },
+                label = "Buscar en TMDB",
                 singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 8.dp),
+                    .padding(top = 8.dp)
+                    .focusRequester(focusRequester),
             )
         }
         if (state.query.trim().length >= 3) {
@@ -141,32 +171,102 @@ private fun SuggestTvContent(
             }
         }
         item {
-            Text(text = "Sugerencia manual", modifier = Modifier.padding(top = 16.dp))
+            Text(
+                text = "Sugerencia manual",
+                style = MaterialTheme.typography.titleMedium,
+                color = OnBackgroundDark,
+                modifier = Modifier.padding(top = 16.dp),
+            )
         }
         item {
             if (state.sent) {
-                Text(text = "¡Sugerencia enviada! Gracias.")
-                OutlinedButton(onClick = { onIntent(SuggestIntent.Reset) }) {
-                    Text(text = "Enviar otra")
+                Text(
+                    text = "¡Sugerencia enviada! Gracias.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = OnBackgroundDark,
+                )
+                OutlinedButton(
+                    onClick = { onIntent(SuggestIntent.Reset) },
+                    colors = OutlinedButtonDefaults.colors(
+                        contentColor = OnBackgroundDark,
+                        focusedContentColor = BackgroundDark,
+                    ),
+                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+                    modifier = Modifier
+                        .padding(top = 8.dp)
+                        .heightIn(min = 52.dp),
+                ) {
+                    Text(
+                        text = "Enviar otra",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
                 }
             } else {
-                androidx.compose.material3.OutlinedTextField(
+                SuggestField(
                     value = state.message,
                     onValueChange = { onIntent(SuggestIntent.Message(it.take(2000))) },
-                    label = { androidx.compose.material3.Text(text = "¿Qué deseas ver?") },
-                    minLines = 3,
+                    label = "¿Qué deseas ver?",
+                    singleLine = false,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                state.error?.let { Text(text = it) }
+                state.error?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
                 Button(
                     onClick = { onIntent(SuggestIntent.Submit) },
+                    colors = ButtonDefaults.colors(
+                        containerColor = AccentRed,
+                        contentColor = OnBackgroundDark,
+                        focusedContainerColor = OnBackgroundDark,
+                        focusedContentColor = BackgroundDark,
+                    ),
+                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 8.dp),
+                        .padding(top = 8.dp)
+                        .heightIn(min = 52.dp),
                 ) {
-                    Text(text = "Enviar sugerencia")
+                    Text(
+                        text = "Enviar sugerencia",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
                 }
             }
         }
     }
+}
+
+/** Campo de texto estilo web TV: fondo #061534, borde rojo (foco incluido). */
+@Composable
+private fun SuggestField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    singleLine: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    androidx.compose.material3.OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { androidx.compose.material3.Text(text = label) },
+        singleLine = singleLine,
+        minLines = if (singleLine) 1 else 3,
+        shape = RoundedCornerShape(12.dp),
+        colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = SearchFieldBackground,
+            unfocusedContainerColor = SearchFieldBackground,
+            focusedBorderColor = AccentRed,
+            unfocusedBorderColor = AccentRed.copy(alpha = 0.6f),
+            focusedTextColor = OnBackgroundDark,
+            unfocusedTextColor = OnBackgroundDark,
+            cursorColor = OnBackgroundDark,
+            focusedLabelColor = Gray400,
+            unfocusedLabelColor = Gray400,
+        ),
+        modifier = modifier,
+    )
 }

@@ -43,8 +43,14 @@ fun PlayerEntryPoint(
         }
     }
     DisposableEffect(viewModel) {
-        viewModel.pipEnter()
-        onDispose { viewModel.pipExit() }
+        if (!isTv) {
+            viewModel.pipEnter()
+        }
+        onDispose {
+            if (!isTv) {
+                viewModel.pipExit()
+            }
+        }
     }
     if (isTv) {
         PlayerTvScreen(

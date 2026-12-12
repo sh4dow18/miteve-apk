@@ -23,9 +23,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Card
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.FilterChip
+import androidx.tv.material3.FilterChipDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
-import app.miteve.core.ui.theme.MiteveDimens
+import app.miteve.core.ui.theme.AccentRed
+import app.miteve.core.ui.theme.OnBackgroundDark
+import app.miteve.core.ui.tv.tvSafeArea
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -40,14 +43,15 @@ fun FaqTvScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(
-                horizontal = MiteveDimens.OverscanHorizontalTv,
-                vertical = MiteveDimens.OverscanVerticalTv,
-            )
+            .tvSafeArea()
             .focusRequester(focusRequester),
         horizontalAlignment = Alignment.Start,
     ) {
-        Text(text = "Preguntas Frecuentes", style = MaterialTheme.typography.headlineSmall)
+        Text(
+            text = "Preguntas Frecuentes",
+            style = MaterialTheme.typography.headlineSmall,
+            color = OnBackgroundDark,
+        )
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.padding(vertical = 12.dp),
@@ -56,6 +60,12 @@ fun FaqTvScreen(
                 FilterChip(
                     selected = category == state.activeCategory,
                     onClick = { viewModel.onIntent(FaqIntent.Category(category)) },
+                    colors = FilterChipDefaults.colors(
+                        selectedContainerColor = AccentRed,
+                        selectedContentColor = OnBackgroundDark,
+                        focusedSelectedContainerColor = AccentRed,
+                        focusedSelectedContentColor = OnBackgroundDark,
+                    ),
                 ) {
                     Text(text = category)
                 }
@@ -71,9 +81,18 @@ fun FaqTvScreen(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text(text = item.question)
+                        Text(
+                            text = item.question,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = OnBackgroundDark,
+                        )
                         AnimatedVisibility(visible = item.id == state.openItemId) {
-                            Text(text = item.answer, modifier = Modifier.padding(top = 8.dp))
+                            Text(
+                                text = item.answer,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = OnBackgroundDark,
+                                modifier = Modifier.padding(top = 8.dp),
+                            )
                         }
                     }
                 }
