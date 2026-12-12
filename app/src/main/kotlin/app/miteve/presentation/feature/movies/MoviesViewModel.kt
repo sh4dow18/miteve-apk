@@ -44,12 +44,14 @@ class MoviesViewModel @Inject constructor(
                     // Parity with pickRandomContainerContent.ts
                     val randomContainer = containers.randomOrNull()
                     val randomContent = randomContainer?.items?.randomOrNull()
-                    val hero = if (randomContent != null) {
-                        (getContent(randomContent.id) as? ApiResult.Success)?.data
-                            ?: randomContent
-                    } else {
-                        null
-                    }
+                    // Igual que Home (detalle con imágenes): el detalle solo
+                    // vale si trae backdrop; si no, el item de lista (cover) y
+                    // en última instancia el primer item con imágenes.
+                    val hero = randomContent?.let { pick ->
+                        (getContent(pick.id) as? ApiResult.Success)?.data
+                            ?.takeIf { it.hasImages }
+                            ?: pick.takeIf { it.hasImages }
+                    } ?: containers.asSequence().flatMap { it.items }.firstOrNull { it.hasImages }
                     _uiState.update {
                         it.copy(
                             isLoading = false,

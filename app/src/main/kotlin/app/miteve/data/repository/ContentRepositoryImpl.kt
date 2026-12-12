@@ -45,7 +45,19 @@ class ContentRepositoryImpl @Inject constructor(
     }.flowOn(Dispatchers.IO)
 
     override suspend fun contentById(id: String): ApiResult<Content> = try {
-        ApiResult.Success(remote.contentById(id))
+        val content = remote.contentById(id)
+        if (content.id.isBlank() && content.title.isBlank()) {
+            // 200 con cuerpo vacío (id de lista sin detalle): tratar como
+            // ausencia para que los fallbacks con imágenes apliquen.
+            val cached = local.cachedById(id)
+            if (cached != null) {
+                ApiResult.Success(cached)
+            } else {
+                ApiResult.Error("Contenido no encontrado")
+            }
+        } else {
+            ApiResult.Success(content)
+        }
     } catch (throwable: Throwable) {
         val cached = local.cachedById(id)
         if (cached != null) {
