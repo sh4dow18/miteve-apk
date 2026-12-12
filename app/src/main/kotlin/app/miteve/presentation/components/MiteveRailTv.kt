@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -48,7 +47,6 @@ import app.miteve.core.ui.theme.Gray400
 import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.theme.TvDimens
 import app.miteve.domain.session.Session
-import app.miteve.presentation.navigation.ADMIN_DESTINATION
 import app.miteve.presentation.navigation.AppDestination
 import app.miteve.presentation.navigation.BOTTOM_BAR_DESTINATIONS
 import app.miteve.presentation.navigation.BUG_DESTINATION
@@ -75,14 +73,12 @@ fun MiteveRailTv(
     onNavigate: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val tabs = remember(session.isAdmin) {
+    val tabs = remember(session.isLoggedIn) {
         BOTTOM_BAR_DESTINATIONS.filterNot { it.requiresAuth } +
             FAQ_DESTINATION +
             INFO_DESTINATION +
-            BUG_DESTINATION +
-            SUGGEST_DESTINATION +
-            BOTTOM_BAR_DESTINATIONS.filter { it.requiresAuth } +
-            (if (session.isAdmin) listOf(ADMIN_DESTINATION) else emptyList())
+            (if (session.isLoggedIn) listOf(BUG_DESTINATION, SUGGEST_DESTINATION) else emptyList()) +
+            BOTTOM_BAR_DESTINATIONS.filter { it.requiresAuth && session.isLoggedIn }
     }
     val selectedFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) {
@@ -102,8 +98,8 @@ fun MiteveRailTv(
             contentDescription = "Miteve",
             contentScale = ContentScale.Fit,
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 4.dp),
+                .width(42.dp)
+                .padding(vertical = 8.dp),
         )
         LazyColumn(
             modifier = Modifier.weight(1f),
