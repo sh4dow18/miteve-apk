@@ -80,6 +80,8 @@ fun HeroSectionTv(
     Log.d("HeroTv", "build=hero-web-v2 art blank=${art.isBlank()} trailer=${trailer.isNotBlank()}")
     val playFocus = focusRequester ?: remember { FocusRequester() }
     var initialFocusDone by rememberSaveable { mutableStateOf(false) }
+    var playFocused by remember { mutableStateOf(false) }
+    var infoFocused by remember { mutableStateOf(false) }
     val heroBiv = remember { BringIntoViewRequester() }
     val scope = rememberCoroutineScope()
     val showFullHero: () -> Unit = { scope.launch { heroBiv.bringIntoView() } }
@@ -158,14 +160,14 @@ fun HeroSectionTv(
         ) {
             Text(
                 text = content.title,
-                style = MaterialTheme.typography.displayMedium,
+                style = MaterialTheme.typography.headlineLarge,
                 color = OnBackgroundDark,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = content.description,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyMedium,
                 color = White90,
                 maxLines = 4,
                 overflow = TextOverflow.Ellipsis,
@@ -198,7 +200,7 @@ fun HeroSectionTv(
                 )
                 Text(
                     text = "${content.year}",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = OnBackgroundDark,
                     modifier = Modifier.padding(start = 8.dp),
                 )
@@ -209,22 +211,25 @@ fun HeroSectionTv(
                 Button(
                     onClick = onPlay,
                     colors = ButtonDefaults.colors(
-                        containerColor = OnBackgroundDark,
-                        contentColor = BackgroundDark,
-                        focusedContainerColor = AccentRed,
-                        focusedContentColor = OnBackgroundDark,
+                        containerColor = if (playFocused) OnBackgroundDark else AccentRed,
+                        contentColor = if (playFocused) AccentRed else OnBackgroundDark,
+                        focusedContainerColor = if (playFocused) OnBackgroundDark else AccentRed,
+                        focusedContentColor = if (playFocused) AccentRed else OnBackgroundDark,
                     ),
                     contentPadding = PaddingValues(horizontal = 32.dp, vertical = 12.dp),
                     modifier = Modifier
-                        .padding(end = 12.dp)
+                        .padding(end = 20.dp)
                         .heightIn(min = 52.dp)
-                        .onFocusChanged { if (it.isFocused) showFullHero() }
+                        .onFocusChanged {
+                            playFocused = it.isFocused
+                            if (it.isFocused) showFullHero()
+                        }
                         .focusRequester(playFocus),
                 ) {
                     Icon(
                         imageVector = Icons.Filled.PlayArrow,
                         contentDescription = null,
-                        tint = BackgroundDark,
+                        tint = if (playFocused) AccentRed else OnBackgroundDark,
                         modifier = Modifier.size(28.dp),
                     )
                     Text(
@@ -235,20 +240,23 @@ fun HeroSectionTv(
                 Button(
                     onClick = onDetail,
                     colors = ButtonDefaults.colors(
-                        containerColor = Color(0xFF6B7280).copy(alpha = 0.7f),
-                        contentColor = OnBackgroundDark,
-                        focusedContainerColor = OnBackgroundDark,
-                        focusedContentColor = BackgroundDark,
+                        containerColor = if (infoFocused) OnBackgroundDark else Color(0xFF6B7280).copy(alpha = 0.7f),
+                        contentColor = if (infoFocused) BackgroundDark else OnBackgroundDark,
+                        focusedContainerColor = if (infoFocused) OnBackgroundDark else Color(0xFF6B7280).copy(alpha = 0.7f),
+                        focusedContentColor = if (infoFocused) BackgroundDark else OnBackgroundDark,
                     ),
                     contentPadding = PaddingValues(horizontal = 32.dp, vertical = 12.dp),
                     modifier = Modifier
                         .heightIn(min = 52.dp)
-                        .onFocusChanged { if (it.isFocused) showFullHero() },
+                        .onFocusChanged {
+                            infoFocused = it.isFocused
+                            if (it.isFocused) showFullHero()
+                        },
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Info,
                         contentDescription = null,
-                        tint = OnBackgroundDark,
+                        tint = if (infoFocused) BackgroundDark else OnBackgroundDark,
                         modifier = Modifier.size(28.dp),
                     )
                     Text(
