@@ -1,6 +1,5 @@
 package app.miteve.presentation.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
@@ -30,7 +29,6 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
-import app.miteve.core.ui.theme.Black60
 import app.miteve.core.ui.theme.Gray300
 import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.theme.TvDimens
@@ -56,7 +54,6 @@ fun TopTenCardTv(
         onClick = onClick,
         border = TvFocus.border(),
         scale = TvFocus.scale(),
-        glow = TvFocus.glow(),
         modifier = modifier
             .width(TvDimens.cardWidth + TvDimens.cardSpacing * 2)
             .onFocusChanged { focused = it.isFocused },
@@ -79,25 +76,15 @@ fun TopTenCardTv(
                     .width(TvDimens.cardWidth * 0.62f)
                     .padding(8.dp),
             ) {
-                Box {
-                    AsyncImage(
-                        model = artworkUrl,
-                        contentDescription = title,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(2f / 3f)
-                            .clip(RoundedCornerShape(8.dp)),
-                    )
-                    if (focused) {
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(Black60),
-                        )
-                    }
-                }
+                AsyncImage(
+                    model = artworkUrl,
+                    contentDescription = title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(2f / 3f)
+                        .clip(RoundedCornerShape(8.dp)),
+                )
                 Text(
                     text = title,
                     style = MaterialTheme.typography.labelSmall,

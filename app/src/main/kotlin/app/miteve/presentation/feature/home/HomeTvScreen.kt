@@ -44,6 +44,7 @@ fun HomeTvScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val focusRequester = remember { FocusRequester() }
+    val heroFocus = remember { FocusRequester() }
     HomeTvContent(
         state = state,
         onIntent = viewModel::onIntent,
@@ -64,9 +65,18 @@ fun HomeTvScreen(
             }
         },
         focusRequester = focusRequester,
+        heroFocus = heroFocus,
     )
-    LaunchedEffect(Unit) {
-        focusRequester.requestFocus()
+    // El foco inicial lo pide el hero (Reproducir). La raíz solo es respaldo
+    // cuando no hay hero (lista sin destacado). Al pedirlo aquí —después del
+    // efecto interno del hero— el orden es determinista y la raíz ya no roba
+    // el foco.
+    LaunchedEffect(state.hero?.id) {
+        if (state.hero != null) {
+            heroFocus.requestFocus()
+        } else {
+            focusRequester.requestFocus()
+        }
     }
 }
 
@@ -78,6 +88,7 @@ private fun HomeTvContent(
     onOpenDetail: (String) -> Unit,
     onPlay: (String) -> Unit,
     focusRequester: FocusRequester,
+    heroFocus: FocusRequester,
 ) {
     when {
         state.isLoading -> MiteveLoadingTv()
@@ -101,6 +112,7 @@ private fun HomeTvContent(
                         content = hero,
                         onPlay = { onPlay(hero.id) },
                         onDetail = { onOpenDetail(hero.id) },
+                        focusRequester = heroFocus,
                     )
                 }
             }
@@ -218,6 +230,7 @@ private fun HomeTvScreenPreview() {
             onOpenDetail = {},
             onPlay = {},
             focusRequester = remember { FocusRequester() },
+            heroFocus = remember { FocusRequester() },
         )
     }
 }

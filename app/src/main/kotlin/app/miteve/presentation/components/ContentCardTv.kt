@@ -4,15 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,9 +35,9 @@ import app.miteve.core.ui.tv.TvFocus
 import coil.compose.AsyncImage
 
 /**
- * Card TV espejo de ContentCardTV web: póster aspect 2/3, overlay + play
- * solo en foco, barra fina de progreso abajo y título a una línea
- * (gris fuera de foco, blanco semibold en foco).
+ * Card TV estilo Netflix: póster aspect 2/3 siempre visible, foco con
+ * escala + anillo blanco y título a una línea (gris fuera de foco,
+ * blanco en foco). Sin lavados ni overlays.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -59,7 +54,6 @@ fun ContentCardTv(
         onClick = onClick,
         border = TvFocus.border(),
         scale = TvFocus.scale(),
-        glow = TvFocus.glow(),
         modifier = modifier
             .width(TvDimens.cardWidth)
             .onFocusChanged { focused = it.isFocused },
@@ -74,21 +68,6 @@ fun ContentCardTv(
                         .fillMaxWidth()
                         .aspectRatio(2f / 3f),
                 )
-                if (focused) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Black60),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.PlayArrow,
-                            contentDescription = null,
-                            tint = OnBackgroundDark,
-                            modifier = Modifier.size(48.dp),
-                        )
-                    }
-                }
                 if (progress > 0f) {
                     LinearProgressIndicator(
                         progress = { progress },
@@ -115,7 +94,7 @@ fun ContentCardTv(
             }
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.labelLarge,
                 color = if (focused) OnBackgroundDark else Gray300,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
