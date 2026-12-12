@@ -9,6 +9,7 @@ val SurfaceVariantDark = Color(0xFF2A2A2A)
 val MiteveRed = Color(0xFFE50914)
 val MiteveRedDark = Color(0xFFB5060E)
 val StarYellow = Color(0xFFEAB308)
+val Gray600 = Color(0xFF4B5563)
 
 /**
  * Tokens réplica web (Fase A). Equivalen a colores ya existentes

@@ -1,10 +1,10 @@
 package app.miteve.presentation.components
 
 import android.util.Log
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -24,6 +24,8 @@ import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -53,11 +55,12 @@ import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
-import app.miteve.core.ui.components.MiteveStars
 import app.miteve.core.ui.theme.AccentRed
 import app.miteve.core.ui.theme.BackgroundDark
 import app.miteve.core.ui.theme.Gray400
+import app.miteve.core.ui.theme.Gray600
 import app.miteve.core.ui.theme.OnBackgroundDark
+import app.miteve.core.ui.theme.StarYellow
 import app.miteve.core.ui.theme.SurfaceVariantDark
 import app.miteve.core.ui.theme.TvDimens
 import app.miteve.core.ui.theme.White90
@@ -130,14 +133,15 @@ fun HeroSectionTv(
                 )
             }
         }
-        // Gradientes web: horizontal negro→transparente + vertical #141414→transparente.
+        // Gradientes web (TV = sm+: horizontal negro→casi transparente,
+        // vertical #141414 abajo→transparente). Cubren todo el alto.
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
                     Brush.horizontalGradient(
                         0f to BackgroundDark,
-                        0.55f to BackgroundDark.copy(alpha = 0.6f),
+                        0.5f to BackgroundDark.copy(alpha = 0.1f),
                         1f to Color.Transparent,
                     ),
                 ),
@@ -148,7 +152,7 @@ fun HeroSectionTv(
                 .background(
                     Brush.verticalGradient(
                         0f to Color.Transparent,
-                        0.5f to BackgroundDark.copy(alpha = 0.5f),
+                        0.55f to Color.Transparent,
                         1f to BackgroundDark,
                     ),
                 ),
@@ -171,35 +175,38 @@ fun HeroSectionTv(
                     color = if (bannerFocused) OnBackgroundDark else Color.Transparent,
                 ),
         )
-        // Contenido izquierda, centrado vertical (web sm:justify-center).
+        // Contenido izquierda, anclado abajo con colchón anti-solape:
+        // el bloque termina 96dp sobre el borde y las filas solapan 64dp,
+        // así título/sinopsis/botones nunca colisionan con la fila siguiente.
         Column(
             modifier = Modifier
-                .align(Alignment.CenterStart)
+                .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .padding(start = 8.dp, end = 280.dp),
+                .padding(start = 8.dp, end = 280.dp, top = 24.dp, bottom = 96.dp),
         ) {
             Text(
                 text = content.title,
-                style = MaterialTheme.typography.displayLarge,
+                style = MaterialTheme.typography.displayMedium,
                 color = OnBackgroundDark,
-                maxLines = 3,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = content.description,
                 style = MaterialTheme.typography.bodyLarge,
                 color = White90,
-                maxLines = 3,
+                maxLines = 4,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 12.dp),
+                modifier = Modifier.padding(top = 8.dp),
             )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(top = 12.dp),
+                modifier = Modifier.padding(top = 8.dp),
             ) {
-                MiteveStars(rating = content.rating)
+                // Estrellas web: 10 fijas + "(x.x)", una sola vez.
+                TvHeroStars(rating = content.rating)
                 Text(
-                    text = "(${content.rating})",
+                    text = "(${"%.1f".format(java.util.Locale.US, content.rating)})",
                     style = MaterialTheme.typography.bodySmall,
                     color = Gray400,
                     modifier = Modifier.padding(start = 6.dp),
@@ -280,34 +287,54 @@ fun HeroSectionTv(
                 }
             }
         }
-        if (trailer.isNotBlank()) {
-            Button(
-                onClick = { muted = !muted },
-                colors = ButtonDefaults.colors(
-                    containerColor = BackgroundDark.copy(alpha = 0.6f),
-                    contentColor = OnBackgroundDark,
-                    focusedContainerColor = OnBackgroundDark,
-                    focusedContentColor = BackgroundDark,
-                ),
-                contentPadding = PaddingValues(0.dp),
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(16.dp)
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .border(
-                        width = 1.5.dp,
-                        color = OnBackgroundDark.copy(alpha = 0.5f),
-                        shape = CircleShape,
-                    )
-                    .onFocusChanged { if (it.isFocused) showFullHero() },
-            ) {
-                Icon(
-                    imageVector = if (muted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
-                    contentDescription = if (muted) "Activar sonido" else "Silenciar",
-                    modifier = Modifier.size(20.dp),
+        Button(
+            onClick = { muted = !muted },
+            colors = ButtonDefaults.colors(
+                containerColor = BackgroundDark.copy(alpha = 0.6f),
+                contentColor = OnBackgroundDark,
+                focusedContainerColor = OnBackgroundDark,
+                focusedContentColor = BackgroundDark,
+            ),
+            contentPadding = PaddingValues(0.dp),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(16.dp)
+                .size(48.dp)
+                .clip(CircleShape)
+                .border(
+                    width = 1.5.dp,
+                    color = OnBackgroundDark.copy(alpha = 0.5f),
+                    shape = CircleShape,
                 )
-            }
+                .onFocusChanged { if (it.isFocused) showFullHero() },
+        ) {
+            Icon(
+                imageVector = if (muted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
+                contentDescription = if (muted) "Activar sonido" else "Silenciar",
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+/**
+ * Estrellas web (Stars.tsx): 10 fijas en escala 0-10, amarillas las
+ * completas y grises el resto. Formato único "(x.x)" fuera, en el caller.
+ */
+@Composable
+private fun TvHeroStars(rating: Float) {
+    val full = rating.toInt().coerceIn(0, 10)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        repeat(10) { index ->
+            Icon(
+                imageVector = if (index < full) Icons.Filled.Star else Icons.Filled.StarBorder,
+                contentDescription = null,
+                tint = if (index < full) StarYellow else Gray600,
+                modifier = Modifier.size(20.dp),
+            )
         }
     }
 }
