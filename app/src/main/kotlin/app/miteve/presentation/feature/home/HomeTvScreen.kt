@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -148,6 +149,8 @@ private fun HomeTvContent(
                             modifier = Modifier.padding(vertical = TvDimens.sectionTitleVertical),
                         )
                         LazyRow(
+                            // Scroll inicial en índice 0: el foco entra por la card nº1.
+                            state = rememberLazyListState(),
                             contentPadding = PaddingValues(end = TvDimens.cardSpacing),
                             horizontalArrangement = Arrangement.spacedBy(TvDimens.cardSpacing),
                         ) {

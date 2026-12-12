@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -41,6 +42,8 @@ fun ContentRowTv(
             modifier = Modifier.padding(vertical = TvDimens.sectionTitleVertical),
         )
         LazyRow(
+            // Scroll inicial en índice 0: el foco entra siempre por la primera card.
+            state = rememberLazyListState(),
             // Solo respiro final para la última card con foco; el inicio lo da la raíz.
             contentPadding = PaddingValues(end = TvDimens.cardSpacing),
             horizontalArrangement = Arrangement.spacedBy(TvDimens.cardSpacing),

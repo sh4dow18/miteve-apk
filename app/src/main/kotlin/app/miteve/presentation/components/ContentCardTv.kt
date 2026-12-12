@@ -54,6 +54,7 @@ fun ContentCardTv(
         onClick = onClick,
         border = TvFocus.border(),
         scale = TvFocus.scale(),
+        colors = TvFocus.surfaceColors(),
         modifier = modifier
             .width(TvDimens.cardWidth)
             .onFocusChanged { focused = it.isFocused },

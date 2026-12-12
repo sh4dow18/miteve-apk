@@ -54,6 +54,7 @@ fun TopTenCardTv(
         onClick = onClick,
         border = TvFocus.border(),
         scale = TvFocus.scale(),
+        colors = TvFocus.surfaceColors(),
         modifier = modifier
             .width(TvDimens.cardWidth + TvDimens.cardSpacing * 2)
             .onFocusChanged { focused = it.isFocused },

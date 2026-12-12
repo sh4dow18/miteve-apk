@@ -5,8 +5,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.tv.material3.Border
+import androidx.tv.material3.ClickableSurfaceColors
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
+import androidx.compose.ui.graphics.Color
+import app.miteve.core.ui.theme.Gray400
 import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.theme.TvDimens
 
@@ -27,6 +30,22 @@ object TvFocus {
     @Composable
     fun scale() = ClickableSurfaceDefaults.scale(
         focusedScale = TvDimens.focusedScale,
+    )
+
+    /**
+     * Colores explícitos: contenedor transparente en TODOS los estados
+     * (el inverseSurface por defecto pintaba la card de blanco al enfocar).
+     */
+    @Composable
+    fun surfaceColors(): ClickableSurfaceColors = ClickableSurfaceDefaults.colors(
+        containerColor = Color.Transparent,
+        contentColor = OnBackgroundDark,
+        focusedContainerColor = Color.Transparent,
+        focusedContentColor = OnBackgroundDark,
+        pressedContainerColor = Color.Transparent,
+        pressedContentColor = OnBackgroundDark,
+        disabledContainerColor = Color.Transparent,
+        disabledContentColor = Gray400,
     )
 }
 
