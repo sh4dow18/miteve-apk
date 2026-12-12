@@ -216,10 +216,10 @@ fun HeroSectionTv(
                         focusedContainerColor = if (playFocused) OnBackgroundDark else AccentRed,
                         focusedContentColor = if (playFocused) AccentRed else OnBackgroundDark,
                     ),
-                    contentPadding = PaddingValues(horizontal = 32.dp, vertical = 12.dp),
+                    contentPadding = PaddingValues(horizontal = 32.dp, vertical = 8.dp),
                     modifier = Modifier
                         .padding(end = 20.dp)
-                        .heightIn(min = 52.dp)
+                        .heightIn(min = 40.dp)
                         .onFocusChanged {
                             playFocused = it.isFocused
                             if (it.isFocused) showFullHero()
@@ -230,11 +230,13 @@ fun HeroSectionTv(
                         imageVector = Icons.Filled.PlayArrow,
                         contentDescription = null,
                         tint = if (playFocused) AccentRed else OnBackgroundDark,
-                        modifier = Modifier.size(28.dp),
+                        modifier = Modifier.size(20.dp),
                     )
                     Text(
                         text = if (content.comingSoon) "Próximamente" else "Reproducir",
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 Button(
@@ -245,9 +247,9 @@ fun HeroSectionTv(
                         focusedContainerColor = if (infoFocused) OnBackgroundDark else Color(0xFF6B7280).copy(alpha = 0.7f),
                         focusedContentColor = if (infoFocused) BackgroundDark else OnBackgroundDark,
                     ),
-                    contentPadding = PaddingValues(horizontal = 32.dp, vertical = 12.dp),
+                    contentPadding = PaddingValues(horizontal = 32.dp, vertical = 8.dp),
                     modifier = Modifier
-                        .heightIn(min = 52.dp)
+                        .heightIn(min = 40.dp)
                         .onFocusChanged {
                             infoFocused = it.isFocused
                             if (it.isFocused) showFullHero()
@@ -257,11 +259,13 @@ fun HeroSectionTv(
                         imageVector = Icons.Filled.Info,
                         contentDescription = null,
                         tint = if (infoFocused) BackgroundDark else OnBackgroundDark,
-                        modifier = Modifier.size(28.dp),
+                        modifier = Modifier.size(20.dp),
                     )
                     Text(
                         text = "Más información",
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(start = 8.dp),
                     )
                 }
