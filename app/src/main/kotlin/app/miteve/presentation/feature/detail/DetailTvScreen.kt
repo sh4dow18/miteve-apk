@@ -327,60 +327,6 @@ private fun DetailTvContent(
                     )
                 }
             }
-            item(key = "comment-input") {
-                Column(modifier = Modifier.padding(vertical = 8.dp)) {
-                    Text(
-                        text = "Tu valoración",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = OnBackgroundDark,
-                    )
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(top = 8.dp),
-                    ) {
-                        Button(
-                            onClick = {
-                                onIntent(
-                                    DetailIntent.CommentRate(
-                                        (state.commentRating - 1).coerceIn(0, 10),
-                                    ),
-                                )
-                            },
-                            colors = ButtonDefaults.colors(
-                                containerColor = Color(0xFF6B7280).copy(alpha = 0.7f),
-                                contentColor = OnBackgroundDark,
-                                focusedContainerColor = OnBackgroundDark,
-                                focusedContentColor = BackgroundDark,
-                            ),
-                        ) {
-                            Text(text = "−")
-                        }
-                        Text(
-                            text = "${state.commentRating}/10",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = OnBackgroundDark,
-                        )
-                        Button(
-                            onClick = {
-                                onIntent(
-                                    DetailIntent.CommentRate(
-                                        (state.commentRating + 1).coerceIn(0, 10),
-                                    ),
-                                )
-                            },
-                            colors = ButtonDefaults.colors(
-                                containerColor = Color(0xFF6B7280).copy(alpha = 0.7f),
-                                contentColor = OnBackgroundDark,
-                                focusedContainerColor = OnBackgroundDark,
-                                focusedContentColor = BackgroundDark,
-                            ),
-                        ) {
-                            Text(text = "+")
-                        }
-                    }
-                }
-            }
         }
     }
 }
