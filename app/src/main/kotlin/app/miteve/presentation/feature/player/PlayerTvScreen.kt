@@ -157,6 +157,7 @@ private fun PlayerTvReady(
     var controlsVisible by remember { mutableStateOf(true) }
     var interaction by remember { mutableIntStateOf(0) }
     var qualityOpen by remember { mutableStateOf(false) }
+    val skipFocus = remember { FocusRequester() }
     // Height del formato de video RENDERIZADO ahora mismo (no el máximo del
     // set ABR): listener + valor inicial, con refresco en el sondeo.
     var videoH by remember(player) { mutableStateOf(player?.videoFormat?.height ?: 0) }
@@ -212,6 +213,18 @@ private fun PlayerTvReady(
                 showCredits = pos >= begin * 1000
                 delay(500)
             }
+        }
+    }
+    // Foco automático al botón de skip visible (Omitir intro/resumen o
+    // Siguiente episodio): el usuario solo pulsa CENTER. Al desaparecer o
+    // ejecutarse, el foco vuelve a play/pausa (patrón del overlay).
+    // No interfiere con el auto-hide (los skip van fuera del overlay con
+    // alpha) ni con el autoskip por prefs (entonces no se muestran).
+    LaunchedEffect(showSkip, showCredits, state.nextEpisode) {
+        if (showSkip || showCredits) {
+            skipFocus.requestFocus()
+        } else {
+            playFocus.requestFocus()
         }
     }
     // Auto-ocultar: solo reproduciendo, sin panel abierto ni fin visible. Si se
@@ -392,7 +405,9 @@ private fun PlayerTvReady(
                                 focusedContentColor = BackgroundDark,
                             ),
                             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
-                            modifier = Modifier.heightIn(min = 52.dp),
+                            modifier = Modifier
+                                .heightIn(min = 52.dp)
+                                .focusRequester(skipFocus),
                         ) {
                             Text(text = "Omitir intro", style = MaterialTheme.typography.titleMedium)
                         }
@@ -409,7 +424,8 @@ private fun PlayerTvReady(
                             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
                             modifier = Modifier
                                 .padding(start = if (showSkip) 8.dp else 0.dp)
-                                .heightIn(min = 52.dp),
+                                .heightIn(min = 52.dp)
+                                .focusRequester(skipFocus),
                         ) {
                             Text(text = "Siguiente episodio", style = MaterialTheme.typography.titleMedium)
                         }
@@ -425,7 +441,8 @@ private fun PlayerTvReady(
                             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
                             modifier = Modifier
                                 .padding(start = if (showSkip) 8.dp else 0.dp)
-                                .heightIn(min = 52.dp),
+                                .heightIn(min = 52.dp)
+                                .focusRequester(skipFocus),
                         ) {
                             Text(text = "Saltar créditos", style = MaterialTheme.typography.titleMedium)
                         }
