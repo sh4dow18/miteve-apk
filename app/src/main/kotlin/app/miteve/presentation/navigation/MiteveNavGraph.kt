@@ -230,6 +230,14 @@ fun MiteveNavGraph(
                 RegisterTvScreen(
                     onSuccess = { navController.popBackStack() },
                     onLogin = { navController.navigate(ROUTE_LOGIN) },
+                    onGuest = {
+                        navController.navigate(ROUTE_HOME) {
+                            popUpTo(ROUTE_HOME) {
+                                inclusive = true
+                            }
+                            launchSingleTop = true
+                        }
+                    },
                 )
             } else {
                 RegisterScreen(

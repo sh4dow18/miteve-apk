@@ -22,6 +22,7 @@ class RegisterViewModel @Inject constructor(
     fun onIntent(intent: RegisterIntent) {
         when (intent) {
             is RegisterIntent.NameChange -> _uiState.update { it.copy(name = intent.value) }
+            is RegisterIntent.LastNameChange -> _uiState.update { it.copy(lastName = intent.value) }
             is RegisterIntent.EmailChange -> _uiState.update { it.copy(email = intent.value) }
             is RegisterIntent.PasswordChange -> _uiState.update { it.copy(password = intent.value) }
             is RegisterIntent.TogglePassword -> _uiState.update { it.copy(showPassword = !it.showPassword) }
@@ -32,7 +33,8 @@ class RegisterViewModel @Inject constructor(
 
     private fun submit() {
         val s = _uiState.value
-        if (s.name.isBlank() || s.email.isBlank() || s.password.length < 8) {
+        val fullName = "${s.name.trim()} ${s.lastName.trim()}".trim()
+        if (fullName.isBlank() || s.email.isBlank() || s.password.length < 8) {
             _uiState.update { it.copy(message = "Completa nombre, correo y clave de 8+") }
             return
         }
@@ -42,7 +44,7 @@ class RegisterViewModel @Inject constructor(
         }
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, message = null) }
-            when (val r = register(s.name, s.email, s.password)) {
+            when (val r = register(fullName, s.email, s.password)) {
                 is ApiResult.Success -> _uiState.update { it.copy(isLoading = false, success = true) }
                 is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, message = r.message) }
                 is ApiResult.Loading -> _uiState.update { it.copy(isLoading = true) }
