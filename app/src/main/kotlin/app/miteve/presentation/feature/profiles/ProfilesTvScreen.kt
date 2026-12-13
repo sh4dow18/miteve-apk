@@ -99,6 +99,7 @@ fun ProfilesTvScreen(
                 .tvSafeArea()
                 .focusRequester(focusRequester),
             horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
         ) {
             Text(
                 text = "¿Quién está viendo?",
