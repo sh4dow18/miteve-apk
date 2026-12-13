@@ -436,6 +436,9 @@ private fun TvSettingRowTv(
             focusedContainerColor = OnBackgroundDark,
             focusedContentColor = BackgroundDark,
         ),
+        // Sin zoom en foco: solo fondo blanco (el escalado por defecto
+        // agrandaba fila y switch). Cards y resto intactos.
+        scale = ButtonDefaults.scale(focusedScale = 1f),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
         modifier = Modifier
             .fillMaxWidth()
