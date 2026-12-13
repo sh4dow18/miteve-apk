@@ -29,6 +29,11 @@ sealed interface PlayerUiState {
         val subtitlesEnabled: Boolean = true,
         /** Auto-saltar intros (TV) usando EpisodeMetadata; ver ProfilePrefs. */
         val autoSkip: Boolean = false,
+        /**
+         * Título del capítulo en reproducción (de la lista de temporadas ya
+         * cargada al abrir el player; sin llamada extra al dominio).
+         */
+        val episodeTitle: String = "",
     ) : PlayerUiState
 
     data class Error(val message: String) : PlayerUiState

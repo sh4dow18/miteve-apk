@@ -340,70 +340,24 @@ private fun PlayerTvReady(
                             textAlign = TextAlign.End,
                         )
                         if (state.season > 0) {
+                            val epTitle = state.episodeTitle.takeIf { it.isNotBlank() }
                             Text(
-                                text = "T${state.season} E${state.episode}",
+                                text = if (epTitle != null) {
+                                    "T${state.season} E${state.episode} · $epTitle"
+                                } else {
+                                    "T${state.season} E${state.episode}"
+                                },
                                 style = MaterialTheme.typography.bodySmall.copy(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic),
                                 color = Gray400,
                                 textAlign = TextAlign.End,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
                 }
             }
-            // ── SKIP: siempre visible (como la web), lateral derecho ──
-            Column(
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(end = TvDimens.safeAreaHorizontal),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                horizontalAlignment = Alignment.End,
-            ) {
-                if (showSkip) {
-                    Button(
-                        onClick = { onIntent(PlayerIntent.SkipIntro) },
-                        colors = ButtonDefaults.colors(
-                            containerColor = AccentRed,
-                            contentColor = OnBackgroundDark,
-                            focusedContainerColor = OnBackgroundDark,
-                            focusedContentColor = BackgroundDark,
-                        ),
-                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
-                        modifier = Modifier.heightIn(min = 52.dp),
-                    ) {
-                        Text(text = "Omitir intro", style = MaterialTheme.typography.titleMedium)
-                    }
-                }
-                if (showCredits && state.nextEpisode != null) {
-                    Button(
-                        onClick = { onIntent(PlayerIntent.PlayNext) },
-                        colors = ButtonDefaults.colors(
-                            containerColor = AccentRed,
-                            contentColor = OnBackgroundDark,
-                            focusedContainerColor = OnBackgroundDark,
-                            focusedContentColor = BackgroundDark,
-                        ),
-                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
-                        modifier = Modifier.heightIn(min = 52.dp),
-                    ) {
-                        Text(text = "Siguiente episodio", style = MaterialTheme.typography.titleMedium)
-                    }
-                } else if (showCredits) {
-                    Button(
-                        onClick = { onIntent(PlayerIntent.SkipCredits) },
-                        colors = ButtonDefaults.colors(
-                            containerColor = AccentRed,
-                            contentColor = OnBackgroundDark,
-                            focusedContainerColor = OnBackgroundDark,
-                            focusedContentColor = BackgroundDark,
-                        ),
-                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
-                        modifier = Modifier.heightIn(min = 52.dp),
-                    ) {
-                        Text(text = "Saltar créditos", style = MaterialTheme.typography.titleMedium)
-                    }
-                }
-            }
-            // ── BOTTOM: panel calidad + seekbar + tiempos/título + controles ──
+            // ── BOTTOM: skip + panel calidad + seekbar + tiempos/título + controles ──
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -418,9 +372,66 @@ private fun PlayerTvReady(
                         start = TvDimens.safeAreaHorizontal,
                         end = TvDimens.safeAreaHorizontal,
                         bottom = TvDimens.safeAreaVertical,
-                    )
-                    .alpha(overlayAlpha),
+                    ),
             ) {
+                // SKIP anclado justo encima de la seekbar, a la derecha (como
+                // la web): siempre visible, fuera del auto-hide de controles.
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    if (showSkip) {
+                        Button(
+                            onClick = { onIntent(PlayerIntent.SkipIntro) },
+                            colors = ButtonDefaults.colors(
+                                containerColor = AccentRed,
+                                contentColor = OnBackgroundDark,
+                                focusedContainerColor = OnBackgroundDark,
+                                focusedContentColor = BackgroundDark,
+                            ),
+                            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+                            modifier = Modifier.heightIn(min = 52.dp),
+                        ) {
+                            Text(text = "Omitir intro", style = MaterialTheme.typography.titleMedium)
+                        }
+                    }
+                    if (showCredits && state.nextEpisode != null) {
+                        Button(
+                            onClick = { onIntent(PlayerIntent.PlayNext) },
+                            colors = ButtonDefaults.colors(
+                                containerColor = AccentRed,
+                                contentColor = OnBackgroundDark,
+                                focusedContainerColor = OnBackgroundDark,
+                                focusedContentColor = BackgroundDark,
+                            ),
+                            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+                            modifier = Modifier
+                                .padding(start = if (showSkip) 8.dp else 0.dp)
+                                .heightIn(min = 52.dp),
+                        ) {
+                            Text(text = "Siguiente episodio", style = MaterialTheme.typography.titleMedium)
+                        }
+                    } else if (showCredits) {
+                        Button(
+                            onClick = { onIntent(PlayerIntent.SkipCredits) },
+                            colors = ButtonDefaults.colors(
+                                containerColor = AccentRed,
+                                contentColor = OnBackgroundDark,
+                                focusedContainerColor = OnBackgroundDark,
+                                focusedContentColor = BackgroundDark,
+                            ),
+                            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+                            modifier = Modifier
+                                .padding(start = if (showSkip) 8.dp else 0.dp)
+                                .heightIn(min = 52.dp),
+                        ) {
+                            Text(text = "Saltar créditos", style = MaterialTheme.typography.titleMedium)
+                        }
+                    }
+                }
+                Column(modifier = Modifier.alpha(overlayAlpha)) {
                 if (qualityOpen) {
                     Box(
                         modifier = Modifier.fillMaxWidth(),
@@ -552,6 +563,7 @@ private fun PlayerTvReady(
                             focusRequester = gearFocus,
                         )
                     }
+                }
                 }
             }
             if (waiting) {

@@ -195,6 +195,7 @@ class PlayerViewModel @Inject constructor(
             when (val result = getContent(contentId)) {
                 is ApiResult.Success -> {
                     var epId: String? = null
+                    var epTitle: String = ""
                     var skipIntro: Pair<Long, Long>? = null
                     var skipCredits: Long? = null
                     var nextEp: app.miteve.domain.model.NextEpisode? = null
@@ -203,6 +204,7 @@ class PlayerViewModel @Inject constructor(
                         val ep = seasons.find { it.seasonNumber == seasonArg }
                             ?.episodes?.find { it.episodeNumber == episodeArg }
                         epId = ep?.id
+                        epTitle = ep?.title.orEmpty()
                         if (epId != null) {
                             val meta = (getEpisodeMetadata(epId) as? ApiResult.Success)?.data
                             if (meta?.beginIntro != null && meta.endIntro != null) {
@@ -253,6 +255,7 @@ class PlayerViewModel @Inject constructor(
                         quality = initialQuality,
                         subtitlesEnabled = initialSubs,
                         autoSkip = prefs.autoSkip,
+                        episodeTitle = epTitle,
                     )
                 }
                 is ApiResult.Error -> {
