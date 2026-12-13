@@ -81,7 +81,6 @@ import app.miteve.core.ui.theme.SurfaceVariantDark
 import app.miteve.core.ui.theme.TvDimens
 import app.miteve.core.ui.theme.TvMiteveTheme
 import app.miteve.core.ui.theme.White90
-import app.miteve.core.ui.tv.tvSafeArea
 import app.miteve.data.db.buildDownloadKey
 import app.miteve.domain.model.Content
 import app.miteve.domain.model.Download
@@ -146,15 +145,20 @@ private fun DetailTvContent(
         else -> LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .tvSafeArea()
                 .focusRequester(focusRequester),
+            // Sin tvSafeArea: el header sangra hasta arriba y ambos bordes
+            // como HeroSectionTv; el inset overscan vive en cada fila.
+            contentPadding = PaddingValues(bottom = TvDimens.safeAreaVertical),
         ) {
             if (state.message != null) {
                 item(key = "message") {
                     Text(
                         text = state.message,
                         style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(bottom = 8.dp),
+                        modifier = Modifier.padding(
+                            horizontal = TvDimens.safeAreaHorizontal,
+                            vertical = 8.dp,
+                        ),
                     )
                 }
             }
@@ -182,7 +186,10 @@ private fun DetailTvContent(
                         text = "Nota de Miteve: ${state.content.note}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = OnBackgroundDark,
-                        modifier = Modifier.padding(top = 8.dp, bottom = 8.dp),
+                        modifier = Modifier.padding(
+                            horizontal = TvDimens.safeAreaHorizontal,
+                            vertical = 8.dp,
+                        ),
                     )
                 }
             }
@@ -191,13 +198,18 @@ private fun DetailTvContent(
                     Text(
                         text = "Episodios",
                         style = MaterialTheme.typography.headlineSmall,
-                        modifier = Modifier.padding(vertical = TvDimens.sectionTitleVertical),
+                        modifier = Modifier.padding(
+                            horizontal = TvDimens.safeAreaHorizontal,
+                            vertical = TvDimens.sectionTitleVertical,
+                        ),
                     )
                 }
                 item(key = "selector") {
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.padding(bottom = 12.dp),
+                        modifier = Modifier
+                            .padding(horizontal = TvDimens.safeAreaHorizontal)
+                            .padding(bottom = 12.dp),
                     ) {
                         items(state.seasons, key = { it.id }) { season ->
                             FilterChip(
@@ -224,7 +236,7 @@ private fun DetailTvContent(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 8.dp),
+                            .padding(horizontal = TvDimens.safeAreaHorizontal, vertical = 8.dp),
                     ) {
                         AsyncImage(
                             model = episode.cover,
@@ -302,6 +314,7 @@ private fun DetailTvContent(
                         title = "También te podría gustar",
                         items = state.similar,
                         onItemClick = { onIntent(DetailIntent.OpenDetail(it)) },
+                        modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal),
                     )
                 }
             }
@@ -309,12 +322,15 @@ private fun DetailTvContent(
                 Text(
                     text = "Comentarios (${state.comments.size})",
                     style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.padding(vertical = TvDimens.sectionTitleVertical),
+                    modifier = Modifier.padding(
+                        horizontal = TvDimens.safeAreaHorizontal,
+                        vertical = TvDimens.sectionTitleVertical,
+                    ),
                 )
             }
             items(state.comments, key = { it.id }) { comment ->
                 Column(
-                    modifier = Modifier.padding(vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal, vertical = 8.dp),
                 ) {
                     Text(
                         text = comment.profileName,
@@ -496,7 +512,12 @@ private fun DetailTvHeader(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 20.dp),
+                .padding(
+                    start = TvDimens.safeAreaHorizontal + 8.dp,
+                    end = 24.dp,
+                    top = 16.dp,
+                    bottom = 20.dp,
+                ),
         ) {
             Text(
                 text = content.title,
@@ -837,7 +858,7 @@ private fun DetailTvBulkRow(
     var expanded by remember { mutableStateOf(false) }
     var from by remember(seasonNumber) { mutableStateOf("1") }
     var to by remember(maxEpisode) { mutableStateOf("$maxEpisode") }
-    Column(modifier = Modifier.padding(vertical = 8.dp)) {
+    Column(modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal, vertical = 8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = onSeason,

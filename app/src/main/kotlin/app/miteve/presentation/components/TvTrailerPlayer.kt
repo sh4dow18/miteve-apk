@@ -27,6 +27,11 @@ import androidx.media3.ui.PlayerView
  * URLs http(s) directas siguen en ExoPlayer; en vacío no renderiza nada. El
  * WebView no es enfocable ni clicable (bloqueador como la web) y nunca abre
  * el navegador externo. El mute del detalle se aplica por JS API.
+ *
+ * Autoplay real como la web (click forzado al montar + fin simulado): tras
+ * onReady se fuerza `playVideo()` y si el player queda CUED se reintenta en
+ * onStateChange. Limitación: sin gesto del usuario YouTube no permite sonido,
+ * el tráiler siempre arranca y queda muteado.
  */
 @Composable
 fun TvTrailerPlayer(
@@ -125,7 +130,10 @@ private fun youtubeEmbedHtml(videoId: String): String = """
       ytPlayer=new YT.Player('p',{width:'100%',height:'100%',videoId:'$videoId',
         playerVars:{autoplay:1,controls:0,rel:0,playsinline:1,modestbranding:1,
           loop:1,playlist:'$videoId',fs:0,iv_load_policy:3,disablekb:1},
-        events:{onReady:function(){if(wantMute){ytPlayer.mute();}else{ytPlayer.unMute();}}}});
+        events:{onReady:function(){if(wantMute){ytPlayer.mute();}else{ytPlayer.unMute();}
+            try{ytPlayer.playVideo();}catch(e){}},
+          onStateChange:function(e){if(e&&e.data===5){
+            try{ytPlayer.playVideo();}catch(_){}}}}});
     }
     function setTrailerMuted(m){wantMute=m;
       if(ytPlayer&&ytPlayer.mute){if(m){ytPlayer.mute();}else{ytPlayer.unMute();}}}
