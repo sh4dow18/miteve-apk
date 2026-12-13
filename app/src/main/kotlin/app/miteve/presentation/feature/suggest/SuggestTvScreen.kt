@@ -1,5 +1,6 @@
 package app.miteve.presentation.feature.suggest
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -25,6 +27,7 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -34,6 +37,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.tv.material3.Border
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.FilterChip
 import androidx.tv.material3.FilterChipDefaults
@@ -134,64 +138,82 @@ private fun SuggestTvContent(
                         focusedSelectedContainerColor = OnBackgroundDark,
                         focusedSelectedContentColor = BackgroundDark,
                     )
+                    // Píldora única para fondo y borde: el borde por defecto
+                    // usa otra forma y se veía duplicado sobre el fondo.
+                    // Sin borde (transparente): el foco se lee por el fondo
+                    // blanco, igual en ambos chips.
+                    val pill = RoundedCornerShape(50)
+                    val noBorder = Border(BorderStroke(0.dp, Color.Transparent), 0.dp, pill)
+                    val pillShape = FilterChipDefaults.shape(
+                        pill,
+                        pill,
+                        pill,
+                        pill,
+                        pill,
+                        pill,
+                        pill,
+                        pill,
+                        pill,
+                        pill,
+                    )
+                    val pillBorder = FilterChipDefaults.border(
+                        noBorder,
+                        noBorder,
+                        noBorder,
+                        noBorder,
+                        noBorder,
+                        noBorder,
+                        noBorder,
+                        noBorder,
+                        noBorder,
+                        noBorder,
+                    )
                     FilterChip(
                         selected = state.movie,
                         onClick = { onIntent(SuggestIntent.Type(true)) },
                         modifier = Modifier.focusRequester(tabsFocus),
                         colors = chipColors,
-                        shape = FilterChipDefaults.shape(
-                            RoundedCornerShape(50),
-                            RoundedCornerShape(50),
-                            RoundedCornerShape(50),
-                            RoundedCornerShape(50),
-                            RoundedCornerShape(50),
-                            RoundedCornerShape(50),
-                            RoundedCornerShape(50),
-                            RoundedCornerShape(50),
-                            RoundedCornerShape(50),
-                            RoundedCornerShape(50),
-                        ),
-                        leadingIcon = {
+                        shape = pillShape,
+                        border = pillBorder,
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
                             Icon(
                                 imageVector = Icons.Filled.Movie,
                                 contentDescription = null,
+                                tint = LocalContentColor.current,
                                 modifier = Modifier.size(16.dp),
                             )
-                        },
-                    ) {
-                        Text(
-                            text = "Películas",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
+                            Text(
+                                text = "Películas",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
                     }
                     FilterChip(
                         selected = !state.movie,
                         onClick = { onIntent(SuggestIntent.Type(false)) },
                         colors = chipColors,
-                        shape = FilterChipDefaults.shape(
-                            RoundedCornerShape(50),
-                            RoundedCornerShape(50),
-                            RoundedCornerShape(50),
-                            RoundedCornerShape(50),
-                            RoundedCornerShape(50),
-                            RoundedCornerShape(50),
-                            RoundedCornerShape(50),
-                            RoundedCornerShape(50),
-                            RoundedCornerShape(50),
-                            RoundedCornerShape(50),
-                        ),
-                        leadingIcon = {
+                        shape = pillShape,
+                        border = pillBorder,
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
                             Icon(
                                 imageVector = Icons.Filled.Tv,
                                 contentDescription = null,
+                                tint = LocalContentColor.current,
                                 modifier = Modifier.size(16.dp),
                             )
-                        },
-                    ) {
-                        Text(
-                            text = "Series",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
+                            Text(
+                                text = "Series",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
                     }
                 }
             }

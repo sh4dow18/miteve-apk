@@ -249,7 +249,7 @@ private fun BrowseTvContent(
                                 start = TvDimens.safeAreaHorizontal + 8.dp,
                                 end = 280.dp,
                                 top = 24.dp,
-                                bottom = 96.dp,
+                                bottom = 24.dp,
                             ),
                     ) {
                         Text(
@@ -309,7 +309,10 @@ private fun BrowseTvContent(
                                         .padding(top = 16.dp)
                                         .heightIn(min = 52.dp),
                                 ) {
-                                    Text(text = "Ya se solicitó")
+                                    Text(
+                                        text = "Ya se solicitó",
+                                        modifier = Modifier.align(Alignment.CenterVertically),
+                                    )
                                 }
                             }
                             else -> {
@@ -342,7 +345,10 @@ private fun BrowseTvContent(
                                             if (it.isFocused) showFullHero()
                                         },
                                 ) {
-                                    Text(text = "Solicitar")
+                                    Text(
+                                        text = "Solicitar",
+                                        modifier = Modifier.align(Alignment.CenterVertically),
+                                    )
                                 }
                             }
                         }
