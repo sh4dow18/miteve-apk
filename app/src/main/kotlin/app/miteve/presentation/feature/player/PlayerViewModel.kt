@@ -17,12 +17,13 @@ import app.miteve.core.error.ErrorHandler
 import app.miteve.core.result.ApiResult
 import app.miteve.data.download.DownloadManagerHolder
 import app.miteve.domain.session.SessionRepository
+import app.miteve.domain.usecase.CreateContinueWatchingUseCase
 import app.miteve.domain.usecase.FindLocalDownloadUseCase
 import app.miteve.domain.usecase.GetContentUseCase
 import app.miteve.domain.usecase.GetEpisodeMetadataUseCase
 import app.miteve.domain.usecase.GetNextEpisodeUseCase
 import app.miteve.domain.usecase.GetSeasonsUseCase
-import app.miteve.domain.usecase.TrackProgressUseCase
+import app.miteve.domain.usecase.UpdateContinueWatchingTimeUseCase
 import app.vercel.miteve.twa.BuildConfig
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -36,15 +37,28 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 
+/**
+ * Continue-watching espejo de `usePlayer.ts` web, compartido phone/TV:
+ * - Cuenta segundos de reproducción REAL (avanzando, no pausado).
+ * - A los 30s hace el POST inicial UNA sola vez y guarda el id devuelto
+ *   (películas sin episodeId; series con el episodeId del capítulo actual).
+ * - Después, PUT `continue-watching/{id}/time` cada 30s mientras reproduce.
+ * - Guarda además al pausar, al hacer seek (salto detectado o [PlayerIntent.Seeked])
+ *   y al terminar. El cambio de capítulo crea un VM nuevo (nueva ruta), con su
+ *   propio registro e id, igual que el reset por contenido/episodio de la web.
+ */
 @HiltViewModel
 class PlayerViewModel @Inject constructor(
     private val getContent: GetContentUseCase,
     private val getSeasons: GetSeasonsUseCase,
     private val getEpisodeMetadata: GetEpisodeMetadataUseCase,
     private val getNextEpisode: GetNextEpisodeUseCase,
-    private val trackProgress: TrackProgressUseCase,
+    private val createContinueWatching: CreateContinueWatchingUseCase,
+    private val updateContinueWatchingTime: UpdateContinueWatchingTimeUseCase,
     private val findLocal: FindLocalDownloadUseCase,
     private val sessionRepository: SessionRepository,
     private val errorHandler: ErrorHandler,
@@ -93,7 +107,27 @@ class PlayerViewModel @Inject constructor(
 
     companion object {
         const val AUTOPLAY_SECONDS = 10
+
+        /** Segundos de reproducción real antes del POST inicial (web: 30). */
+        const val CW_CREATE_AFTER_SECONDS = 30
+
+        /** Cadencia del PUT tras crear el registro (web: 30s). */
+        const val CW_PUT_EVERY_SECONDS = 30
+
+        /** Tiempo reportado en el POST inicial (web: literal 30). */
+        const val CW_CREATE_TIME_MS = 30_000L
+
+        /** Salto de posición que cuenta como seek y fuerza guardado. */
+        const val SEEK_SAVE_THRESHOLD_MS = 2_000L
     }
+
+    // ── Continue-watching (paridad web: POST a los 30s una vez + PUT/30s) ──
+    private var tickerJob: Job? = null
+    private var playedSeconds: Int = 0
+    private var cwId: Long? = null
+    private var cwCreated: Boolean = false
+    private var lastCwPut: Int = 0
+    private val cwMutex = Mutex()
 
     init {
         load()
@@ -114,6 +148,9 @@ class PlayerViewModel @Inject constructor(
             is PlayerIntent.SelectQuality -> selectQuality(intent.option, tv = false)
             is PlayerIntent.SelectTvQuality -> selectQuality(intent.option, tv = true)
             is PlayerIntent.ToggleSubtitles -> toggleSubtitles()
+            is PlayerIntent.Seeked -> {
+                player?.currentPosition?.let { saveNow(it) }
+            }
         }
     }
 
@@ -137,6 +174,7 @@ class PlayerViewModel @Inject constructor(
     }
 
     private fun load() {
+        resetContinueWatching()
         viewModelScope.launch {
             _uiState.value = PlayerUiState.Loading
             // Preferencias del perfil actual: calidad/subtítulos iniciales.
@@ -229,7 +267,16 @@ class PlayerViewModel @Inject constructor(
         val l = object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
                 if (state == Player.STATE_ENDED) {
+                    stopTicker()
                     markEnded()
+                }
+            }
+
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (isPlaying) {
+                    startTicker()
+                } else {
+                    stopTicker()
                 }
             }
 
@@ -239,6 +286,100 @@ class PlayerViewModel @Inject constructor(
         }
         listener = l
         exo.addListener(l)
+    }
+
+    /** Resetea el conteo/registro (nuevo contenido o capítulo: nuevo VM/ruta). */
+    private fun resetContinueWatching() {
+        stopTicker()
+        playedSeconds = 0
+        cwId = null
+        cwCreated = false
+        lastCwPut = 0
+    }
+
+    /**
+     * Ticker de 1s estilo web: cuenta solo segundos de reproducción real.
+     * Arranca al reproducir y muere al pausar/terminar (se reanuda al volver
+     * a reproducir). Romper el bucle al pausar evita colgar tests con
+     * advanceUntilIdle, donde el playback nunca es real.
+     */
+    private fun startTicker() {
+        if (tickerJob?.isActive == true) {
+            return
+        }
+        tickerJob = viewModelScope.launch {
+            var lastPos = player?.currentPosition ?: 0L
+            while (true) {
+                delay(1_000)
+                val p = player ?: break
+                if (!p.isPlaying) {
+                    break
+                }
+                playedSeconds++
+                val pos = p.currentPosition
+                if (kotlin.math.abs(pos - lastPos) > SEEK_SAVE_THRESHOLD_MS) {
+                    saveNow(pos)
+                }
+                lastPos = pos
+                if (!cwCreated && playedSeconds >= CW_CREATE_AFTER_SECONDS) {
+                    saveNow(CW_CREATE_TIME_MS)
+                } else if (cwCreated && cwId != null && playedSeconds - lastCwPut >= CW_PUT_EVERY_SECONDS) {
+                    lastCwPut = playedSeconds
+                    saveNow(pos)
+                }
+            }
+        }
+    }
+
+    private fun stopTicker() {
+        tickerJob?.cancel()
+        tickerJob = null
+    }
+
+    /**
+     * Guarda el tiempo actual: PUT si ya hay registro, POST una sola vez si
+     * no (flag optimista como la web; si falla se reintenta en el siguiente
+     * tick). Películas sin episodeId; series con el del capítulo actual.
+     */
+    private fun saveNow(timeMs: Long) {
+        if (timeMs < 0) {
+            return
+        }
+        viewModelScope.launch {
+            cwMutex.withLock {
+                val profileId = try {
+                    sessionRepository.session.first().profile?.id?.toLongOrNull()
+                } catch (_: Exception) {
+                    null
+                } ?: return@withLock
+                val timeSec = timeMs / 1000
+                val existingId = cwId
+                if (cwCreated && existingId != null) {
+                    try {
+                        updateContinueWatchingTime(existingId, timeSec)
+                    } catch (_: Exception) {
+                    }
+                } else if (!cwCreated) {
+                    cwCreated = true
+                    try {
+                        when (val res = createContinueWatching(profileId, contentId, episodeId, timeSec)) {
+                            is ApiResult.Success -> {
+                                val id = res.data
+                                if (id != null) {
+                                    cwId = id
+                                    lastCwPut = playedSeconds
+                                } else {
+                                    cwCreated = false
+                                }
+                            }
+                            else -> cwCreated = false
+                        }
+                    } catch (_: Exception) {
+                        cwCreated = false
+                    }
+                }
+            }
+        }
     }
 
     private fun ensurePlayer(): ExoPlayer {
@@ -273,7 +414,7 @@ class PlayerViewModel @Inject constructor(
         }
         if (current.isPlaying) {
             current.pause()
-            saveProgress(current.currentPosition / 1000)
+            saveNow(current.currentPosition)
             _uiState.value = state.copy(isPlaying = false)
             pipState.syncPlaying(false)
         } else {
@@ -297,6 +438,7 @@ class PlayerViewModel @Inject constructor(
         }
         val end = state.skipIntro?.second ?: return
         current.seekTo(end * 1000)
+        saveNow(end * 1000)
     }
 
     private fun markEnded() {
@@ -304,9 +446,15 @@ class PlayerViewModel @Inject constructor(
         if (state is PlayerUiState.Ready && !state.ended) {
             _uiState.value = state.copy(ended = true, isPlaying = false)
             pipState.syncPlaying(false)
+            val pos = player?.currentPosition ?: C.TIME_UNSET
             val duration = player?.duration ?: C.TIME_UNSET
-            if (duration != C.TIME_UNSET && duration > 0) {
-                saveProgress(duration / 1000)
+            val endMs = when {
+                pos != C.TIME_UNSET && pos > 0 -> pos
+                duration != C.TIME_UNSET && duration > 0 -> duration
+                else -> -1L
+            }
+            if (endMs > 0) {
+                saveNow(endMs)
             }
             if (state.nextEpisode != null) {
                 startAutoplay()
@@ -390,26 +538,14 @@ class PlayerViewModel @Inject constructor(
         selector.setParameters(params.build())
     }
 
-    private fun saveProgress(timeSeconds: Long) {
-        viewModelScope.launch {
-            try {
-                val profileId = sessionRepository.session.first().profile?.id?.toLongOrNull() ?: return@launch
-                if (timeSeconds <= 0) {
-                    return@launch
-                }
-                trackProgress(profileId, contentId, episodeId, timeSeconds)
-            } catch (_: Exception) {
-            }
-        }
-    }
-
     override fun onCleared() {
         autoplayJob?.cancel()
         autoplayJob = null
+        stopTicker()
         player?.let {
             try {
-                if (it.currentPosition > 0 && it.duration > 0) {
-                    saveProgress(it.currentPosition / 1000)
+                if (it.currentPosition > 0) {
+                    saveNow(it.currentPosition)
                 }
             } catch (_: Exception) {
             }

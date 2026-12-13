@@ -13,10 +13,11 @@ import app.miteve.domain.session.Session
 import app.miteve.domain.session.SessionRepository
 import app.miteve.domain.usecase.FindLocalDownloadUseCase
 import app.miteve.domain.usecase.GetContentUseCase
+import app.miteve.domain.usecase.CreateContinueWatchingUseCase
 import app.miteve.domain.usecase.GetEpisodeMetadataUseCase
 import app.miteve.domain.usecase.GetNextEpisodeUseCase
 import app.miteve.domain.usecase.GetSeasonsUseCase
-import app.miteve.domain.usecase.TrackProgressUseCase
+import app.miteve.domain.usecase.UpdateContinueWatchingTimeUseCase
 import app.miteve.testing.FakeContentRepository
 import app.miteve.testing.FakeDownloadRepository
 import kotlinx.coroutines.Dispatchers
@@ -85,7 +86,8 @@ class PlayerViewModelTest {
         GetSeasonsUseCase(repo),
         GetEpisodeMetadataUseCase(repo),
         GetNextEpisodeUseCase(repo),
-        TrackProgressUseCase(repo),
+        CreateContinueWatchingUseCase(repo),
+        UpdateContinueWatchingTimeUseCase(repo),
         FindLocalDownloadUseCase(FakeDownloadRepository()),
         FakeSessionPlayer(),
         ErrorHandler(),

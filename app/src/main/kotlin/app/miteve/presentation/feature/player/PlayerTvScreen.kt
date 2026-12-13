@@ -226,6 +226,7 @@ private fun PlayerTvReady(
             player?.seekTo(target)
             posMs = target
             scrubPreviewMs = null
+            onIntent(PlayerIntent.Seeked)
         }
         controlsVisible = false
     }
@@ -240,6 +241,7 @@ private fun PlayerTvReady(
         val d = p.duration.takeIf { it > 0 } ?: return
         p.seekTo((p.currentPosition + deltaMs).coerceIn(0, d))
         posMs = p.currentPosition
+        onIntent(PlayerIntent.Seeked)
     }
 
     // Scrub con preview (espejo web): ←/→ mueven una posición previa sin seek;
@@ -254,6 +256,7 @@ private fun PlayerTvReady(
         player?.seekTo(target)
         posMs = target
         scrubPreviewMs = null
+        onIntent(PlayerIntent.Seeked)
     }
     val shownPosMs = scrubPreviewMs ?: posMs
 

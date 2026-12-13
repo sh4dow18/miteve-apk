@@ -3,6 +3,7 @@ package app.miteve.data.datasource
 import app.miteve.data.api.MiteveApi
 import app.miteve.data.api.dto.BugReportRequestDto
 import app.miteve.data.api.dto.CommentRequestDto
+import app.miteve.data.api.dto.ContinueWatchingRequestDto
 import app.miteve.data.api.dto.SuggestRequestDto
 import app.miteve.data.mapper.toDomain
 import app.miteve.data.mapper.tmdbImage
@@ -69,23 +70,36 @@ class ContentRemoteDataSource @Inject constructor(
         api.removeFavorite(profileId, contentId)
     }
 
-    suspend fun trackProgress(profileId: Long, contentId: String, episodeId: String?, timeSeconds: Long) {
-        try {
-            api.addContinueWatching(
-                mapOf(
-                    "profileId" to profileId,
-                    "contentId" to contentId,
-                    "episodeId" to episodeId,
-                    "time" to timeSeconds,
-                ),
-            )
-        } catch (_: Exception) {
-        }
+    /**
+     * POST inicial continue-watching. Devuelve el id del registro (el 201
+     * manual devolvió `447`): acepta objeto `{"id":…}` o cuerpo numérico
+     * pelado. null si no se pudo extraer.
+     */
+    suspend fun createContinueWatching(
+        profileId: Long,
+        contentId: String,
+        episodeId: String?,
+        timeSeconds: Long,
+    ): Long? = try {
+        val raw = api.addContinueWatching(
+            ContinueWatchingRequestDto(
+                profileId = profileId,
+                contentId = contentId,
+                episodeId = episodeId,
+                time = timeSeconds,
+            ),
+        ).use { it.string() }
+        parseContinueWatchingId(raw)
+    } catch (_: Exception) {
+        null
+    }
+
+    suspend fun updateContinueWatchingTime(id: Long, timeSeconds: Long) {
+        api.updateContinueWatchingTime(id, mapOf("time" to timeSeconds))
     }
 
     suspend fun comments(contentId: String): List<app.miteve.domain.model.Comment> =
         api.commentsByContent(contentId).map { it.toDomain() }
-
     suspend fun postComment(profileId: Long, contentId: String, message: String, rating: Int): Unit =
         api.postComment(CommentRequestDto(profileId, contentId, message, rating.coerceIn(1, 10)))
 
@@ -136,3 +150,10 @@ class ContentRemoteDataSource @Inject constructor(
             season.copy(episodesList = episodes).toDomain()
         }
 }
+
+private val continueWatchingIdRegex = Regex("\"id\"\\s*:\\s*\"?(\\d+)\"?")
+
+/** Extrae el id del registro del POST continue-watching (`{"id":447}` o `447`). */
+internal fun parseContinueWatchingId(raw: String): Long? =
+    continueWatchingIdRegex.find(raw)?.groupValues?.getOrNull(1)?.toLongOrNull()
+        ?: raw.trim().toLongOrNull()

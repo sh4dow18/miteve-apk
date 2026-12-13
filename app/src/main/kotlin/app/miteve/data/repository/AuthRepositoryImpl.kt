@@ -34,7 +34,10 @@ class AuthRepositoryImpl @Inject constructor(
                 if (userId != null) {
                     try {
                         val main = api.mainProfile(userId)
-                        tokenStore.saveProfile(main.id, main.name)
+                        // No persistir id en blanco: dejaría la sesión sin perfil.
+                        if (main.stringId.isNotBlank()) {
+                            tokenStore.saveProfile(main.stringId, main.name)
+                        }
                     } catch (_: Exception) {
                     }
                 }
@@ -71,6 +74,10 @@ class AuthRepositoryImpl @Inject constructor(
     }
 
     override suspend fun selectProfile(profile: Profile) {
+        // Ignorar id en blanco en vez de persistirlo (rompería la sesión).
+        if (profile.id.isBlank()) {
+            return
+        }
         tokenStore.saveProfile(profile.id, profile.name)
     }
 
@@ -104,5 +111,5 @@ class AuthRepositoryImpl @Inject constructor(
 
     private suspend fun currentToken(): String? = tokenStore.tokenFlow().first()
 
-    private fun ProfileDto.toDomain(): Profile = Profile(id = id, name = name, avatar = avatar)
+    private fun ProfileDto.toDomain(): Profile = Profile(id = stringId, name = name, avatar = avatar)
 }

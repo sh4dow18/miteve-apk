@@ -37,6 +37,9 @@ sealed interface PlayerUiState {
 sealed interface PlayerIntent {
     data object TogglePlay : PlayerIntent
 
+    /** Un seek manual (TV) acaba de mover la posición: guardar tiempo actual. */
+    data object Seeked : PlayerIntent
+
     data object Retry : PlayerIntent
 
     data object SkipIntro : PlayerIntent

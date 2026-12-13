@@ -95,17 +95,6 @@ class ToggleFavoriteUseCase @Inject constructor(
         repository.removeFavorite(profileId, contentId)
 }
 
-class TrackProgressUseCase @Inject constructor(
-    private val repository: ContentRepository,
-) {
-    suspend operator fun invoke(
-        profileId: Long,
-        contentId: String,
-        episodeId: String?,
-        timeSeconds: Long,
-    ): ApiResult<Unit> = repository.trackProgress(profileId, contentId, episodeId, timeSeconds)
-}
-
 class GetCommentsUseCase @Inject constructor(
     private val repository: ContentRepository,
 ) {

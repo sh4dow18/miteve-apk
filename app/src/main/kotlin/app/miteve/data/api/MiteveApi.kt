@@ -5,6 +5,7 @@ import app.miteve.data.api.dto.CommentRequestDto
 import app.miteve.data.api.dto.ContainerDto
 import app.miteve.data.api.dto.ContentDto
 import app.miteve.data.api.dto.ContinueWatchingDto
+import app.miteve.data.api.dto.ContinueWatchingRequestDto
 import app.miteve.data.api.dto.EpisodeDto
 import app.miteve.data.api.dto.EpisodeMetadataDto
 import app.miteve.data.api.dto.GenreDto
@@ -96,7 +97,7 @@ interface MiteveApi {
     )
 
     @POST("continue-watching")
-    suspend fun addContinueWatching(@Body body: Map<String, Any?>)
+    suspend fun addContinueWatching(@Body body: ContinueWatchingRequestDto): okhttp3.ResponseBody
 
     @DELETE("continue-watching/{id}")
     suspend fun removeContinueWatching(@Path("id") id: Long)

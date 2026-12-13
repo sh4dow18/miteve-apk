@@ -83,12 +83,30 @@ class FakeContentRepository(
 
     override suspend fun removeFavorite(profileId: Long, contentId: String): ApiResult<Unit> = ApiResult.Success(Unit)
 
-    override suspend fun trackProgress(
+    var lastCreatedEntry: CreatedEntry? = null
+    var lastUpdatedTime: Pair<Long, Long>? = null
+
+    data class CreatedEntry(
+        val profileId: Long,
+        val contentId: String,
+        val episodeId: String?,
+        val timeSeconds: Long,
+    )
+
+    override suspend fun createContinueWatching(
         profileId: Long,
         contentId: String,
         episodeId: String?,
         timeSeconds: Long,
-    ): ApiResult<Unit> = ApiResult.Success(Unit)
+    ): ApiResult<Long?> {
+        lastCreatedEntry = CreatedEntry(profileId, contentId, episodeId, timeSeconds)
+        return if (fail) ApiResult.Error("error") else ApiResult.Success(447L)
+    }
+
+    override suspend fun updateContinueWatchingTime(id: Long, timeSeconds: Long): ApiResult<Unit> {
+        lastUpdatedTime = id to timeSeconds
+        return if (fail) ApiResult.Error("error") else ApiResult.Success(Unit)
+    }
 
     override suspend fun comments(contentId: String): ApiResult<List<Comment>> =
         ApiResult.Success(emptyList())

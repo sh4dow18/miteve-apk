@@ -22,7 +22,7 @@ class SessionRepositoryImpl @Inject constructor(
         Session(
             isLoggedIn = loggedIn,
             isAdmin = token?.let { JwtDecoder.isAdmin(it) } == true && loggedIn,
-            profile = if (loggedIn && profileId != null) {
+            profile = if (loggedIn && !profileId.isNullOrBlank()) {
                 Profile(id = profileId, name = profileName.orEmpty())
             } else {
                 null

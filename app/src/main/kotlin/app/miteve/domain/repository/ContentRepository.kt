@@ -50,7 +50,14 @@ interface ContentRepository {
 
     suspend fun removeFavorite(profileId: Long, contentId: String): ApiResult<Unit>
 
-    suspend fun trackProgress(profileId: Long, contentId: String, episodeId: String?, timeSeconds: Long): ApiResult<Unit>
+    suspend fun createContinueWatching(
+        profileId: Long,
+        contentId: String,
+        episodeId: String?,
+        timeSeconds: Long,
+    ): ApiResult<Long?>
+
+    suspend fun updateContinueWatchingTime(id: Long, timeSeconds: Long): ApiResult<Unit>
 
     suspend fun comments(contentId: String): ApiResult<List<Comment>>
 

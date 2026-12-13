@@ -136,13 +136,17 @@ class ContentRepositoryImpl @Inject constructor(
         remote.removeFavorite(profileId, contentId)
     }
 
-    override suspend fun trackProgress(
+    override suspend fun createContinueWatching(
         profileId: Long,
         contentId: String,
         episodeId: String?,
         timeSeconds: Long,
-    ): ApiResult<Unit> = runCatchingApi {
-        remote.trackProgress(profileId, contentId, episodeId, timeSeconds)
+    ): ApiResult<Long?> = runCatchingApi {
+        remote.createContinueWatching(profileId, contentId, episodeId, timeSeconds)
+    }
+
+    override suspend fun updateContinueWatchingTime(id: Long, timeSeconds: Long): ApiResult<Unit> = runCatchingApi {
+        remote.updateContinueWatchingTime(id, timeSeconds)
     }
 
     override suspend fun comments(contentId: String): ApiResult<List<Comment>> = runCatchingApi {

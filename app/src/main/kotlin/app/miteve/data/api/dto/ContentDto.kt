@@ -32,6 +32,13 @@ data class ContainerElementDto(
     val content: ContentDto? = null,
 )
 
+data class ContinueWatchingRequestDto(
+    val profileId: Long = 0,
+    val contentId: String = "",
+    val episodeId: String? = null,
+    val time: Long = 0,
+)
+
 data class PageResponseDto<T>(
     val content: List<T> = emptyList(),
     val totalPages: Int = 0,
