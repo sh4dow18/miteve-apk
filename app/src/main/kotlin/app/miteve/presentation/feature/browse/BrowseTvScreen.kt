@@ -34,6 +34,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Button
@@ -304,13 +305,14 @@ private fun BrowseTvContent(
                                 Button(
                                     onClick = {},
                                     enabled = false,
-                                    contentPadding = PaddingValues(horizontal = 32.dp, vertical = 12.dp),
+                                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
                                     modifier = Modifier
                                         .padding(top = 16.dp)
-                                        .heightIn(min = 52.dp),
+                                        .heightIn(min = 44.dp),
                                 ) {
                                     Text(
                                         text = "Ya se solicitó",
+                                        textAlign = TextAlign.Center,
                                         modifier = Modifier.align(Alignment.CenterVertically),
                                     )
                                 }
@@ -329,10 +331,10 @@ private fun BrowseTvContent(
                                         focusedContainerColor = OnBackgroundDark,
                                         focusedContentColor = BackgroundDark,
                                     ),
-                                    contentPadding = PaddingValues(horizontal = 32.dp, vertical = 12.dp),
+                                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
                                     modifier = Modifier
                                         .padding(top = 16.dp)
-                                        .heightIn(min = 52.dp)
+                                        .heightIn(min = 44.dp)
                                         .focusRequester(requestFocus)
                                         .focusProperties {
                                             down = if (formVisible) {
@@ -347,6 +349,7 @@ private fun BrowseTvContent(
                                 ) {
                                     Text(
                                         text = "Solicitar",
+                                        textAlign = TextAlign.Center,
                                         modifier = Modifier.align(Alignment.CenterVertically),
                                     )
                                 }

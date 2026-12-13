@@ -14,7 +14,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -96,6 +95,10 @@ private fun SuggestTvContent(
     // el formulario manual según el estado, así que se delega en la búsqueda
     // espacial normal en vez de un destino fijo.
     var inputFocused by remember { mutableStateOf(false) }
+    // Tint explícito por chip: el icono debe acompañar al texto en cada
+    // estado (fondo blanco en foco/selección → icono oscuro).
+    var moviesFocused by remember { mutableStateOf(false) }
+    var seriesFocused by remember { mutableStateOf(false) }
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -171,7 +174,9 @@ private fun SuggestTvContent(
                     FilterChip(
                         selected = state.movie,
                         onClick = { onIntent(SuggestIntent.Type(true)) },
-                        modifier = Modifier.focusRequester(tabsFocus),
+                        modifier = Modifier
+                            .focusRequester(tabsFocus)
+                            .onFocusChanged { moviesFocused = it.isFocused },
                         colors = chipColors,
                         shape = pillShape,
                         border = pillBorder,
@@ -183,7 +188,7 @@ private fun SuggestTvContent(
                             Icon(
                                 imageVector = Icons.Filled.Movie,
                                 contentDescription = null,
-                                tint = LocalContentColor.current,
+                                tint = if (moviesFocused) BackgroundDark else OnBackgroundDark,
                                 modifier = Modifier.size(16.dp),
                             )
                             Text(
@@ -195,6 +200,7 @@ private fun SuggestTvContent(
                     FilterChip(
                         selected = !state.movie,
                         onClick = { onIntent(SuggestIntent.Type(false)) },
+                        modifier = Modifier.onFocusChanged { seriesFocused = it.isFocused },
                         colors = chipColors,
                         shape = pillShape,
                         border = pillBorder,
@@ -206,7 +212,7 @@ private fun SuggestTvContent(
                             Icon(
                                 imageVector = Icons.Filled.Tv,
                                 contentDescription = null,
-                                tint = LocalContentColor.current,
+                                tint = if (seriesFocused) BackgroundDark else OnBackgroundDark,
                                 modifier = Modifier.size(16.dp),
                             )
                             Text(
