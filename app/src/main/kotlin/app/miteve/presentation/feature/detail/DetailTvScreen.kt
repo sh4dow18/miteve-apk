@@ -420,6 +420,7 @@ private fun DetailTvHeader(
     var backFocused by remember { mutableStateOf(false) }
     var playFocused by remember { mutableStateOf(false) }
     var downloadFocused by remember { mutableStateOf(false) }
+    var muteFocused by remember { mutableStateOf(false) }
     Log.d("HeroTv", "detail art blank=${art.isBlank()} trailer=${trailer.isNotBlank()}")
     val heroBiv = remember { BringIntoViewRequester() }
     val scope = rememberCoroutineScope()
@@ -532,10 +533,19 @@ private fun DetailTvHeader(
             if (trailer.isNotBlank()) {
                 Button(
                     onClick = { muted = !muted },
+                    colors = ButtonDefaults.colors(
+                        containerColor = if (muteFocused) OnBackgroundDark else Color(0xFF6B7280).copy(alpha = 0.7f),
+                        contentColor = if (muteFocused) BackgroundDark else OnBackgroundDark,
+                        focusedContainerColor = OnBackgroundDark,
+                        focusedContentColor = BackgroundDark,
+                    ),
                     contentPadding = PaddingValues(12.dp),
                     modifier = Modifier
                         .heightIn(min = 48.dp)
-                        .then(heroFocus),
+                        .onFocusChanged {
+                            muteFocused = it.isFocused
+                            if (it.isFocused) showFullHero()
+                        },
                 ) {
                     Icon(
                         imageVector = if (muted) {
@@ -544,6 +554,7 @@ private fun DetailTvHeader(
                             Icons.AutoMirrored.Filled.VolumeUp
                         },
                         contentDescription = if (muted) "Activar sonido" else "Silenciar",
+                        tint = if (muteFocused) BackgroundDark else OnBackgroundDark,
                         modifier = Modifier.size(20.dp),
                     )
                 }

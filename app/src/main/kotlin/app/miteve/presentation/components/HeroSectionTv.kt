@@ -18,6 +18,8 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Star
@@ -84,6 +86,8 @@ fun HeroSectionTv(
     var initialFocusDone by rememberSaveable { mutableStateOf(false) }
     var playFocused by remember { mutableStateOf(false) }
     var infoFocused by remember { mutableStateOf(false) }
+    var muted by rememberSaveable { mutableStateOf(true) }
+    var muteFocused by remember { mutableStateOf(false) }
     val heroBiv = remember { BringIntoViewRequester() }
     val scope = rememberCoroutineScope()
     val showFullHero: () -> Unit = { scope.launch { heroBiv.bringIntoView() } }
@@ -122,9 +126,46 @@ fun HeroSectionTv(
             if (trailer.isNotBlank()) {
                 TvTrailerPlayer(
                     url = trailer,
-                    muted = true,
+                    muted = muted,
                     modifier = Modifier.fillMaxSize(),
                 )
+            }
+        }
+        // Botón mute/unmute (solo con tráiler): alterna el audio del WebView
+        // vía TvTrailerPlayer; el arranque siempre es silenciado.
+        if (trailer.isNotBlank()) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 16.dp, end = 16.dp),
+            ) {
+                Button(
+                    onClick = { muted = !muted },
+                    colors = ButtonDefaults.colors(
+                        containerColor = if (muteFocused) OnBackgroundDark else Color(0xFF6B7280).copy(alpha = 0.7f),
+                        contentColor = if (muteFocused) BackgroundDark else OnBackgroundDark,
+                        focusedContainerColor = OnBackgroundDark,
+                        focusedContentColor = BackgroundDark,
+                    ),
+                    contentPadding = PaddingValues(12.dp),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .onFocusChanged {
+                            muteFocused = it.isFocused
+                            if (it.isFocused) showFullHero()
+                        },
+                ) {
+                    Icon(
+                        imageVector = if (muted) {
+                            Icons.AutoMirrored.Filled.VolumeOff
+                        } else {
+                            Icons.AutoMirrored.Filled.VolumeUp
+                        },
+                        contentDescription = if (muted) "Activar sonido" else "Silenciar",
+                        tint = if (muteFocused) BackgroundDark else OnBackgroundDark,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
         }
         // Gradientes web (TV = sm+: horizontal negro→casi transparente,

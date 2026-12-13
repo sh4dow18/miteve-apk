@@ -26,7 +26,7 @@ import androidx.media3.ui.PlayerView
  * embed `youtube-nocookie` (autoplay silenciado, sin controles, en loop); las
  * URLs http(s) directas siguen en ExoPlayer; en vacío no renderiza nada. El
  * WebView no es enfocable ni clicable (bloqueador como la web) y nunca abre
- * el navegador externo. El mute del detalle se aplica por JS API.
+ * el navegador externo. El mute/unmute de héroes y detalle se aplica por JS API.
  *
  * Autoplay real como la web (click forzado al montar + fin simulado): tras
  * onReady se fuerza `playVideo()` y si el player queda CUED se reintenta en
