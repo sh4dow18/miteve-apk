@@ -101,32 +101,10 @@ fun ProfileTvScreen(
             )
         }
         item(key = "cards") {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(20.dp),
+            TvSectionCard(
+                title = "Acciones",
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                TvSectionCard(
-                    title = "Información del perfil",
-                    modifier = Modifier.weight(1f),
-                ) {
-                    ProfileInfoLineTv(label = "Nombre del perfil", value = profile?.name ?: "Invitado")
-                    if (profile != null) {
-                        ProfileInfoLineTv(
-                            label = "ID del perfil",
-                            value = profile.id,
-                            modifier = Modifier.padding(top = 12.dp),
-                        )
-                    }
-                    ProfileInfoLineTv(
-                        label = "Rol",
-                        value = if (state.session.isAdmin) "Administrador" else "Usuario",
-                        modifier = Modifier.padding(top = 12.dp),
-                    )
-                }
-                TvSectionCard(
-                    title = "Acciones",
-                    modifier = Modifier.weight(1f),
-                ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         TvActionRowTv(
                             icon = Icons.Filled.Refresh,
@@ -146,7 +124,6 @@ fun ProfileTvScreen(
                         }
                     }
                 }
-            }
         }
         item(key = "settings") {
             TvSectionCard(title = "Configuración del perfil") {
