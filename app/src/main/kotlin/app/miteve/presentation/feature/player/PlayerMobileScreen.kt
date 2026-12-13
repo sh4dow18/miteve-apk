@@ -35,6 +35,9 @@ fun PlayerEntryPoint(
     viewModel: PlayerViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(isTv) {
+        viewModel.setTvMode(isTv)
+    }
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {

@@ -75,6 +75,22 @@ class PlayerViewModel @Inject constructor(
     private var listener: Player.Listener? = null
     private var autoplayJob: Job? = null
 
+    private var tvMode: Boolean? = null
+    private var pendingInitial: Pair<QualityOption, Boolean>? = null
+
+    /** La plataforma (TV/phone) la confirma EntryPoint; aplica el mapeo inicial. */
+    fun setTvMode(tv: Boolean) {
+        tvMode = tv
+        applyPendingInitial()
+    }
+
+    private fun applyPendingInitial() {
+        val tv = tvMode ?: return
+        val pending = pendingInitial ?: return
+        pendingInitial = null
+        applyTrackSettings(pending.first, pending.second, tv)
+    }
+
     companion object {
         const val AUTOPLAY_SECONDS = 10
     }
@@ -123,6 +139,21 @@ class PlayerViewModel @Inject constructor(
     private fun load() {
         viewModelScope.launch {
             _uiState.value = PlayerUiState.Loading
+            // Preferencias del perfil actual: calidad/subtítulos iniciales.
+            val profileKey = try {
+                sessionRepository.session.first().profile?.id
+            } catch (_: Exception) {
+                null
+            }
+            val prefs = profileKey?.let {
+                try {
+                    sessionRepository.profilePrefs(it).first()
+                } catch (_: Exception) {
+                    null
+                }
+            } ?: app.miteve.domain.model.ProfilePrefs()
+            val initialQuality = if (prefs.lowQualitySd) QualityOption.SD else QualityOption.AUTO
+            val initialSubs = !prefs.subtitlesOff
             when (val result = getContent(contentId)) {
                 is ApiResult.Success -> {
                     var epId: String? = null
@@ -162,6 +193,11 @@ class PlayerViewModel @Inject constructor(
                     }
                     exoPlayer.play()
                     attachEndedListener(exoPlayer)
+                    // La restricción inicial se aplica cuando EntryPoint confirma
+                    // la plataforma (ver setTvMode): así TV usa 360p/1080p y
+                    // phone conserva su mapeo.
+                    pendingInitial = initialQuality to initialSubs
+                    applyPendingInitial()
                     pipState.syncPlaying(true)
                     _uiState.value = PlayerUiState.Ready(
                         content = result.data,
@@ -173,6 +209,9 @@ class PlayerViewModel @Inject constructor(
                         skipIntro = skipIntro,
                         skipCredits = skipCredits,
                         nextEpisode = nextEp,
+                        quality = initialQuality,
+                        subtitlesEnabled = initialSubs,
+                        autoSkip = prefs.autoSkip,
                     )
                 }
                 is ApiResult.Error -> {
@@ -326,6 +365,8 @@ class PlayerViewModel @Inject constructor(
         if (state.quality == option) {
             return
         }
+        // La elección explícita del usuario gana al mapeo inicial pendiente.
+        pendingInitial = null
         _uiState.value = state.copy(quality = option)
         applyTrackSettings(option, state.subtitlesEnabled, tv)
     }

@@ -36,6 +36,13 @@ class SessionRepositoryImpl @Inject constructor(
 
     override val analyticsEnabled: Flow<Boolean> = tokenStore.analyticsEnabledFlow()
 
+    override fun profilePrefs(profileId: String): Flow<app.miteve.domain.model.ProfilePrefs> =
+        tokenStore.profilePrefsFlow(profileId)
+
+    override suspend fun saveProfilePrefs(profileId: String, prefs: app.miteve.domain.model.ProfilePrefs) {
+        tokenStore.saveProfilePrefs(profileId, prefs)
+    }
+
     override suspend fun setAnalyticsEnabled(enabled: Boolean) {
         tokenStore.setAnalyticsEnabled(enabled)
     }

@@ -194,7 +194,13 @@ private fun PlayerTvReady(
         LaunchedEffect(range, player) {
             while (true) {
                 val pos = player?.currentPosition ?: 0
-                showSkip = pos in range.first * 1000..range.second * 1000
+                val inRange = pos in range.first * 1000..range.second * 1000
+                // Con autoSkip el salto es automático (sin botón); usa los
+                // mismos metadatos begin/end intro del episodio.
+                showSkip = inRange && !state.autoSkip
+                if (inRange && state.autoSkip) {
+                    onIntent(PlayerIntent.SkipIntro)
+                }
                 delay(500)
             }
         }

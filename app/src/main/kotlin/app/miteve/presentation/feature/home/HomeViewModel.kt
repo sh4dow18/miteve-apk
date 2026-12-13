@@ -59,11 +59,19 @@ class HomeViewModel @Inject constructor(
                 null
             }
 
-            val profileId = try {
-                sessionRepository.session.first().profile?.id?.toLongOrNull()
+            val sessionProfileId = try {
+                sessionRepository.session.first().profile?.id
             } catch (_: Exception) {
                 null
             }
+            val profileId = sessionProfileId?.toLongOrNull()
+            val personalizedRecs = sessionProfileId?.let {
+                try {
+                    sessionRepository.profilePrefs(it).first().personalizedRecs
+                } catch (_: Exception) {
+                    true
+                }
+            } ?: true
 
             val cw = if (profileId != null) {
                 (repository.continueWatchingEntries(profileId) as? ApiResult.Success)?.data.orEmpty()
@@ -98,6 +106,7 @@ class HomeViewModel @Inject constructor(
                     recommendations = rec,
                     favorites = fav,
                     watchAgain = again,
+                    personalizedRecs = personalizedRecs,
                     message = if (recentItems.isEmpty() && comingSoonItems.isEmpty()) error else null,
                 )
             }

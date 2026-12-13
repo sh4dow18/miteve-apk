@@ -5,8 +5,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -57,18 +55,19 @@ import app.miteve.core.ui.theme.Gray400
 import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.theme.SurfaceVariantDark
 import app.miteve.core.ui.tv.tvSafeArea
-import app.miteve.presentation.components.ContentCardTv
+import app.miteve.domain.model.Content
+import app.miteve.presentation.components.ContentRowTv
 import app.miteve.presentation.navigation.detailRoute
 import coil.compose.AsyncImage
 
 /**
  * Réplica TV de ProfilePageTV web: héroe con degradado rojo + avatar con
  * inicial + nombre + estado + badge; tarjeta de información (nombre con
- * editar); historial como grilla de pósters. Mantiene ViewModel/UiState/
+ * editar); historial como slider horizontal (ContentRowTv). Mantiene ViewModel/UiState/
  * Intent existentes: sin toggles de ajustes en el dominio (ver Cuenta) y sin
  * ID en el UiState (no se muestra; documentado).
  */
-@OptIn(ExperimentalTvMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 fun ProfileDetailTvScreen(
     onNavigate: (String) -> Unit,
@@ -188,39 +187,30 @@ fun ProfileDetailTvScreen(
                 }
             }
             item(key = "history") {
-                TvSectionCard(title = "Historial de visualización (${state.history.size})") {
-                    if (state.history.isEmpty()) {
+                if (state.history.isEmpty()) {
+                    TvSectionCard(title = "Historial de visualización") {
                         MiteveEmptyTv(message = "No hay contenido en el historial.")
-                    } else {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(16.dp),
-                        ) {
-                            state.history.forEach { entry ->
-                                Column(modifier = Modifier.padding(bottom = 4.dp)) {
-                                    ContentCardTv(
-                                        title = entry.title,
-                                        artworkUrl = entry.cover,
-                                        onClick = { onNavigate(detailRoute(entry.contentId)) },
-                                    )
-                                    val caption = buildString {
-                                        append(if (entry.viewCount == 1) "1 vez" else "${entry.viewCount} veces")
-                                        formatHistoryDate(entry.viewedAt).takeIf { it.isNotBlank() }?.let {
-                                            append(" • $it")
-                                        }
+                    }
+                } else {
+                    // Slider horizontal con el mismo componente de filas del resto
+                    // de páginas; el caption viaja en timeLabelFor de cada card.
+                    ContentRowTv(
+                        title = "Historial de visualización (${state.history.size})",
+                        items = state.history.map {
+                            Content(id = it.contentId, title = it.title, cover = it.cover)
+                        },
+                        onItemClick = { onNavigate(detailRoute(it)) },
+                        timeLabelFor = { content ->
+                            state.history.find { it.contentId == content.id }?.let { entry ->
+                                buildString {
+                                    append(if (entry.viewCount == 1) "1 vez" else "${entry.viewCount} veces")
+                                    formatHistoryDate(entry.viewedAt).takeIf { it.isNotBlank() }?.let {
+                                        append(" • $it")
                                     }
-                                    Text(
-                                        text = caption,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = Gray400,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.padding(top = 4.dp, start = 12.dp, end = 12.dp),
-                                    )
                                 }
                             }
-                        }
-                    }
+                        },
+                    )
                 }
             }
         }

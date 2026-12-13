@@ -55,6 +55,7 @@ import app.miteve.core.ui.theme.Gray400
 import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.theme.SurfaceVariantDark
 import app.miteve.core.ui.tv.tvSafeArea
+import app.miteve.domain.model.PrefField
 import app.miteve.presentation.navigation.ROUTE_ADMIN
 import app.miteve.presentation.navigation.ROUTE_HOME
 import app.miteve.presentation.navigation.ROUTE_SWITCH
@@ -65,10 +66,10 @@ import coil.compose.AsyncImage
  * Réplica TV de ProfilePageTV web para la cuenta actual: héroe con degradado
  * rojo + avatar + badge PERFIL ACTIVO; tarjetas INFORMACIÓN (nombre, ID y rol
  * reales) y ACCIONES (detalle/historial, cambiar perfil, cerrar sesión,
- * administración si aplica); tarjeta CONFIGURACIÓN con el único ajuste que
- * expone el dominio (diagnóstico). Los 5 toggles de la web (autoSkip,
- * lowQuality, disableSubtitles, adultProfile, allowPersonalizedRecommendations)
- * no existen en el dominio Android: se documentan en la propia tarjeta.
+ * administración si aplica); tarjeta CONFIGURACIÓN con los 5 ajustes de la web
+ * persistidos por perfil (DataStore) + diagnóstico. Cableado real: calidad SD
+ * inicial, subs off, recomendaciones y autoskip TV; adulto persiste pendiente
+ * de marca del backend (ver ProfilePrefs).
  * Ayuda/FAQ/Info/Bug/Sugerir viven en el rail, no se duplican aquí.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
@@ -167,19 +168,47 @@ fun ProfileTvScreen(
         }
         item(key = "settings") {
             TvSectionCard(title = "Configuración del perfil") {
+                // Los 5 ajustes de la web, persistidos por perfil en DataStore.
+                // Cableado: calidad/subs/recomendaciones/autoskip; adulto pendiente
+                // (el backend no expone marca de adulto). Ver ProfilePrefs.
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                TvSettingRowTv(
+                    title = "Saltar automáticamente intros y resúmenes",
+                    subtitle = "El reproductor TV salta sin pedir confirmación",
+                    checked = state.prefs.autoSkip,
+                    onToggle = { viewModel.onIntent(ProfileIntent.TogglePref(PrefField.AUTO_SKIP)) },
+                )
+                TvSettingRowTv(
+                    title = "Calidad reducida por defecto (SD)",
+                    subtitle = "El reproductor inicia siempre en SD 360p",
+                    checked = state.prefs.lowQualitySd,
+                    onToggle = { viewModel.onIntent(ProfileIntent.TogglePref(PrefField.LOW_QUALITY_SD)) },
+                )
+                TvSettingRowTv(
+                    title = "Subtítulos desactivados por defecto",
+                    subtitle = "El reproductor inicia sin subtítulos",
+                    checked = state.prefs.subtitlesOff,
+                    onToggle = { viewModel.onIntent(ProfileIntent.TogglePref(PrefField.SUBTITLES_OFF)) },
+                )
+                TvSettingRowTv(
+                    title = "Perfil adulto",
+                    subtitle = "Permitir contenido para adultos (pendiente de marca del backend)",
+                    checked = state.prefs.adultProfile,
+                    onToggle = { viewModel.onIntent(ProfileIntent.TogglePref(PrefField.ADULT_PROFILE)) },
+                )
+                TvSettingRowTv(
+                    title = "Recomendaciones personalizadas",
+                    subtitle = "Muestra recomendados según tu historial en el inicio",
+                    checked = state.prefs.personalizedRecs,
+                    onToggle = { viewModel.onIntent(ProfileIntent.TogglePref(PrefField.PERSONALIZED_RECS)) },
+                )
                 TvSettingRowTv(
                     title = "Compartir datos de diagnóstico",
                     subtitle = "Ayuda a mejorar Miteve con datos anónimos de uso",
                     checked = state.analyticsEnabled,
                     onToggle = { viewModel.onIntent(ProfileIntent.Analytics(it)) },
                 )
-                Text(
-                    text = "Los ajustes Saltar intros, Calidad SD, Subtítulos, Perfil adulto y " +
-                        "Recomendaciones de la web aún no existen en la app.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Gray400,
-                    modifier = Modifier.padding(top = 12.dp),
-                )
+                }
             }
         }
     }

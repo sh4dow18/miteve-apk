@@ -22,6 +22,9 @@ class TokenStore @Inject constructor(
     private val profileNameKey = stringPreferencesKey("miteve_profile_name")
     private val analyticsKey = booleanPreferencesKey("miteve_analytics_opt_in")
 
+    private fun prefKey(profileId: String, name: String) =
+        booleanPreferencesKey("miteve_prefs_${profileId}_$name")
+
     fun tokenFlow(): Flow<String?> = context.sessionDataStore.data.map { it[tokenKey] }
 
     suspend fun saveToken(token: String) {
@@ -45,6 +48,29 @@ class TokenStore @Inject constructor(
 
     suspend fun setAnalyticsEnabled(enabled: Boolean) {
         context.sessionDataStore.edit { it[analyticsKey] = enabled }
+    }
+
+    /** Lee [ProfilePrefs] siguiendo el mismo patrón que analyticsEnabled. */
+    fun profilePrefsFlow(profileId: String): Flow<app.miteve.domain.model.ProfilePrefs> =
+        context.sessionDataStore.data.map { prefs ->
+            app.miteve.domain.model.ProfilePrefs(
+                autoSkip = prefs[prefKey(profileId, "autoskip")] ?: false,
+                lowQualitySd = prefs[prefKey(profileId, "low_quality")] ?: false,
+                subtitlesOff = prefs[prefKey(profileId, "subs_off")] ?: false,
+                adultProfile = prefs[prefKey(profileId, "adult")] ?: false,
+                personalizedRecs = prefs[prefKey(profileId, "recs")] ?: true,
+            )
+        }
+
+    /** Persiste [ProfilePrefs] siguiendo el mismo patrón que analyticsEnabled. */
+    suspend fun saveProfilePrefs(profileId: String, prefs: app.miteve.domain.model.ProfilePrefs) {
+        context.sessionDataStore.edit {
+            it[prefKey(profileId, "autoskip")] = prefs.autoSkip
+            it[prefKey(profileId, "low_quality")] = prefs.lowQualitySd
+            it[prefKey(profileId, "subs_off")] = prefs.subtitlesOff
+            it[prefKey(profileId, "adult")] = prefs.adultProfile
+            it[prefKey(profileId, "recs")] = prefs.personalizedRecs
+        }
     }
 
     suspend fun saveProfile(id: String, name: String) {

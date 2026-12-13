@@ -27,6 +27,8 @@ sealed interface PlayerUiState {
         val autoplayIn: Int? = null,
         val quality: QualityOption = QualityOption.AUTO,
         val subtitlesEnabled: Boolean = true,
+        /** Auto-saltar intros (TV) usando EpisodeMetadata; ver ProfilePrefs. */
+        val autoSkip: Boolean = false,
     ) : PlayerUiState
 
     data class Error(val message: String) : PlayerUiState

@@ -177,7 +177,7 @@ private fun HomeTvContent(
                     }
                 }
             }
-            if (state.recommendations.isNotEmpty()) {
+            if (state.personalizedRecs && state.recommendations.isNotEmpty()) {
                 item(key = "rec") {
                     ContentRowTv(
                         title = "Recomendado para ti",

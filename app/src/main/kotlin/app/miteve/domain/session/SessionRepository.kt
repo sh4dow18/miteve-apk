@@ -1,7 +1,9 @@
 package app.miteve.domain.session
 
-import kotlinx.coroutines.flow.Flow
 import app.miteve.domain.model.Profile
+import app.miteve.domain.model.ProfilePrefs
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 
 data class Session(
     val isLoggedIn: Boolean = false,
@@ -17,6 +19,12 @@ interface SessionRepository {
     val analyticsEnabled: Flow<Boolean>
 
     suspend fun setAnalyticsEnabled(enabled: Boolean)
+
+    /** Preferencias por perfil (DataStore). Default no-op para no romper fakes. */
+    fun profilePrefs(profileId: String): Flow<ProfilePrefs> = flowOf(ProfilePrefs())
+
+    /** Persiste [ProfilePrefs]. Default no-op para no romper fakes. */
+    suspend fun saveProfilePrefs(profileId: String, prefs: ProfilePrefs) = Unit
 
     suspend fun logout()
 }
