@@ -1,6 +1,10 @@
 package app.miteve.presentation.components
 
+import android.graphics.Color as AndroidColor
 import android.view.ViewGroup
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -18,11 +22,11 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 
 /**
- * Tráiler silenciado en loop, sin controles. El backdrop queda debajo con
- * shutter transparente: si el stream falla, se sigue viendo la imagen.
- * Solo se monta el reproductor con URLs reproducibles (http/https): los ids
- * crudos de YouTube no los reproduce ExoPlayer y su superficie taparía el
- * backdrop en negro. Ante error de playback la vista se oculta.
+ * Tráiler espejo de la web: los ids crudos de YouTube van en un WebView con el
+ * embed `youtube-nocookie` (autoplay silenciado, sin controles, en loop); las
+ * URLs http(s) directas siguen en ExoPlayer; en vacío no renderiza nada. El
+ * WebView no es enfocable ni clicable (bloqueador como la web) y nunca abre
+ * el navegador externo. El mute del detalle se aplica por JS API.
  */
 @Composable
 fun TvTrailerPlayer(
@@ -30,9 +34,118 @@ fun TvTrailerPlayer(
     muted: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    if (!url.startsWith("http://") && !url.startsWith("https://")) {
+    if (url.isBlank()) {
         return
     }
+    if (url.startsWith("http://") || url.startsWith("https://")) {
+        ExoDirectTrailer(url = url, muted = muted, modifier = modifier)
+        return
+    }
+    YoutubeEmbedTrailer(
+        videoId = url.trim().substringBefore("&").substringBefore("?"),
+        muted = muted,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun YoutubeEmbedTrailer(
+    videoId: String,
+    muted: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    if (videoId.isBlank()) {
+        return
+    }
+    var webView by remember { mutableStateOf<WebView?>(null) }
+    val html = remember(videoId) { youtubeEmbedHtml(videoId) }
+    LaunchedEffect(muted) {
+        webView?.evaluateJavascript(
+            "javascript:setTrailerMuted($muted)",
+            null,
+        )
+    }
+    DisposableEffect(videoId) {
+        onDispose {
+            webView?.apply {
+                stopLoading()
+                loadUrl("about:blank")
+                destroy()
+            }
+            webView = null
+        }
+    }
+    AndroidView(
+        factory = { ctx ->
+            WebView(ctx).apply {
+                settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true
+                settings.mediaPlaybackRequiresUserGesture = false
+                settings.loadWithOverviewMode = true
+                settings.useWideViewPort = true
+                setBackgroundColor(AndroidColor.TRANSPARENT)
+                // Sin foco ni clicks de D-pad: fondo decorativo como en la web.
+                isFocusable = false
+                isFocusableInTouchMode = false
+                isClickable = false
+                webViewClient = object : WebViewClient() {
+                    override fun shouldOverrideUrlLoading(
+                        view: WebView?,
+                        request: WebResourceRequest?,
+                    ): Boolean = true
+                }
+                layoutParams = ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                )
+                loadDataWithBaseURL(
+                    "https://www.youtube-nocookie.com",
+                    html,
+                    "text/html",
+                    "UTF-8",
+                    null,
+                )
+                webView = this
+            }
+        },
+        modifier = modifier,
+    )
+}
+
+private fun youtubeEmbedHtml(videoId: String): String = """
+    <!DOCTYPE html>
+    <html><head><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>html,body{margin:0;padding:0;background:transparent;overflow:hidden}
+    iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0}</style>
+    </head><body>
+    <div id="p"></div>
+    <script>
+    var ytPlayer=null;var wantMute=true;
+    function onYouTubeIframeAPIReady(){
+      ytPlayer=new YT.Player('p',{width:'100%',height:'100%',videoId:'$videoId',
+        playerVars:{autoplay:1,controls:0,rel:0,playsinline:1,modestbranding:1,
+          loop:1,playlist:'$videoId',fs:0,iv_load_policy:3,disablekb:1},
+        events:{onReady:function(){if(wantMute){ytPlayer.mute();}else{ytPlayer.unMute();}}}});
+    }
+    function setTrailerMuted(m){wantMute=m;
+      if(ytPlayer&&ytPlayer.mute){if(m){ytPlayer.mute();}else{ytPlayer.unMute();}}}
+    var tag=document.createElement('script');
+    tag.src="https://www.youtube.com/iframe_api";
+    document.getElementsByTagName('script')[0].parentNode.insertBefore(tag,
+      document.getElementsByTagName('script')[0]);
+    </script></body></html>
+""".trimIndent()
+
+/**
+ * Fallback para URLs http(s) directas: ExoPlayer silenciado en loop, sin
+ * controles y con shutter transparente (el backdrop queda debajo si falla).
+ */
+@Composable
+private fun ExoDirectTrailer(
+    url: String,
+    muted: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
     var failed by remember { mutableStateOf(false) }
     val player = remember(url) {
@@ -62,7 +175,7 @@ fun TvTrailerPlayer(
             PlayerView(ctx).apply {
                 this.player = player
                 useController = false
-                setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
+                setShutterBackgroundColor(AndroidColor.TRANSPARENT)
                 layoutParams = ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT,
