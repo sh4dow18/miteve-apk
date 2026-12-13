@@ -3,6 +3,7 @@ package app.miteve.presentation.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -49,6 +50,7 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.OutlinedButtonDefaults
+import androidx.tv.material3.Text as TvText
 import app.miteve.core.ui.theme.AccentRed
 import app.miteve.core.ui.theme.BackgroundDark
 import app.miteve.core.ui.theme.Gray400
@@ -91,66 +93,71 @@ fun AuthFieldTv(
 ) {
     var focused by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
-    Text(
-        text = label.uppercase(),
-        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-        color = Gray400,
-        modifier = Modifier.padding(bottom = 8.dp),
-    )
-    OutlinedTextField(
-        value = value,
-        onValueChange = onChange,
-        placeholder = { Text(text = hint, color = Gray400) },
-        singleLine = true,
-        shape = RoundedCornerShape(12.dp),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = SearchFieldBackground,
-            unfocusedContainerColor = SearchFieldBackground,
-            focusedBorderColor = AccentRed,
-            unfocusedBorderColor = Gray400.copy(alpha = 0.4f),
-            focusedTextColor = OnBackgroundDark,
-            unfocusedTextColor = OnBackgroundDark,
-            cursorColor = OnBackgroundDark,
-            focusedLabelColor = Gray400,
-            unfocusedLabelColor = Gray400,
-        ),
-        visualTransformation = if (password && !showPassword) {
-            PasswordVisualTransformation()
-        } else {
-            VisualTransformation.None
-        },
-        keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
-        keyboardActions = KeyboardActions(
-            onNext = { focusManager.moveFocus(FocusDirection.Down) },
-            onDone = { onImeAction() },
-        ),
-        trailingIcon = if (password) {
-            {
-                IconButton(onClick = onTogglePassword) {
-                    Icon(
-                        imageVector = if (showPassword) {
-                            Icons.Filled.VisibilityOff
-                        } else {
-                            Icons.Filled.Visibility
-                        },
-                        contentDescription = if (showPassword) "Ocultar contraseña" else "Mostrar contraseña",
-                        tint = Gray400,
-                    )
+    // Columna propia: en un Row padre la unidad etiqueta+campo ocupa su peso
+    // completo en vez de partirse en 4 hijos que encogen los inputs.
+    Column(modifier = modifier) {
+        Text(
+            text = label.uppercase(),
+            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+            color = Gray400,
+            maxLines = 1,
+            modifier = Modifier.padding(bottom = 6.dp),
+        )
+        OutlinedTextField(
+            value = value,
+            onValueChange = onChange,
+            placeholder = { Text(text = hint, color = Gray400, maxLines = 1) },
+            singleLine = true,
+            shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = SearchFieldBackground,
+                unfocusedContainerColor = SearchFieldBackground,
+                focusedBorderColor = AccentRed,
+                unfocusedBorderColor = Gray400.copy(alpha = 0.4f),
+                focusedTextColor = OnBackgroundDark,
+                unfocusedTextColor = OnBackgroundDark,
+                cursorColor = OnBackgroundDark,
+                focusedLabelColor = Gray400,
+                unfocusedLabelColor = Gray400,
+            ),
+            visualTransformation = if (password && !showPassword) {
+                PasswordVisualTransformation()
+            } else {
+                VisualTransformation.None
+            },
+            keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
+            keyboardActions = KeyboardActions(
+                onNext = { focusManager.moveFocus(FocusDirection.Down) },
+                onDone = { onImeAction() },
+            ),
+            trailingIcon = if (password) {
+                {
+                    IconButton(onClick = onTogglePassword) {
+                        Icon(
+                            imageVector = if (showPassword) {
+                                Icons.Filled.VisibilityOff
+                            } else {
+                                Icons.Filled.Visibility
+                            },
+                            contentDescription = if (showPassword) "Ocultar contraseña" else "Mostrar contraseña",
+                            tint = Gray400,
+                        )
+                    }
                 }
-            }
-        } else {
-            null
-        },
-        modifier = modifier
-            .fillMaxWidth()
-            .onFocusChanged { focused = it.isFocused }
-            .border(
-                width = if (focused) 2.dp else 0.dp,
-                color = if (focused) OnBackgroundDark else Color.Transparent,
-                shape = RoundedCornerShape(12.dp),
-            )
-            .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier),
-    )
+            } else {
+                null
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .onFocusChanged { focused = it.isFocused }
+                .border(
+                    width = if (focused) 2.dp else 0.dp,
+                    color = if (focused) OnBackgroundDark else Color.Transparent,
+                    shape = RoundedCornerShape(12.dp),
+                )
+                .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier),
+        )
+    }
 }
 
 /** Botón rojo lleno auth: reposo rojo, foco blanco, sin zoom. */
@@ -186,9 +193,13 @@ fun AuthPrimaryButton(
                 modifier = Modifier.size(24.dp),
             )
         } else {
-            Text(
+            // TvText (no material3): hereda el contentColor del botón
+            // (blanco en reposo, oscuro en foco). Con m3 el texto quedaba
+            // blanco sobre blanco al enfocar.
+            TvText(
                 text = text,
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                textAlign = TextAlign.Center,
             )
         }
     }
@@ -216,9 +227,10 @@ fun AuthOutlinedButton(
             .fillMaxWidth()
             .heightIn(min = 52.dp),
     ) {
-        Text(
+        TvText(
             text = text,
             style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
         )
     }
 }
@@ -245,7 +257,7 @@ fun AuthLinkButton(
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
         modifier = modifier.onFocusChanged { focused = it.isFocused },
     ) {
-        Text(
+        TvText(
             text = text,
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,

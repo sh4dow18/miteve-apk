@@ -92,7 +92,7 @@ fun RegisterTvScreen(
             // ── Formulario (40%) ──
             Column(
                 modifier = Modifier.weight(2f),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 AuthPill(text = "Nuevo usuario")
                 Text(
@@ -202,7 +202,7 @@ fun RegisterTvScreen(
             // ── Marketing (60%) ──
             Column(
                 modifier = Modifier.weight(3f),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 AuthPill(text = "Tu cuenta, tu ritmo")
                 Text(

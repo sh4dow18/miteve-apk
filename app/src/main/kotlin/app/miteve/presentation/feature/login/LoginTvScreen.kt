@@ -84,7 +84,7 @@ fun LoginTvScreen(
             // ── Marketing (60%) ──
             Column(
                 modifier = Modifier.weight(3f),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 AuthPill(text = "Acceso opcional")
                 Text(
@@ -140,7 +140,7 @@ fun LoginTvScreen(
             // ── Formulario (40%) ──
             Column(
                 modifier = Modifier.weight(2f),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(
                     text = "Bienvenido de vuelta",
