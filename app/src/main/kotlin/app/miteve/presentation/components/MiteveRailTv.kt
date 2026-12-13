@@ -51,6 +51,8 @@ import app.miteve.presentation.navigation.AppDestination
 import app.miteve.presentation.navigation.BOTTOM_BAR_DESTINATIONS
 import app.miteve.presentation.navigation.LOGIN_DESTINATION
 import app.miteve.presentation.navigation.PROFILE_DESTINATION
+import app.miteve.presentation.navigation.ROUTE_DOWNLOADS
+import app.miteve.presentation.navigation.SUGGEST_DESTINATION
 import app.miteve.presentation.navigation.profileDetailRoute
 import coil.compose.AsyncImage
 import kotlinx.coroutines.delay
@@ -69,10 +71,18 @@ fun MiteveRailTv(
     onNavigate: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // TV: solo Inicio, Películas, Series y Buscar. FAQ, Info, Reportar
-    // Bug, Sugerir y Descargas existen solo en teléfono.
-    val tabs = remember {
-        BOTTOM_BAR_DESTINATIONS.filterNot { it.requiresAuth }
+    // TV: Inicio, Películas, Series y Buscar siempre; Sugerir y Descargas
+    // requieren sesión (sus rutas redirigen a login sin ella).
+    val tabs = remember(session.isLoggedIn) {
+        BOTTOM_BAR_DESTINATIONS.filterNot { it.requiresAuth } +
+            if (session.isLoggedIn) {
+                listOf(
+                    SUGGEST_DESTINATION,
+                    BOTTOM_BAR_DESTINATIONS.first { it.route == ROUTE_DOWNLOADS },
+                )
+            } else {
+                emptyList()
+            }
     }
     val selectedFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) {

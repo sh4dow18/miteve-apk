@@ -49,6 +49,7 @@ interface TmdbApi {
         @Path("id") id: Long,
         @Query("api_key") apiKey: String,
         @Query("language") language: String = "es-MX",
+        @Query("append_to_response") appendToResponse: String = "videos",
     ): TmdbDetailDto
 
     @GET("tv/{id}")
@@ -56,6 +57,7 @@ interface TmdbApi {
         @Path("id") id: Long,
         @Query("api_key") apiKey: String,
         @Query("language") language: String = "es-MX",
+        @Query("append_to_response") appendToResponse: String = "videos",
     ): TmdbDetailDto
 
     @GET("movie/{id}/similar")

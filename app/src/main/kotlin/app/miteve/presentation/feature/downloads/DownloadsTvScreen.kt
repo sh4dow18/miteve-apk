@@ -233,7 +233,7 @@ private fun DownloadCardTv(
                     text = if (item.seasonNumber > 0) {
                         "T${item.seasonNumber} E${item.episodeNumber}"
                     } else {
-                        item.type
+                        "Película"
                     },
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -257,6 +257,14 @@ private fun DownloadCardTv(
                     )
                 }
                 Row {
+                    if (item.state == "DONE") {
+                        OutlinedButton(
+                            onClick = onPlay,
+                            modifier = Modifier.padding(top = 8.dp, end = 8.dp),
+                        ) {
+                            Text(text = "Reproducir")
+                        }
+                    }
                     if (item.state == "DOWNLOADING" || item.state == "QUEUED") {
                         OutlinedButton(
                             onClick = onPause,
@@ -274,10 +282,10 @@ private fun DownloadCardTv(
                         }
                     }
                     OutlinedButton(
-                        onClick = onRemove,
+                        onClick = { onRemove() },
                         modifier = Modifier.padding(top = 8.dp),
                     ) {
-                        Text(text = "Quitar")
+                        Text(text = "Eliminar")
                     }
                 }
             }

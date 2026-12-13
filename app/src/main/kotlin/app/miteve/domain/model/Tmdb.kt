@@ -26,4 +26,7 @@ data class TmdbDetail(
     val rating: Float = 0f,
     val year: Int = 0,
     val movie: Boolean = true,
+    val genres: List<String> = emptyList(),
+    val runtimeMinutes: Int? = null,
+    val trailerKey: String = "",
 )

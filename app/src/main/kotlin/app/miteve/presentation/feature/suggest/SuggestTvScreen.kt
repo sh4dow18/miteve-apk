@@ -1,47 +1,48 @@
 package app.miteve.presentation.feature.suggest
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.tv.material3.Button
-import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.FilterChip
 import androidx.tv.material3.FilterChipDefaults
 import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.OutlinedButton
-import androidx.tv.material3.OutlinedButtonDefaults
 import androidx.tv.material3.Text
 import app.miteve.core.ui.components.MiteveEmptyTv
 import app.miteve.core.ui.components.MiteveErrorTv
 import app.miteve.core.ui.components.MiteveLoadingTv
 import app.miteve.core.ui.theme.AccentRed
-import app.miteve.core.ui.theme.BackgroundDark
 import app.miteve.core.ui.theme.Gray400
 import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.theme.SearchFieldBackground
 import app.miteve.core.ui.tv.tvSafeArea
 import app.miteve.domain.model.TmdbTitle
-import app.miteve.presentation.components.ContentCardTv
 import app.miteve.presentation.components.ContentRowTv
 import app.miteve.presentation.navigation.browseRoute
 
@@ -53,15 +54,19 @@ fun SuggestTvScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(Unit) {
-        focusRequester.requestFocus()
-    }
+    val tabsFocus = remember { FocusRequester() }
     SuggestTvContent(
         state = state,
         onIntent = viewModel::onIntent,
         onBrowse = { onNavigate(browseRoute(it.movie, it.id)) },
         focusRequester = focusRequester,
+        tabsFocus = tabsFocus,
     )
+    LaunchedEffect(Unit) {
+        // Foco inicial en la primera tab, no en el input: enfocar el campo
+        // abre el IME y el EditText consume el D-pad (no deja salir).
+        tabsFocus.requestFocus()
+    }
 }
 
 @OptIn(ExperimentalTvMaterial3Api::class)
@@ -71,41 +76,65 @@ private fun SuggestTvContent(
     onIntent: (SuggestIntent) -> Unit,
     onBrowse: (TmdbTitle) -> Unit,
     focusRequester: FocusRequester,
+    tabsFocus: FocusRequester,
 ) {
+    val focusManager = LocalFocusManager.current
+    // El EditText consume DPAD_DOWN y atrapa el foco: el escape se intercepta
+    // a nivel raíz en preview (el modificador del propio campo no siempre ve
+    // la tecla), solo cuando el foco está en el input. Debajo hay sliders o
+    // el formulario manual según el estado, así que se delega en la búsqueda
+    // espacial normal en vez de un destino fijo.
+    var inputFocused by remember { mutableStateOf(false) }
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .tvSafeArea()
-            .focusRequester(focusRequester),
+            .focusRequester(focusRequester)
+            .onPreviewKeyEvent { event ->
+                if (inputFocused && event.key == Key.DirectionDown &&
+                    event.type == KeyEventType.KeyDown
+                ) {
+                    focusManager.moveFocus(FocusDirection.Down)
+                    true
+                } else {
+                    false
+                }
+            },
     ) {
         item {
-            Text(
-                text = "Solicitar Contenido",
-                style = MaterialTheme.typography.headlineSmall,
-                color = OnBackgroundDark,
-            )
-        }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                val chipColors = FilterChipDefaults.colors(
-                    selectedContainerColor = AccentRed,
-                    selectedContentColor = OnBackgroundDark,
-                    focusedSelectedContainerColor = AccentRed,
-                    focusedSelectedContentColor = OnBackgroundDark,
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = "Solicitar Contenido",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = OnBackgroundDark,
+                    modifier = Modifier.weight(1f),
                 )
-                FilterChip(
-                    selected = state.movie,
-                    onClick = { onIntent(SuggestIntent.Type(true)) },
-                    colors = chipColors,
-                ) {
-                    Text(text = "Películas")
-                }
-                FilterChip(
-                    selected = !state.movie,
-                    onClick = { onIntent(SuggestIntent.Type(false)) },
-                    colors = chipColors,
-                ) {
-                    Text(text = "Series")
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    val chipColors = FilterChipDefaults.colors(
+                        selectedContainerColor = AccentRed,
+                        selectedContentColor = OnBackgroundDark,
+                        focusedSelectedContainerColor = AccentRed,
+                        focusedSelectedContentColor = OnBackgroundDark,
+                    )
+                    FilterChip(
+                        selected = state.movie,
+                        onClick = { onIntent(SuggestIntent.Type(true)) },
+                        modifier = Modifier.focusRequester(tabsFocus),
+                        colors = chipColors,
+                    ) {
+                        Text(text = "Películas")
+                    }
+                    FilterChip(
+                        selected = !state.movie,
+                        onClick = { onIntent(SuggestIntent.Type(false)) },
+                        colors = chipColors,
+                    ) {
+                        Text(text = "Series")
+                    }
                 }
             }
         }
@@ -118,7 +147,7 @@ private fun SuggestTvContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 8.dp)
-                    .focusRequester(focusRequester),
+                    .onFocusChanged { inputFocused = it.isFocused },
             )
         }
         if (state.query.trim().length >= 3) {
@@ -127,17 +156,24 @@ private fun SuggestTvContent(
             } else if (state.searchResults.isEmpty()) {
                 item { MiteveEmptyTv(message = "Sin resultados en TMDB") }
             } else {
-                items(state.searchResults.chunked(3), key = { it.first().id }) { chunk ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        chunk.forEach { item ->
-                            ContentCardTv(
-                                title = item.title,
-                                artworkUrl = item.poster,
-                                onClick = { onBrowse(item) },
-                                modifier = Modifier.weight(1f),
+                // Un solo slider con los resultados, como el resto de páginas.
+                item(key = "results") {
+                    val byId = state.searchResults.associateBy { "tmdb:${if (it.movie) "movie" else "tv"}:${it.id}" }
+                    ContentRowTv(
+                        title = "Resultados",
+                        items = state.searchResults.map {
+                            app.miteve.domain.model.Content(
+                                id = "tmdb:${if (it.movie) "movie" else "tv"}:${it.id}",
+                                title = it.title,
+                                cover = it.poster,
+                                year = it.year,
+                                rating = it.rating,
                             )
-                        }
-                    }
+                        },
+                        onItemClick = { id ->
+                            byId[id]?.let { onBrowse(it) }
+                        },
+                    )
                 }
             }
         } else {
@@ -166,73 +202,6 @@ private fun SuggestTvContent(
                                 onBrowse(item)
                             }
                         },
-                    )
-                }
-            }
-        }
-        item {
-            Text(
-                text = "Sugerencia manual",
-                style = MaterialTheme.typography.titleMedium,
-                color = OnBackgroundDark,
-                modifier = Modifier.padding(top = 16.dp),
-            )
-        }
-        item {
-            if (state.sent) {
-                Text(
-                    text = "¡Sugerencia enviada! Gracias.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = OnBackgroundDark,
-                )
-                OutlinedButton(
-                    onClick = { onIntent(SuggestIntent.Reset) },
-                    colors = OutlinedButtonDefaults.colors(
-                        contentColor = OnBackgroundDark,
-                        focusedContentColor = BackgroundDark,
-                    ),
-                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
-                    modifier = Modifier
-                        .padding(top = 8.dp)
-                        .heightIn(min = 52.dp),
-                ) {
-                    Text(
-                        text = "Enviar otra",
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                }
-            } else {
-                SuggestField(
-                    value = state.message,
-                    onValueChange = { onIntent(SuggestIntent.Message(it.take(2000))) },
-                    label = "¿Qué deseas ver?",
-                    singleLine = false,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                state.error?.let {
-                    Text(
-                        text = it,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-                Button(
-                    onClick = { onIntent(SuggestIntent.Submit) },
-                    colors = ButtonDefaults.colors(
-                        containerColor = AccentRed,
-                        contentColor = OnBackgroundDark,
-                        focusedContainerColor = OnBackgroundDark,
-                        focusedContentColor = BackgroundDark,
-                    ),
-                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 8.dp)
-                        .heightIn(min = 52.dp),
-                ) {
-                    Text(
-                        text = "Enviar sugerencia",
-                        style = MaterialTheme.typography.titleMedium,
                     )
                 }
             }

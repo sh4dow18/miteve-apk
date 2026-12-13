@@ -46,6 +46,12 @@ interface MiteveApi {
         @Query("size") size: Int = 20,
     ): PageResponseDto<ContentDto>
 
+    @GET("contents")
+    suspend fun allContents(
+        @Query("page") page: Int = 0,
+        @Query("size") size: Int = 9999,
+    ): PageResponseDto<ContentDto>
+
     @GET("contents/genre/{genreId}")
     suspend fun byGenre(
         @Path("genreId") genreId: Long,
@@ -125,6 +131,12 @@ interface MiteveApi {
 
     @POST("suggested-content-reports")
     suspend fun postSuggest(@Body body: SuggestRequestDto)
+
+    @GET("suggested-content-reports/exists/{tmdbId}/{contentType}")
+    suspend fun suggestedExists(
+        @Path("tmdbId") tmdbId: Long,
+        @Path("contentType") contentType: Int,
+    ): Boolean
 
     @GET("history/profile/{profileId}")
     suspend fun historyByProfile(@Path("profileId") profileId: Long): List<HistoryDto>

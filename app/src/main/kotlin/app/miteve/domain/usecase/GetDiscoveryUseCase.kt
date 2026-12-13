@@ -122,11 +122,34 @@ class SubmitBugUseCase @Inject constructor(
         repository.postBugReport(userId, message)
 }
 
+class CheckSuggestedExistsUseCase @Inject constructor(
+    private val repository: ContentRepository,
+) {
+    suspend operator fun invoke(tmdbId: Long, movie: Boolean): ApiResult<Boolean> =
+        repository.suggestedExists(tmdbId, movie)
+}
+
 class SubmitSuggestUseCase @Inject constructor(
     private val repository: ContentRepository,
 ) {
     suspend operator fun invoke(userId: Long, message: String, movie: Boolean, tmdbId: Long = 0): ApiResult<Unit> =
         repository.postSuggest(userId, message, movie, tmdbId)
+}
+
+class GetExistingTitlesUseCase @Inject constructor(
+    private val repository: ContentRepository,
+) {
+    /** Títulos del catálogo normalizados, para excluir lo ya existente (web). */
+    suspend operator fun invoke(): ApiResult<Set<String>> = when (val result = repository.allContents()) {
+        is ApiResult.Success -> ApiResult.Success(result.data.mapTo(mutableSetOf()) { normalizeTitle(it.title) })
+        is ApiResult.Error -> result
+        is ApiResult.Loading -> result
+    }
+
+    companion object {
+        fun normalizeTitle(title: String): String =
+            title.trim().lowercase().replace(Regex("\\s+"), " ")
+    }
 }
 
 class GetEpisodeMetadataUseCase @Inject constructor(

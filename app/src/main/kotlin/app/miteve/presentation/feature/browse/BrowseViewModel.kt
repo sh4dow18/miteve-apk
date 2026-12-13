@@ -7,6 +7,7 @@ import app.miteve.core.result.ApiResult
 import app.miteve.domain.model.TmdbDetail
 import app.miteve.domain.model.TmdbTitle
 import app.miteve.domain.session.SessionRepository
+import app.miteve.domain.usecase.CheckSuggestedExistsUseCase
 import app.miteve.domain.usecase.GetTmdbDetailUseCase
 import app.miteve.domain.usecase.GetTmdbSimilarUseCase
 import app.miteve.domain.usecase.SubmitSuggestUseCase
@@ -26,6 +27,9 @@ data class BrowseUiState(
     val message: String = "",
     val sending: Boolean = false,
     val sent: Boolean = false,
+    val showForm: Boolean = false,
+    val alreadyRequested: Boolean = false,
+    val checkingRequested: Boolean = false,
     val error: String? = null,
     val similar: List<TmdbTitle> = emptyList(),
     val similarLoading: Boolean = false,
@@ -37,6 +41,8 @@ sealed interface BrowseIntent {
     data object Submit : BrowseIntent
 
     data object Retry : BrowseIntent
+
+    data object ToggleForm : BrowseIntent
 }
 
 @HiltViewModel
@@ -44,6 +50,7 @@ class BrowseViewModel @Inject constructor(
     private val getDetail: GetTmdbDetailUseCase,
     private val getSimilar: GetTmdbSimilarUseCase,
     private val submitSuggest: SubmitSuggestUseCase,
+    private val checkSuggested: CheckSuggestedExistsUseCase,
     private val sessionRepository: SessionRepository,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
@@ -65,6 +72,7 @@ class BrowseViewModel @Inject constructor(
             is BrowseIntent.Message -> _uiState.update { it.copy(message = intent.value, error = null) }
             is BrowseIntent.Submit -> submit()
             is BrowseIntent.Retry -> load()
+            is BrowseIntent.ToggleForm -> _uiState.update { it.copy(showForm = !it.showForm) }
         }
     }
 
@@ -75,7 +83,11 @@ class BrowseViewModel @Inject constructor(
             return
         }
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, error = null) }
+            _uiState.update { it.copy(isLoading = true, error = null, alreadyRequested = false, checkingRequested = true) }
+            when (val exists = checkSuggested(id, movie)) {
+                is ApiResult.Success -> _uiState.update { it.copy(alreadyRequested = exists.data, checkingRequested = false) }
+                else -> _uiState.update { it.copy(checkingRequested = false) }
+            }
             when (val result = getDetail(movie, id)) {
                 is ApiResult.Success -> {
                     _uiState.update { it.copy(isLoading = false, detail = result.data) }
@@ -98,10 +110,10 @@ class BrowseViewModel @Inject constructor(
     }
 
     private fun submit() {
-        val text = _uiState.value.message.trim()
-        if (text.length < 10) {
-            _uiState.update { it.copy(error = "Mínimo 10 caracteres") }
-            return
+        // Motivo opcional como la web; vacío → texto por defecto con el TMDB id.
+        val text = _uiState.value.message.trim().ifBlank {
+            val id = tmdbId ?: return
+            "Solicitud de contenido TMDB #$id"
         }
         val id = tmdbId
         if (id == null) {
@@ -120,7 +132,7 @@ class BrowseViewModel @Inject constructor(
                 return@launch
             }
             when (val result = submitSuggest(userId, text, movie, id)) {
-                is ApiResult.Success -> _uiState.update { it.copy(sending = false, sent = true, message = "") }
+                is ApiResult.Success -> _uiState.update { it.copy(sending = false, sent = true, alreadyRequested = true, message = "") }
                 is ApiResult.Error -> _uiState.update { it.copy(sending = false, error = result.message) }
                 is ApiResult.Loading -> Unit
             }

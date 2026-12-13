@@ -47,6 +47,14 @@ class ContentRemoteDataSource @Inject constructor(
     ): app.miteve.data.api.dto.PageResponseDto<app.miteve.data.api.dto.ContentDto> =
         api.byGenre(genreId, page)
 
+    /** Catálogo completo para excluir lo existente de Sugerir (como la web). */
+    suspend fun allContents(): List<Content> =
+        api.allContents().content.map { it.toDomain() }
+
+    /** true si ya se solicitó este título (deshabilita el botón, como la web). */
+    suspend fun suggestedExists(tmdbId: Long, movie: Boolean): Boolean =
+        api.suggestedExists(tmdbId, if (movie) 1 else 2)
+
     suspend fun similar(id: String): List<Content> =
         api.similar(id).content.map { it.toDomain() }
 

@@ -99,7 +99,7 @@ private fun BrowseContent(
                         OutlinedTextField(
                             value = state.message,
                             onValueChange = { onIntent(BrowseIntent.Message(it.take(2000))) },
-                            label = { Text(text = "¿Por qué lo quieres ver? (mín. 10)") },
+                            label = { Text(text = "¿Por qué lo quieres ver? (opcional)") },
                             minLines = 3,
                             modifier = Modifier
                                 .fillMaxWidth()

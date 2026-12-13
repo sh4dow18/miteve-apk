@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import app.miteve.domain.session.Session
 import app.miteve.domain.session.SessionRepository
+import app.miteve.domain.usecase.CheckSuggestedExistsUseCase
 import app.miteve.domain.usecase.GetTmdbDetailUseCase
 import app.miteve.domain.usecase.GetTmdbSimilarUseCase
 import app.miteve.domain.usecase.SubmitSuggestUseCase
@@ -50,6 +51,7 @@ class BrowseViewModelTest {
             GetTmdbDetailUseCase(FakeTmdbRepository()),
             GetTmdbSimilarUseCase(FakeTmdbRepository()),
             SubmitSuggestUseCase(FakeContentRepository()),
+        CheckSuggestedExistsUseCase(FakeContentRepository()),
             FakeSessionBrowse(),
             SavedStateHandle(mapOf("type" to "movie", "tmdbId" to "1")),
         )
@@ -67,6 +69,7 @@ class BrowseViewModelTest {
             GetTmdbDetailUseCase(FakeTmdbRepository()),
             GetTmdbSimilarUseCase(FakeTmdbRepository()),
             SubmitSuggestUseCase(FakeContentRepository()),
+        CheckSuggestedExistsUseCase(FakeContentRepository()),
             FakeSessionBrowse(),
             SavedStateHandle(mapOf("type" to "movie", "tmdbId" to "1")),
         )
@@ -83,6 +86,7 @@ class BrowseViewModelTest {
             GetTmdbDetailUseCase(FakeTmdbRepository()),
             GetTmdbSimilarUseCase(FakeTmdbRepository()),
             SubmitSuggestUseCase(FakeContentRepository()),
+        CheckSuggestedExistsUseCase(FakeContentRepository()),
             FakeSessionBrowse(),
             SavedStateHandle(mapOf("type" to "tv", "tmdbId" to "7")),
         )

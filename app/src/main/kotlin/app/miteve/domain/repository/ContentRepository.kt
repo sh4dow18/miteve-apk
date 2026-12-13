@@ -30,6 +30,8 @@ interface ContentRepository {
 
     suspend fun search(title: String): ApiResult<List<Content>>
 
+    suspend fun allContents(): ApiResult<List<Content>>
+
     suspend fun genres(): ApiResult<List<Genre>>
 
     suspend fun contentsByGenre(genreId: Long, page: Int = 0): ApiResult<PagedContent>
@@ -68,6 +70,8 @@ interface ContentRepository {
     suspend fun postBugReport(userId: Long, message: String): ApiResult<Unit>
 
     suspend fun postSuggest(userId: Long, message: String, movie: Boolean, tmdbId: Long = 0): ApiResult<Unit>
+
+    suspend fun suggestedExists(tmdbId: Long, movie: Boolean): ApiResult<Boolean>
 
     suspend fun episodeMetadata(episodeId: String): ApiResult<EpisodeMetadata>
 

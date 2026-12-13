@@ -36,4 +36,19 @@ data class TmdbDetailDto(
     val vote_average: Float = 0f,
     val release_date: String? = null,
     val first_air_date: String? = null,
+    val genres: List<TmdbGenreDto> = emptyList(),
+    val runtime: Int? = null,
+    val episode_run_time: List<Int> = emptyList(),
+    val videos: TmdbVideosDto? = null,
+)
+
+data class TmdbVideosDto(
+    val results: List<TmdbVideoDto> = emptyList(),
+)
+
+data class TmdbVideoDto(
+    val key: String = "",
+    val site: String = "",
+    val type: String = "",
+    val official: Boolean = false,
 )

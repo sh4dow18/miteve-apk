@@ -2,6 +2,7 @@ package app.miteve.presentation.feature.suggest
 
 import app.miteve.domain.session.Session
 import app.miteve.domain.session.SessionRepository
+import app.miteve.domain.usecase.GetExistingTitlesUseCase
 import app.miteve.domain.usecase.GetTmdbRowsUseCase
 import app.miteve.domain.usecase.SearchTmdbUseCase
 import app.miteve.domain.usecase.SubmitSuggestUseCase
@@ -48,6 +49,7 @@ class SuggestViewModelTest {
         FakeSessionSuggest(),
         GetTmdbRowsUseCase(FakeTmdbRepository()),
         SearchTmdbUseCase(FakeTmdbRepository()),
+        GetExistingTitlesUseCase(FakeContentRepository()),
     )
 
     @Test

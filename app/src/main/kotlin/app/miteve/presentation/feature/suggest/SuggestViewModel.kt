@@ -6,6 +6,7 @@ import app.miteve.core.result.ApiResult
 import app.miteve.domain.model.TmdbGenreRow
 import app.miteve.domain.model.TmdbTitle
 import app.miteve.domain.session.SessionRepository
+import app.miteve.domain.usecase.GetExistingTitlesUseCase
 import app.miteve.domain.usecase.GetTmdbRowsUseCase
 import app.miteve.domain.usecase.SearchTmdbUseCase
 import app.miteve.domain.usecase.SubmitSuggestUseCase
@@ -54,6 +55,7 @@ class SuggestViewModel @Inject constructor(
     private val sessionRepository: SessionRepository,
     private val getRows: GetTmdbRowsUseCase,
     private val searchTmdb: SearchTmdbUseCase,
+    private val getExistingTitles: GetExistingTitlesUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(SuggestUiState())
     val uiState: StateFlow<SuggestUiState> = _uiState.asStateFlow()
@@ -89,8 +91,17 @@ class SuggestViewModel @Inject constructor(
     private fun loadRows() {
         viewModelScope.launch {
             _uiState.update { it.copy(rowsLoading = true, rowsError = null) }
+            val existing = existingTitles()
             when (val result = getRows(_uiState.value.movie)) {
-                is ApiResult.Success -> _uiState.update { it.copy(rowsLoading = false, rows = result.data) }
+                is ApiResult.Success -> _uiState.update {
+                    it.copy(
+                        rowsLoading = false,
+                        rows = result.data.mapNotNull { row ->
+                            row.copy(items = row.items.filterNot { item -> existing.contains(normalize(item.title)) })
+                                .takeIf { it.items.isNotEmpty() }
+                        },
+                    )
+                }
                 is ApiResult.Error -> _uiState.update { it.copy(rowsLoading = false, rowsError = result.message) }
                 is ApiResult.Loading -> _uiState.update { it.copy(rowsLoading = true) }
             }
@@ -100,12 +111,31 @@ class SuggestViewModel @Inject constructor(
     private fun doSearch(query: String) {
         viewModelScope.launch {
             _uiState.update { it.copy(searching = true) }
+            val existing = existingTitles()
             when (val result = searchTmdb(_uiState.value.movie, query)) {
-                is ApiResult.Success -> _uiState.update { it.copy(searching = false, searchResults = result.data) }
+                is ApiResult.Success -> _uiState.update {
+                    it.copy(
+                        searching = false,
+                        searchResults = result.data
+                            .filterNot { item -> existing.contains(normalize(item.title)) }
+                            .take(MAX_SEARCH_RESULTS),
+                    )
+                }
                 is ApiResult.Error -> _uiState.update { it.copy(searching = false) }
                 is ApiResult.Loading -> _uiState.update { it.copy(searching = true) }
             }
         }
+    }
+
+    private suspend fun existingTitles(): Set<String> =
+        (getExistingTitles() as? ApiResult.Success)?.data.orEmpty()
+
+    private fun normalize(title: String): String =
+        GetExistingTitlesUseCase.normalizeTitle(title)
+
+    companion object {
+        /** Máx. resultados de búsqueda, como la web. */
+        const val MAX_SEARCH_RESULTS = 8
     }
 
     private fun submit() {

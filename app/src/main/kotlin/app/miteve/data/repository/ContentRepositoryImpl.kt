@@ -91,6 +91,10 @@ class ContentRepositoryImpl @Inject constructor(
         remote.searchByTitle(title)
     }
 
+    override suspend fun allContents(): ApiResult<List<Content>> = runCatchingApi {
+        remote.allContents()
+    }
+
     override suspend fun genres(): ApiResult<List<Genre>> = runCatchingApi {
         remote.genres()
     }
@@ -167,6 +171,10 @@ class ContentRepositoryImpl @Inject constructor(
 
     override suspend fun postSuggest(userId: Long, message: String, movie: Boolean, tmdbId: Long): ApiResult<Unit> = runCatchingApi {
         remote.postSuggest(userId, message, movie, tmdbId)
+    }
+
+    override suspend fun suggestedExists(tmdbId: Long, movie: Boolean): ApiResult<Boolean> = runCatchingApi {
+        remote.suggestedExists(tmdbId, movie)
     }
 
     override suspend fun episodeMetadata(episodeId: String): ApiResult<EpisodeMetadata> = runCatchingApi {

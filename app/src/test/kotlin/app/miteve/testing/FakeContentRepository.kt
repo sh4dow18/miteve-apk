@@ -55,6 +55,12 @@ class FakeContentRepository(
     override suspend fun search(title: String): ApiResult<List<Content>> =
         ApiResult.Success(contents.filter { it.title.contains(title, ignoreCase = true) })
 
+    override suspend fun allContents(): ApiResult<List<Content>> =
+        if (fail) ApiResult.Error("error") else ApiResult.Success(contents)
+
+    override suspend fun suggestedExists(tmdbId: Long, movie: Boolean): ApiResult<Boolean> =
+        ApiResult.Success(false)
+
     override suspend fun genres(): ApiResult<List<Genre>> = ApiResult.Success(genres)
 
     override suspend fun contentsByGenre(genreId: Long, page: Int): ApiResult<PagedContent> =
