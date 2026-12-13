@@ -92,7 +92,7 @@ fun RegisterTvScreen(
             // ── Formulario (40%) ──
             Column(
                 modifier = Modifier.weight(2f),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 AuthPill(text = "Nuevo usuario")
                 Text(
@@ -181,23 +181,6 @@ fun RegisterTvScreen(
                     loading = state.isLoading,
                     onClick = { viewModel.onIntent(RegisterIntent.Submit) },
                 )
-                AuthDivider()
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "¿Ya tienes cuenta? ",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Gray400,
-                    )
-                    AuthLinkButton(
-                        text = buildAnnotatedString {
-                            withStyle(SpanStyle(textDecoration = TextDecoration.Underline)) {
-                                append("Inicia sesión")
-                            }
-                        },
-                        contentDescription = "Inicia sesión",
-                        onClick = onLogin,
-                    )
-                }
             }
             // ── Marketing (60%) ──
             Column(
