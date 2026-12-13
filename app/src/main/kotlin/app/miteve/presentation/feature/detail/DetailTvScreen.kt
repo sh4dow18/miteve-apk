@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -55,6 +57,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -64,6 +67,7 @@ import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.FilterChip
+import androidx.tv.material3.FilterChipDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.OutlinedButtonDefaults
@@ -196,8 +200,9 @@ private fun DetailTvContent(
             if (state.seasons.isNotEmpty()) {
                 item(key = "seasons-title") {
                     Text(
-                        text = "Episodios",
+                        text = "EPISODIOS",
                         style = MaterialTheme.typography.headlineSmall,
+                        color = OnBackgroundDark,
                         modifier = Modifier.padding(
                             horizontal = TvDimens.safeAreaHorizontal,
                             vertical = TvDimens.sectionTitleVertical,
@@ -215,6 +220,16 @@ private fun DetailTvContent(
                             FilterChip(
                                 selected = season.seasonNumber == state.currentSeason?.seasonNumber,
                                 onClick = { onIntent(DetailIntent.SelectSeason(season.seasonNumber)) },
+                                colors = FilterChipDefaults.colors(
+                                    containerColor = SurfaceVariantDark,
+                                    contentColor = AccentRed,
+                                    focusedContainerColor = OnBackgroundDark,
+                                    focusedContentColor = BackgroundDark,
+                                    selectedContainerColor = AccentRed,
+                                    selectedContentColor = OnBackgroundDark,
+                                    focusedSelectedContainerColor = OnBackgroundDark,
+                                    focusedSelectedContentColor = BackgroundDark,
+                                ),
                             ) {
                                 Text(text = "Temporada ${season.seasonNumber}")
                             }
@@ -232,34 +247,51 @@ private fun DetailTvContent(
                     }
                 }
                 val episodes = state.currentSeason?.episodes.orEmpty()
-                items(episodes, key = { it.id }) { episode ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = TvDimens.safeAreaHorizontal, vertical = 8.dp),
-                    ) {
-                        AsyncImage(
-                            model = episode.cover,
-                            contentDescription = episode.title,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.width(180.dp),
-                        )
-                        Column(
-                            modifier = Modifier.padding(start = 12.dp),
+                itemsIndexed(episodes, key = { _, it -> it.id }) { index, episode ->
+                    Column {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = TvDimens.safeAreaHorizontal, vertical = 8.dp),
                         ) {
                             Text(
-                                text = "${episode.episodeNumber}. ${episode.title}",
-                                style = MaterialTheme.typography.titleMedium,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
+                                text = "${episode.episodeNumber}",
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = Gray400,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.width(40.dp),
                             )
-                            Text(
-                                text = episode.description.ifBlank { "Sin descripción" },
-                                style = MaterialTheme.typography.bodyMedium,
-                                maxLines = 3,
-                                overflow = TextOverflow.Ellipsis,
+                            AsyncImage(
+                                model = episode.cover,
+                                contentDescription = episode.title,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .width(180.dp)
+                                    .aspectRatio(16f / 9f)
+                                    .clip(RoundedCornerShape(8.dp)),
                             )
-                            Row {
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(start = 16.dp),
+                            ) {
+                                Text(
+                                    text = "${episode.episodeNumber}. ${episode.title}",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = OnBackgroundDark,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = episode.description.ifBlank { "Sin descripción" },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = Gray400,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
                                 Button(
                                     onClick = {
                                         onIntent(
@@ -276,7 +308,8 @@ private fun DetailTvContent(
                                         focusedContainerColor = OnBackgroundDark,
                                         focusedContentColor = BackgroundDark,
                                     ),
-                                    modifier = Modifier.padding(top = 8.dp, end = 8.dp),
+                                    scale = ButtonDefaults.scale(focusedScale = 1f),
+                                    modifier = Modifier.padding(end = 8.dp),
                                 ) {
                                     Text(text = "Ver E${episode.episodeNumber}")
                                 }
@@ -301,9 +334,17 @@ private fun DetailTvContent(
                                     onRemove = { dl?.let { onIntent(DetailIntent.RemoveDownload(it.key)) } },
                                     onPause = { dl?.let { onIntent(DetailIntent.PauseDownload(it.key)) } },
                                     onResume = { dl?.let { onIntent(DetailIntent.ResumeDownload(it.key)) } },
-                                    modifier = Modifier.padding(top = 8.dp),
                                 )
                             }
+                        }
+                        if (index < episodes.size - 1) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = TvDimens.safeAreaHorizontal)
+                                    .height(1.dp)
+                                    .background(OnBackgroundDark.copy(alpha = 0.05f)),
+                            )
                         }
                     }
                 }
@@ -859,7 +900,10 @@ private fun DetailTvBulkRow(
     var from by remember(seasonNumber) { mutableStateOf("1") }
     var to by remember(maxEpisode) { mutableStateOf("$maxEpisode") }
     Column(modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal, vertical = 8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Button(
                 onClick = onSeason,
                 colors = ButtonDefaults.colors(
@@ -868,8 +912,9 @@ private fun DetailTvBulkRow(
                     focusedContainerColor = OnBackgroundDark,
                     focusedContentColor = BackgroundDark,
                 ),
+                scale = ButtonDefaults.scale(focusedScale = 1f),
             ) {
-                Text(text = "Descargar T$seasonNumber")
+                Text(text = "Descargar capítulos")
             }
             OutlinedButton(
                 onClick = { expanded = !expanded },
@@ -880,8 +925,14 @@ private fun DetailTvBulkRow(
                     focusedContentColor = BackgroundDark,
                 ),
             ) {
-                Text(text = "Rango ej. 1-10")
+                Text(text = "Rango")
             }
+            Text(
+                text = "Descarga un rango (ej. 1-10). Si algún capítulo falta, se descargarán los demás.",
+                style = MaterialTheme.typography.bodySmall,
+                color = Gray400,
+                modifier = Modifier.weight(1f),
+            )
         }
         if (expanded) {
             Row(
@@ -916,15 +967,11 @@ private fun DetailTvBulkRow(
                         focusedContainerColor = OnBackgroundDark,
                         focusedContentColor = BackgroundDark,
                     ),
+                    scale = ButtonDefaults.scale(focusedScale = 1f),
                 ) {
                     Text(text = "Descargar")
                 }
             }
-            Text(
-                text = "Si algún capítulo falta, se descargarán los demás.",
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(top = 8.dp),
-            )
         }
     }
 }
