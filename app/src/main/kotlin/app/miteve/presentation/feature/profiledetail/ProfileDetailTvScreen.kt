@@ -2,6 +2,7 @@ package app.miteve.presentation.feature.profiledetail
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -218,7 +219,10 @@ fun ProfileDetailTvScreen(
     }
 }
 
-/** Héroe web: degradado rojo, badge PERFIL ACTIVO, avatar con inicial + nombre. */
+/** Héroe web: degradado rojo, badge PERFIL ACTIVO, avatar con inicial + nombre.
+ * La raíz es enfocable sin acción (sin anillo ni escala): así ARRIBA desde
+ * INFORMACIÓN/Historial siempre puede subir a ver la cabecera completa, como
+ * el hero del resto de páginas. */
 @Composable
 private fun ProfileHeroTv(
     name: String,
@@ -229,6 +233,7 @@ private fun ProfileHeroTv(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .focusable()
             .clip(RoundedCornerShape(16.dp))
             .border(1.dp, Gray400.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
             .background(SurfaceVariantDark.copy(alpha = 0.45f)),
