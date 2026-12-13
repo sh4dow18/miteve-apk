@@ -1,25 +1,32 @@
 package app.miteve.data.work
 
 import android.content.Context
+import android.net.Uri
 import androidx.hilt.work.HiltWorker
+import androidx.media3.common.MediaItem
+import androidx.media3.common.StreamKey
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
+import androidx.media3.exoplayer.offline.DownloadHelper
 import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
-import android.net.Uri
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import java.io.IOException
 import app.miteve.data.db.DownloadDao
 import app.miteve.data.download.DownloadManagerHolder
 import app.miteve.data.store.DownloadPrefs
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withContext
 
 @UnstableApi
 @HiltWorker
@@ -50,7 +57,12 @@ class DownloadWorker @AssistedInject constructor(
     private suspend fun doDownload(key: String, url: String): Result {
         dao.updateProgress(key, 5, "DOWNLOADING")
         setProgress(workDataOf(PROGRESS to 5))
-        val request = DownloadRequest.Builder(key, Uri.parse(url)).build()
+        // SD offline espejo web: solo la primera variante <= 720p (o la de
+        // menor bitrate si no hay); resto de pistas completas. Sin resolución
+        // (timeout/fallo) se descarga como antes.
+        val requestBuilder = DownloadRequest.Builder(key, Uri.parse(url))
+        sdStreamKeys(url)?.takeIf { it.isNotEmpty() }?.let { requestBuilder.setStreamKeys(it) }
+        val request = requestBuilder.build()
         val manager = holder.manager
         try {
             DownloadService.sendAddDownload(
@@ -113,9 +125,94 @@ class DownloadWorker @AssistedInject constructor(
         false
     }
 
+    /**
+     * Resuelve las StreamKeys SD del manifiesto (espejo de `useBulkOfflineDownload`
+     * web): por periodo, primera variante de vídeo con altura <= 720 (o la de
+     * menor bitrate si no hay); el resto de pistas (audio/subtítulos) completas.
+     * null si no se pudo resolver (se descarga como antes).
+     */
+    private suspend fun sdStreamKeys(url: String): List<StreamKey>? {
+        var helper: DownloadHelper? = null
+        try {
+            return withTimeoutOrNull(SD_MANIFEST_TIMEOUT_MS) {
+                withContext(Dispatchers.Main) {
+                    val result = CompletableDeferred<List<StreamKey>?>()
+                    try {
+                        helper = DownloadHelper.forMediaItem(applicationContext, MediaItem.fromUri(url))
+                    } catch (_: Exception) {
+                        result.complete(null)
+                        return@withContext result.await()
+                    }
+                    val resolved = helper ?: return@withContext null
+                    resolved.prepare(object : DownloadHelper.Callback {
+                        override fun onPrepared(helper: DownloadHelper) {
+                            val keys = try {
+                                buildSdStreamKeys(helper)
+                            } catch (_: Exception) {
+                                null
+                            }
+                            result.complete(keys)
+                        }
+
+                        override fun onPrepareError(helper: DownloadHelper, e: IOException) {
+                            result.complete(null)
+                        }
+                    })
+                    result.await()
+                }
+            }
+        } catch (_: Exception) {
+            return null
+        } finally {
+            try {
+                helper?.release()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun buildSdStreamKeys(helper: DownloadHelper): List<StreamKey>? {
+        val keys = mutableListOf<StreamKey>()
+        var pickedVideo = false
+        for (period in 0 until helper.periodCount) {
+            val groups = helper.getTrackGroups(period)
+            data class Variant(val group: Int, val track: Int, val height: Int, val bitrate: Int)
+            val videos = mutableListOf<Variant>()
+            for (g in 0 until groups.length) {
+                val group = groups.get(g)
+                for (i in 0 until group.length) {
+                    val format = group.getFormat(i)
+                    if ((format.sampleMimeType ?: "").startsWith("video") && format.height > 0) {
+                        videos.add(Variant(g, i, format.height, format.bitrate))
+                    }
+                }
+            }
+            val chosen = videos.firstOrNull { it.height <= 720 }
+                ?: videos.minWithOrNull(compareBy({ if (it.bitrate > 0) it.bitrate else Int.MAX_VALUE }, { it.height }))
+            if (chosen != null) {
+                keys.add(StreamKey(period, chosen.group, chosen.track))
+                pickedVideo = true
+            }
+            // Resto: todas las pistas no-video (audio, subtítulos, imágenes).
+            for (g in 0 until groups.length) {
+                val group = groups.get(g)
+                val hasVideo = (0 until group.length).any {
+                    (group.getFormat(it).sampleMimeType ?: "").startsWith("video")
+                }
+                if (!hasVideo) {
+                    for (i in 0 until group.length) {
+                        keys.add(StreamKey(period, g, i))
+                    }
+                }
+            }
+        }
+        return if (pickedVideo) keys else null
+    }
+
     companion object {
         const val KEY = "key"
         const val URL = "url"
         const val PROGRESS = "progress"
+        const val SD_MANIFEST_TIMEOUT_MS = 20_000L
     }
 }

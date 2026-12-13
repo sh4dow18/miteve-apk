@@ -6,7 +6,8 @@ package app.miteve.domain.model
  * (ver [TokenStore][app.miteve.data.store.TokenStore]).
  *
  * Cableado real en la app:
- * - [LOW_QUALITY_SD]: calidad inicial del player (SD 360p vía TrackSelector).
+ * - [LOW_QUALITY_SD]: calidad SD inicial del player (variante de menor altura
+ *   del manifiesto vía override explícito, nunca un cap fijo).
  * - [SUBTITLES_OFF]: player arranca sin subtítulos.
  * - [PERSONALIZED_RECS]: muestra/oculta la fila "Recomendado para ti" en Home TV.
  * - [AUTO_SKIP]: el player TV salta intros solo usando EpisodeMetadata

@@ -59,7 +59,7 @@ sealed interface PlayerIntent {
 
     data class SelectQuality(val option: QualityOption) : PlayerIntent
 
-    /** Solo TV: aplica SD=360p / Full HD=1080p (el phone conserva su mapeo). */
+    /** Solo TV: SD = variante más baja del manifiesto; Full HD = tope 1080p. */
     data class SelectTvQuality(val option: QualityOption) : PlayerIntent
 
     data object ToggleSubtitles : PlayerIntent

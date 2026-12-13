@@ -140,7 +140,7 @@ fun ProfileTvScreen(
                 )
                 TvSettingRowTv(
                     title = "Calidad reducida por defecto (SD)",
-                    subtitle = "El reproductor inicia siempre en SD 360p",
+                    subtitle = "El reproductor inicia en la variante de menor calidad",
                     checked = state.prefs.lowQualitySd,
                     onToggle = { viewModel.onIntent(ProfileIntent.TogglePref(PrefField.LOW_QUALITY_SD)) },
                 )

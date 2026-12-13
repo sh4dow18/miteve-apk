@@ -95,8 +95,9 @@ private val TvQualityOrange = Color(0xFFFBBF24)
  * propios (sin controlador nativo): top-bar (volver + píldora de resolución +
  * título), transporte a la izquierda (play, −10s, +10s, mute), píldora de
  * calidad REAL en reproducción (AUTO / SD naranja / Full HD azul) con panel
- * (Automático + SD 360p + Full HD 1080p con bitrate real; el selector aplica
- * maxVideoSize 360p/1080p o control ABR vía TrackSelector), seekbar roja con tiempos en los extremos y título centrado
+ * (Automático + SD + Full HD 1080p con bitrate real; SD = override a la
+ * variante más baja del manifiesto, sin caps fijos que rompan el decoder),
+ * seekbar roja con tiempos en los extremos y título centrado
  * pequeño, e iconos derecha (siguiente si hay, subtítulos, ajustes). 100%
  * D-pad: foco inicial en play, auto-ocultado tras 4s sin teclas, cualquier
  * tecla muestra; BACK sale (o cierra el panel si está abierto).
@@ -975,20 +976,28 @@ private fun optionBitrate(player: ExoPlayer?, option: QualityOption): String? {
     if (player == null || option == QualityOption.AUTO) {
         return null
     }
-    var best = -1
+    var sdHeight = Int.MAX_VALUE
+    var sdBitrate = -1
+    var hdBitrate = -1
     player.currentTracks.groups.forEach { group ->
         repeat(group.length) { i ->
             val format = group.getTrackFormat(i)
-            if ((format.sampleMimeType ?: "").startsWith("video")) {
-                val h = format.height
-                // Contraint TV: SD fija 360p, Full HD fija 1080p.
-                val matches = if (option == QualityOption.SD) h in 1..480 else h >= 720
-                if (matches && format.bitrate > best) {
-                    best = format.bitrate
+            if ((format.sampleMimeType ?: "").startsWith("video") && format.height > 0) {
+                // SD = variante más baja (espejo del pickLowestVariant web).
+                if (format.height < sdHeight ||
+                    (format.height == sdHeight && format.bitrate > 0 && (sdBitrate < 0 || format.bitrate < sdBitrate))
+                ) {
+                    sdHeight = format.height
+                    sdBitrate = format.bitrate
+                }
+                // HD = tope 1080p: mejor bitrate sin pasarse.
+                if (format.height <= 1080 && format.bitrate > hdBitrate) {
+                    hdBitrate = format.bitrate
                 }
             }
         }
     }
+    val best = if (option == QualityOption.SD) sdBitrate else hdBitrate
     return if (best > 0) "%.1f Mbps".format(best / 1e6) else null
 }
 
