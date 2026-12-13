@@ -5,9 +5,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.Tv
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,9 +43,11 @@ import app.miteve.core.ui.components.MiteveEmptyTv
 import app.miteve.core.ui.components.MiteveErrorTv
 import app.miteve.core.ui.components.MiteveLoadingTv
 import app.miteve.core.ui.theme.AccentRed
+import app.miteve.core.ui.theme.BackgroundDark
 import app.miteve.core.ui.theme.Gray400
 import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.theme.SearchFieldBackground
+import app.miteve.core.ui.theme.SurfaceVariantDark
 import app.miteve.core.ui.tv.tvSafeArea
 import app.miteve.domain.model.TmdbTitle
 import app.miteve.presentation.components.ContentRowTv
@@ -113,27 +120,78 @@ private fun SuggestTvContent(
                     color = OnBackgroundDark,
                     modifier = Modifier.weight(1f),
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(end = 12.dp),
+                ) {
                     val chipColors = FilterChipDefaults.colors(
+                        containerColor = SurfaceVariantDark,
+                        contentColor = OnBackgroundDark,
+                        focusedContainerColor = OnBackgroundDark,
+                        focusedContentColor = BackgroundDark,
                         selectedContainerColor = AccentRed,
                         selectedContentColor = OnBackgroundDark,
-                        focusedSelectedContainerColor = AccentRed,
-                        focusedSelectedContentColor = OnBackgroundDark,
+                        focusedSelectedContainerColor = OnBackgroundDark,
+                        focusedSelectedContentColor = BackgroundDark,
                     )
                     FilterChip(
                         selected = state.movie,
                         onClick = { onIntent(SuggestIntent.Type(true)) },
                         modifier = Modifier.focusRequester(tabsFocus),
                         colors = chipColors,
+                        shape = FilterChipDefaults.shape(
+                            RoundedCornerShape(50),
+                            RoundedCornerShape(50),
+                            RoundedCornerShape(50),
+                            RoundedCornerShape(50),
+                            RoundedCornerShape(50),
+                            RoundedCornerShape(50),
+                            RoundedCornerShape(50),
+                            RoundedCornerShape(50),
+                            RoundedCornerShape(50),
+                            RoundedCornerShape(50),
+                        ),
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Filled.Movie,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        },
                     ) {
-                        Text(text = "Películas")
+                        Text(
+                            text = "Películas",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
                     }
                     FilterChip(
                         selected = !state.movie,
                         onClick = { onIntent(SuggestIntent.Type(false)) },
                         colors = chipColors,
+                        shape = FilterChipDefaults.shape(
+                            RoundedCornerShape(50),
+                            RoundedCornerShape(50),
+                            RoundedCornerShape(50),
+                            RoundedCornerShape(50),
+                            RoundedCornerShape(50),
+                            RoundedCornerShape(50),
+                            RoundedCornerShape(50),
+                            RoundedCornerShape(50),
+                            RoundedCornerShape(50),
+                            RoundedCornerShape(50),
+                        ),
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Filled.Tv,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        },
                     ) {
-                        Text(text = "Series")
+                        Text(
+                            text = "Series",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
                     }
                 }
             }

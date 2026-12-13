@@ -15,6 +15,8 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -114,6 +117,8 @@ private fun BrowseTvContent(
     val scope = rememberCoroutineScope()
     val showFullHero: () -> Unit = { scope.launch { heroBiv.bringIntoView() } }
     var backFocused by remember { mutableStateOf(false) }
+    var muted by rememberSaveable { mutableStateOf(true) }
+    var muteFocused by remember { mutableStateOf(false) }
     when {
         state.isLoading -> MiteveLoadingTv()
         detail == null -> MiteveErrorTv(
@@ -147,7 +152,7 @@ private fun BrowseTvContent(
                     if (detail.trailerKey.isNotBlank()) {
                         TvTrailerPlayer(
                             url = detail.trailerKey,
-                            muted = true,
+                            muted = muted,
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
@@ -201,14 +206,49 @@ private fun BrowseTvContent(
                             modifier = Modifier.size(20.dp),
                         )
                     }
+                    if (detail.trailerKey.isNotBlank()) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(top = 16.dp, end = 16.dp),
+                        ) {
+                            Button(
+                                onClick = { muted = !muted },
+                                colors = ButtonDefaults.colors(
+                                    containerColor = if (muteFocused) OnBackgroundDark else Color(0xFF6B7280).copy(alpha = 0.7f),
+                                    contentColor = if (muteFocused) BackgroundDark else OnBackgroundDark,
+                                    focusedContainerColor = OnBackgroundDark,
+                                    focusedContentColor = BackgroundDark,
+                                ),
+                                contentPadding = PaddingValues(12.dp),
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .onFocusChanged {
+                                        muteFocused = it.isFocused
+                                        if (it.isFocused) showFullHero()
+                                    },
+                            ) {
+                                Icon(
+                                    imageVector = if (muted) {
+                                        Icons.AutoMirrored.Filled.VolumeOff
+                                    } else {
+                                        Icons.AutoMirrored.Filled.VolumeUp
+                                    },
+                                    contentDescription = if (muted) "Activar sonido" else "Silenciar",
+                                    tint = if (muteFocused) BackgroundDark else OnBackgroundDark,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
+                    }
                     Column(
                         modifier = Modifier
                             .align(Alignment.BottomStart)
                             .fillMaxWidth()
                             .padding(
-                                start = TvDimens.safeAreaHorizontal,
-                                end = 24.dp,
-                                top = 16.dp,
+                                start = TvDimens.safeAreaHorizontal + 8.dp,
+                                end = 280.dp,
+                                top = 24.dp,
                                 bottom = 96.dp,
                             ),
                     ) {
