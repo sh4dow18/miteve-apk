@@ -360,9 +360,13 @@ private fun TvActionRowTv(
             imageVector = icon,
             contentDescription = null,
             tint = if (focused) BackgroundDark else Gray400,
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier.size(32.dp),
         )
-        Column(modifier = Modifier.weight(1f)) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 12.dp),
+        ) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
