@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -382,20 +383,26 @@ private fun ProfileInfoRowTv(
             )
         }
         if (onEdit != null) {
+            // El Icon de material3 no hereda el contentColor del Button tv:
+            // sin tint propio quedaba blanco sobre blanco en foco.
+            var editFocused by remember { mutableStateOf(false) }
             Button(
                 onClick = onEdit,
                 colors = ButtonDefaults.colors(
-                    containerColor = AccentRed,
-                    contentColor = OnBackgroundDark,
+                    containerColor = if (editFocused) OnBackgroundDark else AccentRed,
+                    contentColor = if (editFocused) BackgroundDark else OnBackgroundDark,
                     focusedContainerColor = OnBackgroundDark,
                     focusedContentColor = BackgroundDark,
                 ),
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-                modifier = Modifier.heightIn(min = 40.dp),
+                modifier = Modifier
+                    .heightIn(min = 40.dp)
+                    .onFocusChanged { editFocused = it.isFocused },
             ) {
                 androidx.compose.material3.Icon(
                     imageVector = Icons.Filled.Edit,
                     contentDescription = "Editar nombre",
+                    tint = if (editFocused) BackgroundDark else OnBackgroundDark,
                     modifier = Modifier.size(18.dp),
                 )
             }

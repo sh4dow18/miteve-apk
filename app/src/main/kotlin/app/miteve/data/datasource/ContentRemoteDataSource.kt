@@ -5,6 +5,7 @@ import app.miteve.data.api.dto.BugReportRequestDto
 import app.miteve.data.api.dto.CommentRequestDto
 import app.miteve.data.api.dto.SuggestRequestDto
 import app.miteve.data.mapper.toDomain
+import app.miteve.data.mapper.tmdbImage
 import app.miteve.domain.model.Container
 import app.miteve.domain.model.Content
 import app.miteve.domain.model.EpisodeMetadata
@@ -114,7 +115,9 @@ class ContentRemoteDataSource @Inject constructor(
                 id = it.id,
                 contentId = it.content.id,
                 title = it.content.title,
-                cover = it.content.cover,
+                // El cover del historial llegaba crudo (ruta relativa TMDB);
+                // se resuelve igual que el resto de mappers (ver fix 4025eb7).
+                cover = tmdbImage(it.content.cover),
                 timeSeconds = it.time,
                 viewedAt = it.viewedAt,
                 viewCount = it.viewCount,
