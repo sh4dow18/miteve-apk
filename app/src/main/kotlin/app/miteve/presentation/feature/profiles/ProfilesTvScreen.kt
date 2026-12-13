@@ -1,17 +1,22 @@
 package app.miteve.presentation.feature.profiles
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -19,18 +24,26 @@ import androidx.compose.material3.Text as PhoneText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
-import androidx.tv.material3.Card
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
@@ -41,6 +54,8 @@ import app.miteve.core.ui.components.MiteveErrorTv
 import app.miteve.core.ui.components.MiteveLoadingTv
 import app.miteve.core.ui.theme.AccentRed
 import app.miteve.core.ui.theme.BackgroundDark
+import app.miteve.core.ui.theme.CtaGradientColors
+import app.miteve.core.ui.theme.Gray300
 import app.miteve.core.ui.theme.Gray400
 import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.theme.SearchFieldBackground
@@ -49,8 +64,10 @@ import app.miteve.core.ui.tv.tvSafeArea
 import coil.compose.AsyncImage
 
 /**
- * Espejo web de profile/switch: título, grid de avatares navegable por filas
- * con tarjeta de Agregar y alta inline (sin modal en TV). Mismos textos e
+ * Espejo web de profile/switch: título, fila horizontal centrada de avatares
+ * cuadrados con degradado rojo (token CtaGradientColors), iniciales blancas
+ * y nombre debajo; tarjeta de Agregar y alta inline (sin modal en TV).
+ * Foco = borde blanco grueso sin zoom ni cambio de fondo. Mismos textos e
  * intents que phone.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
@@ -92,78 +109,35 @@ fun ProfilesTvScreen(
             if (state.profiles.isEmpty()) {
                 MiteveEmptyTv(message = "Sin perfiles")
             }
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(3),
-                verticalArrangement = Arrangement.spacedBy(TvDimens.cardSpacing),
-                horizontalArrangement = Arrangement.spacedBy(TvDimens.cardSpacing),
+            // Fila horizontal centrada estilo web: avatares cuadrados con
+            // degradado rojo, iniciales centradas y nombre DEBAJO.
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(
+                    TvDimens.cardSpacing,
+                    Alignment.CenterHorizontally,
+                ),
                 contentPadding = PaddingValues(bottom = TvDimens.cardSpacing),
-                modifier = Modifier.weight(1f, fill = false),
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                    items(state.profiles, key = { it.id }) { profile ->
-                        Card(
-                            onClick = { viewModel.onIntent(ProfilesIntent.Select(profile)) },
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(24.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                if (profile.avatar.isNullOrBlank()) {
-                                    Box(
-                                        modifier = Modifier.size(80.dp),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Text(
-                                            text = profile.name.take(2).uppercase(),
-                                            style = MaterialTheme.typography.headlineMedium,
-                                            color = OnBackgroundDark,
-                                        )
-                                    }
-                                } else {
-                                    AsyncImage(
-                                        model = profile.avatar,
-                                        contentDescription = profile.name,
-                                        modifier = Modifier.size(80.dp),
-                                    )
-                                }
-                                Text(
-                                    text = profile.name,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = OnBackgroundDark,
-                                    modifier = Modifier.padding(top = 8.dp),
-                                )
-                            }
-                        }
-                    }
-                    if (state.profiles.size < 5) {
-                        item(key = "add") {
-                            Card(
-                                onClick = { viewModel.onIntent(ProfilesIntent.OpenDialog) },
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(24.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                ) {
-                                    Box(
-                                        modifier = Modifier.size(80.dp),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Text(
-                                            text = "+",
-                                            style = MaterialTheme.typography.headlineMedium,
-                                            color = OnBackgroundDark,
-                                        )
-                                    }
-                                    Text(
-                                        text = "Agregar",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = OnBackgroundDark,
-                                        modifier = Modifier.padding(top = 8.dp),
-                                    )
-                                }
-                            }
-                        }
+                items(state.profiles, key = { it.id }) { profile ->
+                    ProfileAvatarTv(
+                        name = profile.name,
+                        avatarUrl = profile.avatar,
+                        placeholder = profile.name.take(2).uppercase(),
+                        onClick = { viewModel.onIntent(ProfilesIntent.Select(profile)) },
+                    )
+                }
+                if (state.profiles.size < 5) {
+                    item(key = "add") {
+                        ProfileAvatarTv(
+                            name = "Agregar",
+                            avatarUrl = null,
+                            placeholder = "+",
+                            onClick = { viewModel.onIntent(ProfilesIntent.OpenDialog) },
+                        )
                     }
                 }
+            }
             if (state.showDialog) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -231,5 +205,63 @@ fun ProfilesTvScreen(
                 }
             }
         }
+    }
+}
+
+/** Avatar estilo web: cuadrado 160dp redondeado con degradado rojo e inicial;
+ * nombre debajo en texto claro. Foco = borde blanco grueso, sin zoom. */
+@Composable
+private fun ProfileAvatarTv(
+    name: String,
+    avatarUrl: String?,
+    placeholder: String,
+    onClick: () -> Unit,
+) {
+    var focused by remember { mutableStateOf(false) }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.onFocusChanged { focused = it.isFocused },
+    ) {
+        Box(
+            modifier = Modifier
+                .size(160.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(Brush.linearGradient(CtaGradientColors))
+                .border(
+                    width = if (focused) 4.dp else 0.dp,
+                    color = if (focused) OnBackgroundDark else Color.Transparent,
+                    shape = RoundedCornerShape(16.dp),
+                )
+                .focusable()
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onClick,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (avatarUrl.isNullOrBlank()) {
+                Text(
+                    text = placeholder,
+                    style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
+                    color = OnBackgroundDark,
+                )
+            } else {
+                AsyncImage(
+                    model = avatarUrl,
+                    contentDescription = name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+        Text(
+            text = name,
+            style = MaterialTheme.typography.titleMedium,
+            color = if (focused) OnBackgroundDark else Gray300,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 12.dp),
+        )
     }
 }
