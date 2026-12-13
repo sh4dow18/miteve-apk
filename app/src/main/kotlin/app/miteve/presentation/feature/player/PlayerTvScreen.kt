@@ -523,8 +523,18 @@ private fun PlayerTvReady(
                         TvPlayerIconButton(
                             onClick = { onIntent(PlayerIntent.ToggleSubtitles) },
                             imageVector = Icons.Filled.ClosedCaption,
-                            contentDescription = "Subtítulos",
-                            dimmed = !state.subtitlesEnabled,
+                            contentDescription = if (state.subtitlesEnabled) {
+                                "Ocultar subtítulos"
+                            } else {
+                                "Mostrar subtítulos"
+                            },
+                            iconContent = { tint ->
+                                CcIcon(
+                                    enabled = state.subtitlesEnabled,
+                                    tint = tint,
+                                    modifier = Modifier.size(28.dp),
+                                )
+                            },
                         )
                         TvPlayerIconButton(
                             onClick = { qualityOpen = !qualityOpen },
@@ -562,6 +572,7 @@ private fun TvPlayerIconButton(
     focusRequester: FocusRequester? = null,
     dimmed: Boolean = false,
     iconSize: androidx.compose.ui.unit.Dp = 28.dp,
+    iconContent: @Composable ((tint: Color) -> Unit)? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
     Button(
@@ -578,18 +589,51 @@ private fun TvPlayerIconButton(
             .onFocusChanged { focused = it.isFocused }
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier),
     ) {
+        val tint = if (focused) {
+            BackgroundDark
+        } else if (dimmed) {
+            Gray400
+        } else {
+            OnBackgroundDark
+        }
+        if (iconContent != null) {
+            iconContent(tint)
+        } else {
+            androidx.compose.material3.Icon(
+                imageVector = imageVector,
+                contentDescription = contentDescription,
+                tint = tint,
+                modifier = Modifier.size(iconSize),
+            )
+        }
+    }
+}
+
+/** CC con slash diagonal cuando los subtítulos están desactivados (ref web). */
+@Composable
+private fun CcIcon(
+    enabled: Boolean,
+    tint: Color,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
         androidx.compose.material3.Icon(
-            imageVector = imageVector,
-            contentDescription = contentDescription,
-            tint = if (focused) {
-                BackgroundDark
-            } else if (dimmed) {
-                Gray400
-            } else {
-                OnBackgroundDark
-            },
-            modifier = Modifier.size(iconSize),
+            imageVector = Icons.Filled.ClosedCaption,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.fillMaxSize(),
         )
+        if (!enabled) {
+            androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
+                drawLine(
+                    color = tint,
+                    start = androidx.compose.ui.geometry.Offset(0f, 0f),
+                    end = androidx.compose.ui.geometry.Offset(size.width, size.height),
+                    strokeWidth = size.minDimension / 7f,
+                    cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                )
+            }
+        }
     }
 }
 
