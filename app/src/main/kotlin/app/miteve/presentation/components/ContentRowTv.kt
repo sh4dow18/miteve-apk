@@ -7,16 +7,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.theme.TvDimens
 import app.miteve.domain.model.Content
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -31,6 +37,7 @@ fun ContentRowTv(
     if (items.isEmpty()) {
         return
     }
+    val scope = rememberCoroutineScope()
     Column(
         modifier = modifier,
     ) {
@@ -60,12 +67,23 @@ fun ContentRowTv(
             },
         ) {
             items(items, key = { it.id }) { item ->
+                // Seguimiento del foco (patrón BringIntoViewRequester del hero):
+                // al enfocar una card la fila desplaza y queda visible. Si ya
+                // está visible es no-op, así que no interfiere con el resto.
+                val cardBiv = remember { BringIntoViewRequester() }
                 ContentCardTv(
                     title = item.title,
                     artworkUrl = item.displayArtwork,
                     progress = item.progress,
                     onClick = { onItemClick(item.id) },
                     timeLabel = timeLabelFor(item),
+                    modifier = Modifier
+                        .bringIntoViewRequester(cardBiv)
+                        .onFocusChanged {
+                            if (it.isFocused) {
+                                scope.launch { cardBiv.bringIntoView() }
+                            }
+                        },
                 )
             }
         }
