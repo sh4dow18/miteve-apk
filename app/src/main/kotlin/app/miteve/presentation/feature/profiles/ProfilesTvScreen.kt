@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,13 +79,19 @@ fun ProfilesTvScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val focusRequester = remember { FocusRequester() }
+    var initialFocusDone by rememberSaveable { mutableStateOf(false) }
     val errorMessage = state.message
     val latestOnDone by rememberUpdatedState(onDone)
     LaunchedEffect(viewModel) {
         viewModel.onSelected = { latestOnDone() }
     }
-    LaunchedEffect(Unit) {
-        focusRequester.requestFocus()
+    // El foco inicial va al primer avatar (la Column raíz no es enfocable,
+    // pedirle foco era no-op y dejaba al D-pad sin nada que mover).
+    LaunchedEffect(state.profiles) {
+        if (!initialFocusDone && state.profiles.isNotEmpty()) {
+            initialFocusDone = true
+            focusRequester.requestFocus()
+        }
     }
     when {
         state.isLoading -> MiteveLoadingTv()
@@ -96,8 +103,7 @@ fun ProfilesTvScreen(
         else -> Column(
             modifier = Modifier
                 .fillMaxSize()
-                .tvSafeArea()
-                .focusRequester(focusRequester),
+                .tvSafeArea(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
@@ -120,12 +126,13 @@ fun ProfilesTvScreen(
                 contentPadding = PaddingValues(bottom = TvDimens.cardSpacing),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                items(state.profiles, key = { it.id }) { profile ->
+                itemsIndexed(state.profiles, key = { _, it -> it.id }) { index, profile ->
                     ProfileAvatarTv(
                         name = profile.name,
                         avatarUrl = profile.avatar,
                         placeholder = profile.name.take(2).uppercase(),
                         onClick = { viewModel.onIntent(ProfilesIntent.Select(profile)) },
+                        focusRequester = if (index == 0) focusRequester else null,
                     )
                 }
                 if (state.profiles.size < 5) {
@@ -217,6 +224,7 @@ private fun ProfileAvatarTv(
     avatarUrl: String?,
     placeholder: String,
     onClick: () -> Unit,
+    focusRequester: FocusRequester? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
     Column(
@@ -234,6 +242,7 @@ private fun ProfileAvatarTv(
                     shape = RoundedCornerShape(16.dp),
                 )
                 .focusable()
+                .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
