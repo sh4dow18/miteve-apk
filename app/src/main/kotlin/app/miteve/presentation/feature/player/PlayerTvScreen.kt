@@ -160,6 +160,10 @@ private fun PlayerTvReady(
     // Height del formato de video RENDERIZADO ahora mismo (no el máximo del
     // set ABR): listener + valor inicial, con refresco en el sondeo.
     var videoH by remember(player) { mutableStateOf(player?.videoFormat?.height ?: 0) }
+    // Scrub con preview (espejo web): ←/→ mueven una posición previa sin seek;
+    // el seek real solo ocurre en CENTER o al soltar el foco. Mientras hay
+    // preview, barra y tiempos reflejan la previa; al confirmar, seek.
+    var scrubPreviewMs by remember(player) { mutableStateOf<Long?>(null) }
     DisposableEffect(player) {
         val listener = object : Player.Listener {
             override fun onVideoSizeChanged(videoSize: VideoSize) {
@@ -204,13 +208,19 @@ private fun PlayerTvReady(
             }
         }
     }
-    // Auto-ocultar: solo reproduciendo, sin panel abierto ni fin visible.
+    // Auto-ocultar: solo reproduciendo, sin panel abierto ni fin visible. Si se
+    // oculta con preview pendiente, se confirma (intención clara del usuario).
     LaunchedEffect(interaction, state.isPlaying, qualityOpen, state.ended) {
         if (!state.isPlaying || qualityOpen || state.ended) {
             controlsVisible = true
             return@LaunchedEffect
         }
         delay(HIDE_DELAY_MS)
+        scrubPreviewMs?.let { target ->
+            player?.seekTo(target)
+            posMs = target
+            scrubPreviewMs = null
+        }
         controlsVisible = false
     }
     LaunchedEffect(qualityOpen) {
@@ -225,6 +235,21 @@ private fun PlayerTvReady(
         p.seekTo((p.currentPosition + deltaMs).coerceIn(0, d))
         posMs = p.currentPosition
     }
+
+    // Scrub con preview (espejo web): ←/→ mueven una posición previa sin seek;
+    // el seek real solo ocurre en CENTER o al soltar el foco. Mientras hay
+    // preview, barra y tiempos reflejan la previa; al confirmar, seek.
+    fun scrubBy(deltaMs: Long) {
+        val d = durMs.takeIf { it > 0 } ?: return
+        scrubPreviewMs = ((scrubPreviewMs ?: posMs) + deltaMs).coerceIn(0, d)
+    }
+    fun commitScrub() {
+        val target = scrubPreviewMs ?: return
+        player?.seekTo(target)
+        posMs = target
+        scrubPreviewMs = null
+    }
+    val shownPosMs = scrubPreviewMs ?: posMs
 
     val overlayAlpha = if (controlsVisible) 1f else 0f
     Box(
@@ -406,10 +431,12 @@ private fun PlayerTvReady(
                     }
                 }
                 TvSeekBar(
-                    posMs = posMs,
+                    posMs = shownPosMs,
+                    previewMs = scrubPreviewMs,
                     durMs = durMs,
                     bufferedPct = bufferedPct,
-                    onSeekBy = ::seekBy,
+                    onScrubBy = ::scrubBy,
+                    onScrubCommit = ::commitScrub,
                 )
                 Row(
                     modifier = Modifier
@@ -418,7 +445,7 @@ private fun PlayerTvReady(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = fmtTime(posMs),
+                        text = fmtTime(shownPosMs),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                         color = OnBackgroundDark,
                     )
@@ -722,80 +749,142 @@ private fun QualityRow(
     }
 }
 
-/** Seekbar roja con thumb siempre visible; D-pad ←/→ salta ∓10s. */
+/** Seekbar roja con thumb siempre visible y burbuja de preview estilo web
+ * (píldora oscura "▶ mm:ss" sobre el thumb). Foco visible: anillo + thumb
+ * grande; reposo intacto. ←/→ mueven preview ±10s sin seek; CENTER confirma;
+ * al soltar el foco se confirma la preview pendiente. */
 @Composable
 private fun TvSeekBar(
     posMs: Long,
+    previewMs: Long?,
     durMs: Long,
     bufferedPct: Int,
-    onSeekBy: (Long) -> Unit,
+    onScrubBy: (Long) -> Unit,
+    onScrubCommit: () -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
     val progress = if (durMs > 0) (posMs.toFloat() / durMs).coerceIn(0f, 1f) else 0f
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .height(40.dp)
             .focusable()
-            .onFocusChanged { focused = it.isFocused }
+            .onFocusChanged {
+                val wasFocused = focused
+                focused = it.isFocused
+                // Al soltar el foco se confirma la preview pendiente.
+                if (wasFocused && !it.isFocused && previewMs != null) {
+                    onScrubCommit()
+                }
+            }
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) {
                     return@onPreviewKeyEvent false
                 }
                 when (event.key) {
                     Key.DirectionLeft -> {
-                        onSeekBy(-SEEK_MS)
+                        onScrubBy(-SEEK_MS)
                         true
                     }
                     Key.DirectionRight -> {
-                        onSeekBy(SEEK_MS)
+                        onScrubBy(SEEK_MS)
                         true
+                    }
+                    Key.DirectionCenter, Key.Enter -> {
+                        if (previewMs != null) {
+                            onScrubCommit()
+                            true
+                        } else {
+                            false
+                        }
                     }
                     else -> false
                 }
-            }
-            .border(
-                width = if (focused) 2.dp else 0.dp,
-                color = if (focused) OnBackgroundDark else Color.Transparent,
-                shape = RoundedCornerShape(8.dp),
-            ),
-        contentAlignment = Alignment.Center,
+            },
     ) {
+        // Burbuja: visible con preview (tiempo previo) o con foco (tiempo real).
+        if (previewMs != null || focused) {
+            Row(modifier = Modifier.fillMaxWidth()) {
+                val weight = progress.coerceIn(0f, 1f)
+                if (weight > 0f) {
+                    Spacer(modifier = Modifier.weight(weight))
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(BackgroundDark.copy(alpha = 0.9f))
+                        .border(
+                            1.dp,
+                            OnBackgroundDark.copy(alpha = 0.2f),
+                            RoundedCornerShape(12.dp),
+                        )
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                ) {
+                    Text(
+                        text = "▶ ${fmtTime(previewMs ?: posMs)}",
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = OnBackgroundDark,
+                        maxLines = 1,
+                    )
+                }
+                if (weight < 1f) {
+                    Spacer(modifier = Modifier.weight(1f - weight))
+                }
+            }
+        }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(6.dp)
-                .clip(RoundedCornerShape(50))
-                .background(OnBackgroundDark.copy(alpha = 0.15f)),
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(bufferedPct.coerceIn(0, 100) / 100f)
-                .height(6.dp)
-                .clip(RoundedCornerShape(50))
-                .background(OnBackgroundDark.copy(alpha = 0.25f))
-                .align(Alignment.CenterStart),
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(progress.coerceAtLeast(0.001f))
-                .height(6.dp)
-                .clip(RoundedCornerShape(50))
-                .background(AccentRed)
-                .align(Alignment.CenterStart),
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(progress.coerceAtLeast(0.001f))
-                .align(Alignment.CenterStart),
-            contentAlignment = Alignment.CenterEnd,
+                .height(40.dp)
+                .border(
+                    width = if (focused) 2.dp else 0.dp,
+                    color = if (focused) OnBackgroundDark else Color.Transparent,
+                    shape = RoundedCornerShape(8.dp),
+                ),
+            contentAlignment = Alignment.Center,
         ) {
             Box(
                 modifier = Modifier
-                    .size(20.dp)
+                    .fillMaxWidth()
+                    .height(if (focused) 8.dp else 6.dp)
                     .clip(RoundedCornerShape(50))
-                    .background(OnBackgroundDark),
+                    .background(OnBackgroundDark.copy(alpha = 0.15f)),
             )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(bufferedPct.coerceIn(0, 100) / 100f)
+                    .height(if (focused) 8.dp else 6.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(OnBackgroundDark.copy(alpha = 0.25f))
+                    .align(Alignment.CenterStart),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(progress.coerceAtLeast(0.001f))
+                    .height(if (focused) 8.dp else 6.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(AccentRed)
+                    .align(Alignment.CenterStart),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(progress.coerceAtLeast(0.001f))
+                    .align(Alignment.CenterStart),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(if (focused) 26.dp else 20.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(OnBackgroundDark)
+                        .then(
+                            if (focused) {
+                                Modifier.border(2.dp, AccentRed, RoundedCornerShape(50))
+                            } else {
+                                Modifier
+                            },
+                        ),
+                )
+            }
         }
     }
 }
