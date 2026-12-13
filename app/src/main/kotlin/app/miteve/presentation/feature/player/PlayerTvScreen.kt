@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,7 +21,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.Forward10
@@ -86,11 +86,12 @@ private const val HIDE_DELAY_MS = 4_000L
 /**
  * Player TV espejo de PlayerTV web: video a pantalla completa con controles
  * propios (sin controlador nativo): top-bar (volver + píldora de resolución +
- * título), transporte central (−10s, play/pausa grande, +10s, siguiente
- * episodio si hay), píldora de calidad con panel (Automático + niveles con
- * bitrate real del manifiesto), seekbar roja con tiempos y título centrado, e
- * iconos (mute, subtítulos, ajustes, salir). 100% D-pad: foco inicial en
- * play/pausa, auto-ocultado tras 4s sin teclas, cualquier tecla muestra.
+ * título), transporte a la izquierda (play, −10s, +10s, mute), píldora de
+ * calidad con panel (Automático + SD + Full HD con bitrate real del
+ * manifiesto), seekbar roja con tiempos en los extremos y título centrado
+ * pequeño, e iconos derecha (siguiente si hay, subtítulos, ajustes). 100%
+ * D-pad: foco inicial en play, auto-ocultado tras 4s sin teclas, cualquier
+ * tecla muestra; BACK sale (o cierra el panel si está abierto).
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -276,7 +277,7 @@ private fun PlayerTvReady(
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
                             text = state.content.title,
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                             color = OnBackgroundDark,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -400,7 +401,7 @@ private fun PlayerTvReady(
                     )
                     Text(
                         text = state.content.title,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = White90,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -415,63 +416,31 @@ private fun PlayerTvReady(
                         color = Gray400,
                     )
                 }
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 8.dp),
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    // Transporte central: −10s, play grande, +10s (+siguiente).
+                    // Transporte a la izquierda como la web: play, −10s, +10s, mute.
                     Row(
-                        modifier = Modifier.align(Alignment.Center),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
+                        TvPlayerIconButton(
+                            onClick = { onIntent(PlayerIntent.TogglePlay) },
+                            imageVector = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                            contentDescription = if (state.isPlaying) "Pausar" else "Reproducir",
+                            focusRequester = playFocus,
+                        )
                         TvPlayerIconButton(
                             onClick = { seekBy(-SEEK_MS) },
                             imageVector = Icons.Filled.Replay10,
                             contentDescription = "Retroceder 10 segundos",
                         )
-                        var playFocused by remember { mutableStateOf(false) }
-                        Button(
-                            onClick = { onIntent(PlayerIntent.TogglePlay) },
-                            colors = ButtonDefaults.colors(
-                                containerColor = if (playFocused) OnBackgroundDark else AccentRed,
-                                contentColor = if (playFocused) BackgroundDark else OnBackgroundDark,
-                                focusedContainerColor = OnBackgroundDark,
-                                focusedContentColor = BackgroundDark,
-                            ),
-                            contentPadding = PaddingValues(20.dp),
-                            modifier = Modifier
-                                .size(72.dp)
-                                .focusRequester(playFocus)
-                                .onFocusChanged { playFocused = it.isFocused },
-                        ) {
-                            androidx.compose.material3.Icon(
-                                imageVector = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                                contentDescription = if (state.isPlaying) "Pausar" else "Reproducir",
-                                tint = if (playFocused) BackgroundDark else OnBackgroundDark,
-                                modifier = Modifier.size(40.dp),
-                            )
-                        }
                         TvPlayerIconButton(
                             onClick = { seekBy(SEEK_MS) },
                             imageVector = Icons.Filled.Forward10,
                             contentDescription = "Adelantar 10 segundos",
                         )
-                        if (state.nextEpisode != null) {
-                            TvPlayerIconButton(
-                                onClick = { onIntent(PlayerIntent.PlayNext) },
-                                imageVector = Icons.Filled.FastForward,
-                                contentDescription = "Siguiente episodio",
-                            )
-                        }
-                    }
-                    // Iconos derecha: mute, subtítulos, ajustes, salir.
-                    Row(
-                        modifier = Modifier.align(Alignment.CenterEnd),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
                         TvPlayerIconButton(
                             onClick = {
                                 val p = player ?: return@TvPlayerIconButton
@@ -485,6 +454,20 @@ private fun PlayerTvReady(
                             },
                             contentDescription = if (muted) "Activar sonido" else "Silenciar",
                         )
+                    }
+                    Spacer(modifier = Modifier.weight(1f))
+                    // Iconos derecha: siguiente (si hay), subtítulos, ajustes.
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        if (state.nextEpisode != null) {
+                            TvPlayerIconButton(
+                                onClick = { onIntent(PlayerIntent.PlayNext) },
+                                imageVector = Icons.Filled.FastForward,
+                                contentDescription = "Siguiente episodio",
+                            )
+                        }
                         TvPlayerIconButton(
                             onClick = { onIntent(PlayerIntent.ToggleSubtitles) },
                             imageVector = Icons.Filled.ClosedCaption,
@@ -496,11 +479,6 @@ private fun PlayerTvReady(
                             imageVector = Icons.Filled.Settings,
                             contentDescription = "Calidad de video",
                             focusRequester = gearFocus,
-                        )
-                        TvPlayerIconButton(
-                            onClick = onBack,
-                            imageVector = Icons.Filled.Close,
-                            contentDescription = "Salir",
                         )
                     }
                 }
@@ -635,13 +613,13 @@ private fun QualityPanel(
             onClick = { onSelect(QualityOption.AUTO) },
         )
         QualityRow(
-            label = QualityOption.SD.label,
+            label = "SD (360p)",
             right = optionBitrate(player, QualityOption.SD) ?: "",
             active = quality == QualityOption.SD,
             onClick = { onSelect(QualityOption.SD) },
         )
         QualityRow(
-            label = QualityOption.HD.label,
+            label = "Full HD (1080p)",
             right = optionBitrate(player, QualityOption.HD) ?: "",
             active = quality == QualityOption.HD,
             onClick = { onSelect(QualityOption.HD) },
