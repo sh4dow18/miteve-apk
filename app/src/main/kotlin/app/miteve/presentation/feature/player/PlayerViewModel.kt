@@ -95,7 +95,8 @@ class PlayerViewModel @Inject constructor(
             is PlayerIntent.OnEnded -> markEnded()
             is PlayerIntent.PlayNext -> playNext()
             is PlayerIntent.CancelAutoplay -> cancelAutoplay()
-            is PlayerIntent.SelectQuality -> selectQuality(intent.option)
+            is PlayerIntent.SelectQuality -> selectQuality(intent.option, tv = false)
+            is PlayerIntent.SelectTvQuality -> selectQuality(intent.option, tv = true)
             is PlayerIntent.ToggleSubtitles -> toggleSubtitles()
         }
     }
@@ -320,13 +321,13 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
-    private fun selectQuality(option: QualityOption) {
+    private fun selectQuality(option: QualityOption, tv: Boolean = false) {
         val state = _uiState.value as? PlayerUiState.Ready ?: return
         if (state.quality == option) {
             return
         }
         _uiState.value = state.copy(quality = option)
-        applyTrackSettings(option, state.subtitlesEnabled)
+        applyTrackSettings(option, state.subtitlesEnabled, tv)
     }
 
     private fun toggleSubtitles() {
@@ -335,14 +336,15 @@ class PlayerViewModel @Inject constructor(
         applyTrackSettings(state.quality, !state.subtitlesEnabled)
     }
 
-    private fun applyTrackSettings(option: QualityOption, subtitlesEnabled: Boolean) {
+    private fun applyTrackSettings(option: QualityOption, subtitlesEnabled: Boolean, tv: Boolean = false) {
         val selector = trackSelector ?: return
         val params = selector.buildUponParameters()
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !subtitlesEnabled)
         when (option) {
             QualityOption.AUTO -> params.clearVideoSizeConstraints()
-            QualityOption.SD -> params.setMaxVideoSize(854, 480)
-            QualityOption.HD -> params.setMaxVideoSize(1280, 720)
+            // TV: 360p / 1080p fijos; phone conserva 480p / 720p.
+            QualityOption.SD -> if (tv) params.setMaxVideoSize(640, 360) else params.setMaxVideoSize(854, 480)
+            QualityOption.HD -> if (tv) params.setMaxVideoSize(1920, 1080) else params.setMaxVideoSize(1280, 720)
         }
         selector.setParameters(params.build())
     }

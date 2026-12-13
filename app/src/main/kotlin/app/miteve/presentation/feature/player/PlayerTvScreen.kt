@@ -83,12 +83,17 @@ import kotlinx.coroutines.delay
 private const val SEEK_MS = 10_000L
 private const val HIDE_DELAY_MS = 4_000L
 
+/** Azul Full HD / naranja SD de la web (blue-400 / amber-400). Solo TV. */
+private val TvQualityBlue = Color(0xFF60A5FA)
+private val TvQualityOrange = Color(0xFFFBBF24)
+
 /**
  * Player TV espejo de PlayerTV web: video a pantalla completa con controles
  * propios (sin controlador nativo): top-bar (volver + píldora de resolución +
  * título), transporte a la izquierda (play, −10s, +10s, mute), píldora de
- * calidad con panel (Automático + SD + Full HD con bitrate real del
- * manifiesto), seekbar roja con tiempos en los extremos y título centrado
+ * calidad REAL en reproducción (AUTO / SD naranja / Full HD azul) con panel
+ * (Automático + SD 360p + Full HD 1080p con bitrate real; el selector aplica
+ * maxVideoSize 360p/1080p o control ABR vía TrackSelector), seekbar roja con tiempos en los extremos y título centrado
  * pequeño, e iconos derecha (siguiente si hay, subtítulos, ajustes). 100%
  * D-pad: foco inicial en play, auto-ocultado tras 4s sin teclas, cualquier
  * tecla muestra; BACK sale (o cierra el panel si está abierto).
@@ -375,7 +380,7 @@ private fun PlayerTvReady(
                             player = player,
                             panelFocus = panelFocus,
                             onSelect = {
-                                onIntent(PlayerIntent.SelectQuality(it))
+                                onIntent(PlayerIntent.SelectTvQuality(it))
                                 qualityOpen = false
                                 gearFocus.requestFocus()
                             },
@@ -417,7 +422,9 @@ private fun PlayerTvReady(
                     )
                 }
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     // Transporte a la izquierda como la web: play, −10s, +10s, mute.
@@ -541,7 +548,9 @@ private fun TvPlayerIconButton(
     }
 }
 
-/** Píldora de resolución real (formato de video en reproducción). */
+/** Píldora de CALIDAD REAL en reproducción: AUTO en automático; si no,
+ * SD (naranja) / Full HD (azul) según el height del formato de video actual
+ * (AUTO conserva el estilo neutro). */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun ResolutionPill(
@@ -549,25 +558,41 @@ private fun ResolutionPill(
     quality: QualityOption,
 ) {
     val height = currentVideoHeight(player)
-    val label = when {
-        height >= 1080 -> "FHD"
-        height >= 720 -> "HD"
-        height > 0 -> "SD"
-        quality == QualityOption.SD -> "SD"
-        quality == QualityOption.HD -> "HD"
-        else -> "AUTO"
+    val label: String
+    val tint: Color
+    when {
+        quality == QualityOption.AUTO -> {
+            label = "AUTO"
+            tint = Gray400
+        }
+        height >= 720 -> {
+            label = "Full HD"
+            tint = TvQualityBlue
+        }
+        height > 0 -> {
+            label = "SD"
+            tint = TvQualityOrange
+        }
+        quality == QualityOption.SD -> {
+            label = "SD"
+            tint = TvQualityOrange
+        }
+        else -> {
+            label = "Full HD"
+            tint = TvQualityBlue
+        }
     }
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(50))
-            .border(1.dp, Gray400, RoundedCornerShape(50))
+            .border(1.dp, tint, RoundedCornerShape(50))
             .background(BackgroundDark.copy(alpha = 0.5f))
             .padding(horizontal = 12.dp, vertical = 4.dp),
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-            color = OnBackgroundDark,
+            color = if (tint == Gray400) OnBackgroundDark else tint,
         )
     }
 }
@@ -783,7 +808,8 @@ private fun optionBitrate(player: ExoPlayer?, option: QualityOption): String? {
             val format = group.getTrackFormat(i)
             if ((format.sampleMimeType ?: "").startsWith("video")) {
                 val h = format.height
-                val matches = if (option == QualityOption.SD) h in 1..480 else h in 481..720
+                // Contraint TV: SD fija 360p, Full HD fija 1080p.
+                val matches = if (option == QualityOption.SD) h in 1..480 else h >= 720
                 if (matches && format.bitrate > best) {
                     best = format.bitrate
                 }
