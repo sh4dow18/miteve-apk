@@ -87,22 +87,22 @@ fun RegisterTvScreen(
                 .fillMaxSize()
                 .tvSafeArea(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(64.dp),
+            horizontalArrangement = Arrangement.spacedBy(48.dp),
         ) {
             // ── Formulario (40%) ──
             Column(
                 modifier = Modifier.weight(2f),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 AuthPill(text = "Nuevo usuario")
                 Text(
                     text = "Crea tu cuenta en minutos",
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     color = OnBackgroundDark,
                 )
                 Text(
                     text = "Gratis. Sin compromisos. Cancela cuando quieras.",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = Gray400,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -202,7 +202,7 @@ fun RegisterTvScreen(
             // ── Marketing (60%) ──
             Column(
                 modifier = Modifier.weight(3f),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 AuthPill(text = "Tu cuenta, tu ritmo")
                 Text(
@@ -212,10 +212,10 @@ fun RegisterTvScreen(
                             append("nunca antes.")
                         }
                     },
-                    style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
                     color = OnBackgroundDark,
                 )
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     MarketingCheck(text = "Guarda películas y series favoritas")
                     MarketingCheck(text = "Recomendaciones personalizadas")
                     MarketingCheck(text = "Continúa donde lo dejaste")
@@ -241,7 +241,7 @@ private fun MarketingCheck(text: String) {
         )
         Text(
             text = text,
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.bodyMedium,
             color = White90,
         )
     }

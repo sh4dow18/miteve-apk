@@ -149,6 +149,7 @@ fun AuthFieldTv(
             },
             modifier = Modifier
                 .fillMaxWidth()
+                .height(48.dp)
                 .onFocusChanged { focused = it.isFocused }
                 .border(
                     width = if (focused) 2.dp else 0.dp,
@@ -181,26 +182,33 @@ fun AuthPrimaryButton(
             disabledContentColor = OnBackgroundDark,
         ),
         scale = ButtonDefaults.scale(focusedScale = 1f),
-        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 52.dp),
+            .heightIn(min = 44.dp),
     ) {
-        if (loading) {
-            CircularProgressIndicator(
-                color = OnBackgroundDark,
-                strokeWidth = 3.dp,
-                modifier = Modifier.size(24.dp),
-            )
-        } else {
-            // TvText (no material3): hereda el contentColor del botón
-            // (blanco en reposo, oscuro en foco). Con m3 el texto quedaba
-            // blanco sobre blanco al enfocar.
-            TvText(
-                text = text,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                textAlign = TextAlign.Center,
-            )
+        // Caja a ancho completo con contenido centrado: centra de verdad en X
+        // e Y (el Row interno del botón no garantiza ambos ejes).
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (loading) {
+                CircularProgressIndicator(
+                    color = OnBackgroundDark,
+                    strokeWidth = 3.dp,
+                    modifier = Modifier.size(24.dp),
+                )
+            } else {
+                // TvText (no material3): hereda el contentColor del botón
+                // (blanco en reposo, oscuro en foco). Con m3 el texto quedaba
+                // blanco sobre blanco al enfocar.
+                TvText(
+                    text = text,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 }
@@ -222,16 +230,21 @@ fun AuthOutlinedButton(
             focusedContentColor = BackgroundDark,
         ),
         scale = ButtonDefaults.scale(focusedScale = 1f),
-        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 52.dp),
+            .heightIn(min = 44.dp),
     ) {
-        TvText(
-            text = text,
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center,
-        )
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center,
+        ) {
+            TvText(
+                text = text,
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 
@@ -257,11 +270,16 @@ fun AuthLinkButton(
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
         modifier = modifier.onFocusChanged { focused = it.isFocused },
     ) {
-        TvText(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
-        )
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center,
+        ) {
+            TvText(
+                text = text,
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 
