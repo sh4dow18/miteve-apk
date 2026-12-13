@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -58,6 +59,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import androidx.tv.material3.Button
@@ -154,6 +157,19 @@ private fun PlayerTvReady(
     var controlsVisible by remember { mutableStateOf(true) }
     var interaction by remember { mutableIntStateOf(0) }
     var qualityOpen by remember { mutableStateOf(false) }
+    // Height del formato de video RENDERIZADO ahora mismo (no el máximo del
+    // set ABR): listener + valor inicial, con refresco en el sondeo.
+    var videoH by remember(player) { mutableStateOf(player?.videoFormat?.height ?: 0) }
+    DisposableEffect(player) {
+        val listener = object : Player.Listener {
+            override fun onVideoSizeChanged(videoSize: VideoSize) {
+                videoH = videoSize.height
+            }
+        }
+        player?.addListener(listener)
+        videoH = player?.videoFormat?.height ?: 0
+        onDispose { player?.removeListener(listener) }
+    }
 
     var showSkip by remember(state.skipIntro) { mutableStateOf(false) }
     var showCredits by remember(state.skipCredits) { mutableStateOf(false) }
@@ -165,6 +181,7 @@ private fun PlayerTvReady(
                 durMs = p.duration.takeIf { it > 0 } ?: 0L
                 bufferedPct = p.bufferedPercentage
                 waiting = p.isLoading
+                p.videoFormat?.height?.takeIf { it > 0 }?.let { videoH = it }
             }
             delay(500)
         }
@@ -278,7 +295,7 @@ private fun PlayerTvReady(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    ResolutionPill(player = player, quality = state.quality)
+                    ResolutionPill(quality = state.quality, renderedHeight = videoH)
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
                             text = state.content.title,
@@ -378,6 +395,7 @@ private fun PlayerTvReady(
                         QualityPanel(
                             quality = state.quality,
                             player = player,
+                            renderedHeight = videoH,
                             panelFocus = panelFocus,
                             onSelect = {
                                 onIntent(PlayerIntent.SelectTvQuality(it))
@@ -548,28 +566,23 @@ private fun TvPlayerIconButton(
     }
 }
 
-/** Píldora de CALIDAD REAL en reproducción: AUTO en automático; si no,
- * SD (naranja) / Full HD (azul) según el height del formato de video actual
- * (AUTO conserva el estilo neutro). */
+/** Píldora de CALIDAD REAL en reproducción: siempre el formato renderizado
+ * ahora mismo (>=720 Full HD azul, >0 SD naranja); solo sin frame aún usa el
+ * modo como fallback (AUTO neutro). */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun ResolutionPill(
-    player: ExoPlayer?,
     quality: QualityOption,
+    renderedHeight: Int,
 ) {
-    val height = currentVideoHeight(player)
     val label: String
     val tint: Color
     when {
-        quality == QualityOption.AUTO -> {
-            label = "AUTO"
-            tint = Gray400
-        }
-        height >= 720 -> {
+        renderedHeight >= 720 -> {
             label = "Full HD"
             tint = TvQualityBlue
         }
-        height > 0 -> {
+        renderedHeight > 0 -> {
             label = "SD"
             tint = TvQualityOrange
         }
@@ -577,9 +590,13 @@ private fun ResolutionPill(
             label = "SD"
             tint = TvQualityOrange
         }
-        else -> {
+        quality == QualityOption.HD -> {
             label = "Full HD"
             tint = TvQualityBlue
+        }
+        else -> {
+            label = "AUTO"
+            tint = Gray400
         }
     }
     Box(
@@ -603,10 +620,11 @@ private fun ResolutionPill(
 private fun QualityPanel(
     quality: QualityOption,
     player: ExoPlayer?,
+    renderedHeight: Int,
     panelFocus: FocusRequester,
     onSelect: (QualityOption) -> Unit,
 ) {
-    val autoLabel = when (val h = currentVideoHeight(player)) {
+    val autoLabel = when (renderedHeight) {
         in 1080..Int.MAX_VALUE -> "FHD"
         in 720..1079 -> "HD"
         in 1..719 -> "SD"
@@ -780,22 +798,6 @@ private fun TvSeekBar(
             )
         }
     }
-}
-
-private fun currentVideoHeight(player: ExoPlayer?): Int {
-    val tracks = player?.currentTracks ?: return 0
-    for (g in 0 until tracks.groups.size) {
-        val group = tracks.groups[g]
-        for (i in 0 until group.length) {
-            val format = group.getTrackFormat(i)
-            if ((format.sampleMimeType ?: "").startsWith("video")) {
-                if (format.height > 0) {
-                    return format.height
-                }
-            }
-        }
-    }
-    return 0
 }
 
 private fun optionBitrate(player: ExoPlayer?, option: QualityOption): String? {
