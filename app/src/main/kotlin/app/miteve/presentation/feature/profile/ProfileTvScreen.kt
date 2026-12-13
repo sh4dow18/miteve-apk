@@ -19,8 +19,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Login
-import androidx.compose.material.icons.filled.AdminPanelSettings
-import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -56,10 +54,8 @@ import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.theme.SurfaceVariantDark
 import app.miteve.core.ui.tv.tvSafeArea
 import app.miteve.domain.model.PrefField
-import app.miteve.presentation.navigation.ROUTE_ADMIN
 import app.miteve.presentation.navigation.ROUTE_HOME
 import app.miteve.presentation.navigation.ROUTE_SWITCH
-import app.miteve.presentation.navigation.profileDetailRoute
 import coil.compose.AsyncImage
 
 /**
@@ -131,35 +127,21 @@ fun ProfileTvScreen(
                     title = "Acciones",
                     modifier = Modifier.weight(1f),
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        if (profile != null) {
-                            TvActionRowTv(
-                                icon = Icons.Filled.History,
-                                title = "Mi cuenta",
-                                subtitle = "Ver detalle e historial",
-                                onClick = { onNavigate(profileDetailRoute(profile.id)) },
-                            )
-                        }
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         TvActionRowTv(
                             icon = Icons.Filled.Refresh,
                             title = "Cambiar perfil",
                             subtitle = "Seleccionar otro perfil",
                             onClick = { viewModel.onIntent(ProfileIntent.Switch) },
+                            modifier = Modifier.weight(1f),
                         )
-                        if (state.session.isAdmin) {
-                            TvActionRowTv(
-                                icon = Icons.Filled.AdminPanelSettings,
-                                title = "Administración",
-                                subtitle = "Gestión de contenido",
-                                onClick = { onNavigate(ROUTE_ADMIN) },
-                            )
-                        }
                         if (state.session.isLoggedIn) {
                             TvActionRowTv(
                                 icon = Icons.AutoMirrored.Filled.Login,
                                 title = "Cerrar sesión",
                                 subtitle = "Salir de la cuenta",
                                 onClick = { viewModel.onIntent(ProfileIntent.Logout) },
+                                modifier = Modifier.weight(1f),
                             )
                         }
                     }
@@ -378,6 +360,7 @@ private fun TvActionRowTv(
     title: String,
     subtitle: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var focused by remember { mutableStateOf(false) }
     Button(
@@ -388,8 +371,10 @@ private fun TvActionRowTv(
             focusedContainerColor = OnBackgroundDark,
             focusedContentColor = BackgroundDark,
         ),
+        // Sin zoom en foco, igual que los ajustes.
+        scale = ButtonDefaults.scale(focusedScale = 1f),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 40.dp)
             .onFocusChanged { focused = it.isFocused },
