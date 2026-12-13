@@ -1,15 +1,25 @@
 package app.miteve.presentation.feature.profiledetail
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -19,32 +29,46 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Button
-import androidx.tv.material3.Card
+import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
+import androidx.tv.material3.OutlinedButtonDefaults
 import androidx.tv.material3.Text
 import app.miteve.core.ui.components.MiteveEmptyTv
 import app.miteve.core.ui.components.MiteveErrorTv
 import app.miteve.core.ui.components.MiteveLoadingTv
 import app.miteve.core.ui.theme.AccentRed
+import app.miteve.core.ui.theme.AccentRedDark
+import app.miteve.core.ui.theme.BackgroundDark
 import app.miteve.core.ui.theme.Gray400
 import app.miteve.core.ui.theme.OnBackgroundDark
-import app.miteve.core.ui.theme.SearchFieldBackground
-import app.miteve.core.ui.theme.TvDimens
+import app.miteve.core.ui.theme.SurfaceVariantDark
 import app.miteve.core.ui.tv.tvSafeArea
-import app.miteve.domain.model.HistoryEntry
+import app.miteve.presentation.components.ContentCardTv
 import app.miteve.presentation.navigation.detailRoute
 import coil.compose.AsyncImage
 
-@OptIn(ExperimentalTvMaterial3Api::class)
+/**
+ * Réplica TV de ProfilePageTV web: héroe con degradado rojo + avatar con
+ * inicial + nombre + estado + badge; tarjeta de información (nombre con
+ * editar); historial como grilla de pósters. Mantiene ViewModel/UiState/
+ * Intent existentes: sin toggles de ajustes en el dominio (ver Cuenta) y sin
+ * ID en el UiState (no se muestra; documentado).
+ */
+@OptIn(ExperimentalTvMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ProfileDetailTvScreen(
     onNavigate: (String) -> Unit,
@@ -70,78 +94,87 @@ fun ProfileDetailTvScreen(
                 .fillMaxSize()
                 .tvSafeArea()
                 .focusRequester(focusRequester),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             item(key = "header") {
-                Column {
-                    Text(
-                        text = "Perfil",
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = OnBackgroundDark,
-                    )
-                    Text(
-                        text = state.profileName ?: "Perfil",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = OnBackgroundDark,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                    if (state.isCurrentProfile) {
-                        Text(
-                            text = "Perfil seleccionado actualmente",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = OnBackgroundDark,
-                        )
-                        if (!editing) {
-                            Button(
-                                onClick = {
-                                    viewModel.onIntent(ProfileDetailIntent.EditName)
-                                    editing = true
-                                },
-                                modifier = Modifier.padding(top = 8.dp),
-                            ) {
-                                Text(text = "Editar nombre")
+                ProfileHeroTv(
+                    name = state.profileName ?: "Perfil",
+                    avatarUrl = null,
+                    badgeVisible = state.isCurrentProfile,
+                    subtitle = if (state.isCurrentProfile) {
+                        "Perfil seleccionado actualmente"
+                    } else {
+                        "Perfil"
+                    },
+                )
+            }
+            item(key = "info") {
+                TvSectionCard(title = "Información del perfil") {
+                    ProfileInfoRowTv(
+                        label = "Nombre del perfil",
+                        value = state.profileName ?: "Perfil",
+                        onEdit = if (state.isCurrentProfile && !editing) {
+                            {
+                                viewModel.onIntent(ProfileDetailIntent.EditName)
+                                editing = true
                             }
                         } else {
-                            androidx.compose.material3.OutlinedTextField(
-                                value = state.nameDraft,
-                                onValueChange = { viewModel.onIntent(ProfileDetailIntent.NameChange(it)) },
-                                label = { androidx.compose.material3.Text(text = "Nombre del perfil") },
-                                singleLine = true,
-                                shape = RoundedCornerShape(12.dp),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedContainerColor = SearchFieldBackground,
-                                    unfocusedContainerColor = SearchFieldBackground,
-                                    focusedBorderColor = AccentRed,
-                                    unfocusedBorderColor = AccentRed.copy(alpha = 0.6f),
-                                    focusedTextColor = OnBackgroundDark,
-                                    unfocusedTextColor = OnBackgroundDark,
-                                    cursorColor = OnBackgroundDark,
-                                    focusedLabelColor = Gray400,
-                                    unfocusedLabelColor = Gray400,
+                            null
+                        },
+                    )
+                    if (editing) {
+                        androidx.compose.material3.OutlinedTextField(
+                            value = state.nameDraft,
+                            onValueChange = { viewModel.onIntent(ProfileDetailIntent.NameChange(it)) },
+                            label = { androidx.compose.material3.Text(text = "Nombre del perfil") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = BackgroundDark,
+                                unfocusedContainerColor = BackgroundDark,
+                                focusedBorderColor = AccentRed,
+                                unfocusedBorderColor = AccentRed.copy(alpha = 0.6f),
+                                focusedTextColor = OnBackgroundDark,
+                                unfocusedTextColor = OnBackgroundDark,
+                                cursorColor = OnBackgroundDark,
+                                focusedLabelColor = Gray400,
+                                unfocusedLabelColor = Gray400,
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 8.dp),
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(top = 8.dp),
+                        ) {
+                            Button(
+                                onClick = {
+                                    viewModel.onIntent(ProfileDetailIntent.SaveName)
+                                    editing = false
+                                },
+                                colors = ButtonDefaults.colors(
+                                    containerColor = AccentRed,
+                                    contentColor = OnBackgroundDark,
+                                    focusedContainerColor = OnBackgroundDark,
+                                    focusedContentColor = BackgroundDark,
                                 ),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 8.dp),
-                            )
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.padding(top = 8.dp),
                             ) {
-                                Button(
-                                    onClick = {
-                                        viewModel.onIntent(ProfileDetailIntent.SaveName)
-                                        editing = false
-                                    },
-                                ) {
-                                    Text(text = if (state.savingName) "Guardando…" else "Guardar")
-                                }
-                                OutlinedButton(
-                                    onClick = {
-                                        viewModel.onIntent(ProfileDetailIntent.DismissDialog)
-                                        editing = false
-                                    },
-                                ) {
-                                    Text(text = "Cancelar")
-                                }
+                                Text(text = if (state.savingName) "Guardando…" else "Guardar")
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    viewModel.onIntent(ProfileDetailIntent.DismissDialog)
+                                    editing = false
+                                },
+                                colors = OutlinedButtonDefaults.colors(
+                                    containerColor = Color.Transparent,
+                                    contentColor = OnBackgroundDark,
+                                    focusedContainerColor = OnBackgroundDark,
+                                    focusedContentColor = BackgroundDark,
+                                ),
+                            ) {
+                                Text(text = "Cancelar")
                             }
                         }
                     }
@@ -154,58 +187,227 @@ fun ProfileDetailTvScreen(
                     }
                 }
             }
-            item(key = "history-title") {
-                Text(
-                    text = "Historial de visualización (${state.history.size})",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = OnBackgroundDark,
-                    modifier = Modifier.padding(vertical = TvDimens.sectionTitleVertical),
-                )
-            }
-            if (state.history.isEmpty()) {
-                item(key = "history-empty") {
-                    MiteveEmptyTv(message = "No hay contenido en el historial.")
-                }
-            } else {
-                items(state.history, key = { it.id }) { entry ->
-                    Card(
-                        onClick = { onNavigate(detailRoute(entry.contentId)) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 8.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(12.dp),
+            item(key = "history") {
+                TvSectionCard(title = "Historial de visualización (${state.history.size})") {
+                    if (state.history.isEmpty()) {
+                        MiteveEmptyTv(message = "No hay contenido en el historial.")
+                    } else {
+                        FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
-                            AsyncImage(
-                                model = entry.cover,
-                                contentDescription = entry.title,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.size(120.dp, 160.dp),
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = entry.title,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = OnBackgroundDark,
-                                )
-                                val caption = buildString {
-                                    append(if (entry.viewCount == 1) "1 vez" else "${entry.viewCount} veces")
-                                    formatHistoryDate(entry.viewedAt).takeIf { it.isNotBlank() }?.let {
-                                        append(" • $it")
+                            state.history.forEach { entry ->
+                                Column(modifier = Modifier.padding(bottom = 4.dp)) {
+                                    ContentCardTv(
+                                        title = entry.title,
+                                        artworkUrl = entry.cover,
+                                        onClick = { onNavigate(detailRoute(entry.contentId)) },
+                                    )
+                                    val caption = buildString {
+                                        append(if (entry.viewCount == 1) "1 vez" else "${entry.viewCount} veces")
+                                        formatHistoryDate(entry.viewedAt).takeIf { it.isNotBlank() }?.let {
+                                            append(" • $it")
+                                        }
                                     }
+                                    Text(
+                                        text = caption,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Gray400,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(top = 4.dp, start = 12.dp, end = 12.dp),
+                                    )
                                 }
-                                Text(
-                                    text = caption,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = OnBackgroundDark,
-                                )
                             }
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/** Héroe web: degradado rojo, badge PERFIL ACTIVO, avatar con inicial + nombre. */
+@Composable
+private fun ProfileHeroTv(
+    name: String,
+    avatarUrl: String?,
+    badgeVisible: Boolean,
+    subtitle: String,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .border(1.dp, Gray400.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
+            .background(SurfaceVariantDark.copy(alpha = 0.45f)),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(140.dp)
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            AccentRed.copy(alpha = 0.4f),
+                            AccentRedDark.copy(alpha = 0.25f),
+                            BackgroundDark.copy(alpha = 0.85f),
+                        ),
+                    ),
+                )
+                .padding(20.dp),
+            contentAlignment = Alignment.TopStart,
+        ) {
+            if (badgeVisible) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .border(1.dp, AccentRed.copy(alpha = 0.6f), RoundedCornerShape(50))
+                        .background(BackgroundDark.copy(alpha = 0.4f))
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                ) {
+                    Text(
+                        text = "PERFIL ACTIVO",
+                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                        color = AccentRed,
+                    )
+                }
+            }
+        }
+        Row(
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
+            modifier = Modifier.padding(horizontal = 24.dp),
+        ) {
+            if (avatarUrl.isNullOrBlank()) {
+                Box(
+                    modifier = Modifier
+                        .offset(y = -28.dp)
+                        .size(112.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape)
+                        .border(4.dp, BackgroundDark, androidx.compose.foundation.shape.CircleShape)
+                        .background(
+                            Brush.linearGradient(listOf(AccentRed, AccentRedDark)),
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = profileInitials(name),
+                        style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
+                        color = OnBackgroundDark,
+                    )
+                }
+            } else {
+                AsyncImage(
+                    model = avatarUrl,
+                    contentDescription = name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .offset(y = -28.dp)
+                        .size(112.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape)
+                        .border(4.dp, BackgroundDark, androidx.compose.foundation.shape.CircleShape),
+                )
+            }
+            Column(modifier = Modifier.padding(bottom = 20.dp)) {
+                Text(
+                    text = name,
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = OnBackgroundDark,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Gray400,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+        }
+    }
+}
+
+private fun profileInitials(name: String): String = name.split(" ").take(2)
+    .mapNotNull { it.firstOrNull()?.uppercase() }
+    .joinToString("")
+
+/** Tarjeta de sección web: título pequeño + contenido en card con borde. */
+@Composable
+private fun TvSectionCard(
+    title: String,
+    content: @Composable () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .border(1.dp, Gray400.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
+            .background(SurfaceVariantDark.copy(alpha = 0.45f))
+            .padding(20.dp),
+    ) {
+        Text(
+            text = title.uppercase(),
+            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+            color = Gray400,
+            modifier = Modifier.padding(bottom = 12.dp),
+        )
+        content()
+    }
+}
+
+/** Fila de información web: icono + etiqueta + valor (+ editar). */
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun ProfileInfoRowTv(
+    label: String,
+    value: String,
+    onEdit: (() -> Unit)?,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .border(1.dp, Gray400.copy(alpha = 0.2f), RoundedCornerShape(12.dp))
+            .background(BackgroundDark.copy(alpha = 0.4f))
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = label.uppercase(),
+                style = MaterialTheme.typography.bodySmall,
+                color = Gray400,
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleMedium,
+                color = OnBackgroundDark,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+        if (onEdit != null) {
+            Button(
+                onClick = onEdit,
+                colors = ButtonDefaults.colors(
+                    containerColor = AccentRed,
+                    contentColor = OnBackgroundDark,
+                    focusedContainerColor = OnBackgroundDark,
+                    focusedContentColor = BackgroundDark,
+                ),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+                modifier = Modifier.heightIn(min = 40.dp),
+            ) {
+                androidx.compose.material3.Icon(
+                    imageVector = Icons.Filled.Edit,
+                    contentDescription = "Editar nombre",
+                    modifier = Modifier.size(18.dp),
+                )
             }
         }
     }
