@@ -5,8 +5,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.miteve.core.result.ApiResult
 import app.miteve.domain.model.HistoryEntry
+import app.miteve.domain.model.PrefField
+import app.miteve.domain.model.ProfilePrefs
+import app.miteve.domain.model.toggled
 import app.miteve.domain.session.SessionRepository
 import app.miteve.domain.usecase.GetHistoryUseCase
+import app.miteve.domain.usecase.GetProfilePrefsUseCase
+import app.miteve.domain.usecase.SaveProfilePrefsUseCase
 import app.miteve.domain.usecase.UpdateProfileNameUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,6 +34,8 @@ data class ProfileDetailUiState(
     val showNameDialog: Boolean = false,
     val nameDraft: String = "",
     val savingName: Boolean = false,
+    val prefs: ProfilePrefs = ProfilePrefs(),
+    val analyticsEnabled: Boolean = true,
 )
 
 sealed interface ProfileDetailIntent {
@@ -41,6 +48,10 @@ sealed interface ProfileDetailIntent {
     data object SaveName : ProfileDetailIntent
 
     data object DismissDialog : ProfileDetailIntent
+
+    data class TogglePref(val field: PrefField) : ProfileDetailIntent
+
+    data object ToggleAnalytics : ProfileDetailIntent
 }
 
 fun formatHistoryDate(iso: String): String {
@@ -59,6 +70,8 @@ class ProfileDetailViewModel @Inject constructor(
     private val getHistory: GetHistoryUseCase,
     private val updateName: UpdateProfileNameUseCase,
     private val sessionRepository: SessionRepository,
+    private val getPrefs: GetProfilePrefsUseCase,
+    private val savePrefs: SaveProfilePrefsUseCase,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     private val profileId: Long? = savedStateHandle.get<String>("profileId")?.toLongOrNull()
@@ -82,6 +95,8 @@ class ProfileDetailViewModel @Inject constructor(
             is ProfileDetailIntent.DismissDialog -> _uiState.update {
                 it.copy(showNameDialog = false, savingName = false)
             }
+            is ProfileDetailIntent.TogglePref -> togglePref(intent.field)
+            is ProfileDetailIntent.ToggleAnalytics -> toggleAnalytics()
         }
     }
 
@@ -105,10 +120,46 @@ class ProfileDetailViewModel @Inject constructor(
                     isCurrentProfile = current,
                 )
             }
+            viewModelScope.launch {
+                val prefs = try {
+                    getPrefs(id.toString()).first()
+                } catch (_: Exception) {
+                    ProfilePrefs()
+                }
+                val analytics = try {
+                    sessionRepository.analyticsEnabled.first()
+                } catch (_: Exception) {
+                    true
+                }
+                _uiState.update { it.copy(prefs = prefs, analyticsEnabled = analytics) }
+            }
             when (val result = getHistory(id)) {
                 is ApiResult.Success -> _uiState.update { it.copy(isLoading = false, history = result.data) }
                 is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, message = result.message) }
                 is ApiResult.Loading -> _uiState.update { it.copy(isLoading = true) }
+            }
+        }
+    }
+
+    private fun togglePref(field: PrefField) {
+        val id = profileId ?: return
+        viewModelScope.launch {
+            try {
+                val updated = _uiState.value.prefs.toggled(field)
+                _uiState.update { it.copy(prefs = updated) }
+                savePrefs(id.toString(), updated)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun toggleAnalytics() {
+        viewModelScope.launch {
+            try {
+                val enabled = !_uiState.value.analyticsEnabled
+                _uiState.update { it.copy(analyticsEnabled = enabled) }
+                sessionRepository.setAnalyticsEnabled(enabled)
+            } catch (_: Exception) {
             }
         }
     }

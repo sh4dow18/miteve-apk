@@ -58,16 +58,19 @@ import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.theme.SurfaceVariantDark
 import app.miteve.core.ui.tv.tvSafeArea
 import app.miteve.domain.model.Content
+import app.miteve.domain.model.PrefField
 import app.miteve.presentation.components.ContentRowTv
+import app.miteve.presentation.components.TvSectionCard
+import app.miteve.presentation.components.TvSettingRowTv
 import app.miteve.presentation.navigation.detailRoute
 import coil.compose.AsyncImage
 
 /**
  * Réplica TV de ProfilePageTV web: héroe con degradado rojo + avatar con
  * inicial + nombre + estado + badge; tarjeta de información (nombre con
- * editar); historial como slider horizontal (ContentRowTv). Mantiene ViewModel/UiState/
- * Intent existentes: sin toggles de ajustes en el dominio (ver Cuenta) y sin
- * ID en el UiState (no se muestra; documentado).
+ * editar); tarjeta CONFIGURACIÓN con los 5 ajustes del perfil mostrado +
+ * diagnóstico; historial como slider horizontal (ContentRowTv). Sin ID en el
+ * UiState (no se muestra; documentado).
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -184,6 +187,52 @@ fun ProfileDetailTvScreen(
                             text = it,
                             color = MaterialTheme.colorScheme.error,
                             modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
+                }
+            }
+            item(key = "settings") {
+                TvSectionCard(title = "Configuración del perfil") {
+                    // Los 5 ajustes de la web, del perfil mostrado (no del de la
+                    // sesión): persisten en DataStore vía ProfilePrefs. Cableado:
+                    // calidad/subs/recomendaciones/autoskip; adulto persiste a la
+                    // espera de marca del backend.
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        TvSettingRowTv(
+                            title = "Saltar automáticamente intros y resúmenes",
+                            subtitle = "El reproductor TV salta sin pedir confirmación",
+                            checked = state.prefs.autoSkip,
+                            onToggle = { viewModel.onIntent(ProfileDetailIntent.TogglePref(PrefField.AUTO_SKIP)) },
+                        )
+                        TvSettingRowTv(
+                            title = "Calidad reducida por defecto (SD)",
+                            subtitle = "El reproductor inicia en la variante de menor calidad",
+                            checked = state.prefs.lowQualitySd,
+                            onToggle = { viewModel.onIntent(ProfileDetailIntent.TogglePref(PrefField.LOW_QUALITY_SD)) },
+                        )
+                        TvSettingRowTv(
+                            title = "Subtítulos desactivados por defecto",
+                            subtitle = "El reproductor inicia sin subtítulos",
+                            checked = state.prefs.subtitlesOff,
+                            onToggle = { viewModel.onIntent(ProfileDetailIntent.TogglePref(PrefField.SUBTITLES_OFF)) },
+                        )
+                        TvSettingRowTv(
+                            title = "Perfil adulto",
+                            subtitle = "Permitir contenido para adultos (pendiente de marca del backend)",
+                            checked = state.prefs.adultProfile,
+                            onToggle = { viewModel.onIntent(ProfileDetailIntent.TogglePref(PrefField.ADULT_PROFILE)) },
+                        )
+                        TvSettingRowTv(
+                            title = "Recomendaciones personalizadas",
+                            subtitle = "Muestra recomendados según tu historial en el inicio",
+                            checked = state.prefs.personalizedRecs,
+                            onToggle = { viewModel.onIntent(ProfileDetailIntent.TogglePref(PrefField.PERSONALIZED_RECS)) },
+                        )
+                        TvSettingRowTv(
+                            title = "Compartir datos de diagnóstico",
+                            subtitle = "Ayuda a mejorar Miteve con datos anónimos de uso",
+                            checked = state.analyticsEnabled,
+                            onToggle = { viewModel.onIntent(ProfileDetailIntent.ToggleAnalytics) },
                         )
                     }
                 }
@@ -329,30 +378,6 @@ private fun ProfileHeroTv(
 private fun profileInitials(name: String): String = name.split(" ").take(2)
     .mapNotNull { it.firstOrNull()?.uppercase() }
     .joinToString("")
-
-/** Tarjeta de sección web: título pequeño + contenido en card con borde. */
-@Composable
-private fun TvSectionCard(
-    title: String,
-    content: @Composable () -> Unit,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .border(1.dp, Gray400.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
-            .background(SurfaceVariantDark.copy(alpha = 0.45f))
-            .padding(20.dp),
-    ) {
-        Text(
-            text = title.uppercase(),
-            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-            color = Gray400,
-            modifier = Modifier.padding(bottom = 12.dp),
-        )
-        content()
-    }
-}
 
 /** Fila de información web: icono + etiqueta + valor (+ editar). */
 @OptIn(ExperimentalTvMaterial3Api::class)

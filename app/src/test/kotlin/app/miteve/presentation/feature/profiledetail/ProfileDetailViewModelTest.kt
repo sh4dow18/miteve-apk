@@ -3,10 +3,13 @@ package app.miteve.presentation.feature.profiledetail
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import app.miteve.domain.model.HistoryEntry
+import app.miteve.domain.model.PrefField
 import app.miteve.domain.model.Profile
 import app.miteve.domain.session.Session
 import app.miteve.domain.session.SessionRepository
 import app.miteve.domain.usecase.GetHistoryUseCase
+import app.miteve.domain.usecase.GetProfilePrefsUseCase
+import app.miteve.domain.usecase.SaveProfilePrefsUseCase
 import app.miteve.domain.usecase.UpdateProfileNameUseCase
 import app.miteve.testing.FakeAuthRepository
 import app.miteve.testing.FakeContentRepository
@@ -41,6 +44,8 @@ private fun buildVm(
     GetHistoryUseCase(repo),
     UpdateProfileNameUseCase(auth),
     FakeSessionDetail(),
+    GetProfilePrefsUseCase(FakeSessionDetail()),
+    SaveProfilePrefsUseCase(FakeSessionDetail()),
     SavedStateHandle(mapOf("profileId" to profileId)),
 )
 
@@ -134,5 +139,14 @@ class ProfileDetailViewModelTest {
         assertEquals("20 nov 2026", formatHistoryDate("2026-11-20T10:00:00Z"))
         assertEquals("", formatHistoryDate(""))
         assertEquals("2026-11-20", formatHistoryDate("2026-11-20"))
+    }
+
+    @Test
+    fun `toggle pref actualiza estado`() = runTest(dispatcher) {
+        val vm = buildVm()
+        dispatcher.scheduler.advanceUntilIdle()
+        vm.onIntent(ProfileDetailIntent.TogglePref(PrefField.AUTO_SKIP))
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(true, vm.uiState.value.prefs.autoSkip)
     }
 }
