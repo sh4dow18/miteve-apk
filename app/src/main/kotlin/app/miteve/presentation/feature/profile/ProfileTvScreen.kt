@@ -343,7 +343,7 @@ private fun TvActionRowTv(
     Button(
         onClick = onClick,
         colors = ButtonDefaults.colors(
-            containerColor = if (focused) OnBackgroundDark else Color.Transparent,
+            containerColor = if (focused) OnBackgroundDark else SurfaceVariantDark,
             contentColor = if (focused) BackgroundDark else OnBackgroundDark,
             focusedContainerColor = OnBackgroundDark,
             focusedContentColor = BackgroundDark,
@@ -393,7 +393,7 @@ private fun TvSettingRowTv(
     Button(
         onClick = { onToggle(!checked) },
         colors = ButtonDefaults.colors(
-            containerColor = if (focused) OnBackgroundDark else Color.Transparent,
+            containerColor = if (focused) OnBackgroundDark else SurfaceVariantDark,
             contentColor = if (focused) BackgroundDark else OnBackgroundDark,
             focusedContainerColor = OnBackgroundDark,
             focusedContentColor = BackgroundDark,
