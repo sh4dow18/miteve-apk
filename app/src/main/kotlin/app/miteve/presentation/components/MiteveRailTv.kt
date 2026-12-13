@@ -249,8 +249,8 @@ private fun RailAvatar(
 /** Misma regla de seleccionado que la bottom bar: la ruta activa va en blanco + barra roja. */
 private fun isRailSelected(currentRoute: String?, destination: AppDestination): Boolean {
     if (destination.route == PROFILE_DESTINATION.route) {
-        return currentRoute == PROFILE_DESTINATION.route ||
-            currentRoute?.startsWith("profile/") == true
+        // El detalle del perfil lo marca el chip del avatar, no Cuenta.
+        return currentRoute == PROFILE_DESTINATION.route
     }
     return currentRoute == destination.route ||
         (currentRoute?.startsWith("content/") == true && destination.route == "home") ||
