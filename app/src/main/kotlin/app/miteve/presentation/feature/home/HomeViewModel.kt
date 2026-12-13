@@ -3,6 +3,7 @@ package app.miteve.presentation.feature.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.miteve.core.result.ApiResult
+import app.miteve.domain.model.ContinueWatchingEntry
 import app.miteve.domain.repository.ContentRepository
 import app.miteve.domain.session.SessionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -59,25 +60,11 @@ class HomeViewModel @Inject constructor(
                 null
             }
 
-            val sessionProfileId = try {
-                sessionRepository.session.first().profile?.id
-            } catch (_: Exception) {
-                null
-            }
+            val sessionProfileId = readSessionProfileId()
             val profileId = sessionProfileId?.toLongOrNull()
-            val personalizedRecs = sessionProfileId?.let {
-                try {
-                    sessionRepository.profilePrefs(it).first().personalizedRecs
-                } catch (_: Exception) {
-                    true
-                }
-            } ?: true
+            val personalizedRecs = readPersonalizedRecs(sessionProfileId)
 
-            val cw = if (profileId != null) {
-                (repository.continueWatchingEntries(profileId) as? ApiResult.Success)?.data.orEmpty()
-            } else {
-                emptyList()
-            }
+            val cw = readContinueWatching(profileId)
             val rec = if (profileId != null) {
                 (repository.recommendations(profileId) as? ApiResult.Success)?.data.orEmpty()
             } else {
@@ -111,5 +98,41 @@ class HomeViewModel @Inject constructor(
                 )
             }
         }
+    }
+
+    /**
+     * Recarga SOLO continue-watching (TV la invoca en ON_RESUME al volver al
+     * Inicio): hero/containers/recomendados no se tocan. Relee también el flag
+     * personalizedRecs por si cambió en Cuenta; la lista de recomendados queda
+     * intacta.
+     */
+    fun refreshContinueWatching() {
+        viewModelScope.launch {
+            val sessionProfileId = readSessionProfileId()
+            val cw = readContinueWatching(sessionProfileId?.toLongOrNull())
+            val personalizedRecs = readPersonalizedRecs(sessionProfileId)
+            _uiState.update { it.copy(continueWatching = cw, personalizedRecs = personalizedRecs) }
+        }
+    }
+
+    private suspend fun readSessionProfileId(): String? = try {
+        sessionRepository.session.first().profile?.id
+    } catch (_: Exception) {
+        null
+    }
+
+    private suspend fun readPersonalizedRecs(sessionProfileId: String?): Boolean = sessionProfileId?.let {
+        try {
+            sessionRepository.profilePrefs(it).first().personalizedRecs
+        } catch (_: Exception) {
+            true
+        }
+    } ?: true
+
+    private suspend fun readContinueWatching(profileId: Long?): List<ContinueWatchingEntry> {
+        if (profileId == null) {
+            return emptyList()
+        }
+        return (repository.continueWatchingEntries(profileId) as? ApiResult.Success)?.data.orEmpty()
     }
 }

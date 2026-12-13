@@ -231,6 +231,9 @@ class PlayerViewModel @Inject constructor(
                     }
                     exoPlayer.play()
                     attachEndedListener(exoPlayer)
+                    if (exoPlayer.isPlaying) {
+                        startTicker()
+                    }
                     // La restricción inicial se aplica cuando EntryPoint confirma
                     // la plataforma (ver setTvMode): así TV usa 360p/1080p y
                     // phone conserva su mapeo.
