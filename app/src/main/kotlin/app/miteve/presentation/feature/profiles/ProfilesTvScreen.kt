@@ -3,7 +3,6 @@ package app.miteve.presentation.feature.profiles
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,7 +25,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -81,9 +79,12 @@ fun ProfilesTvScreen(
     val focusRequester = remember { FocusRequester() }
     var initialFocusDone by rememberSaveable { mutableStateOf(false) }
     val errorMessage = state.message
-    val latestOnDone by rememberUpdatedState(onDone)
-    LaunchedEffect(viewModel) {
-        viewModel.onSelected = { latestOnDone() }
+    // Navegación por estado (no solo por callback): al confirmarse la
+    // selección en DataStore se observa el id y se sale a HOME.
+    LaunchedEffect(state.selectedProfileId) {
+        if (state.selectedProfileId != null) {
+            onDone()
+        }
     }
     // El foco inicial va al primer avatar (la Column raíz no es enfocable,
     // pedirle foco era no-op y dejaba al D-pad sin nada que mover).
@@ -241,7 +242,9 @@ private fun ProfileAvatarTv(
                     color = if (focused) OnBackgroundDark else Color.Transparent,
                     shape = RoundedCornerShape(16.dp),
                 )
-                .focusable()
+                // Un solo target de foco+click (patrón del rail): con
+                // focusable()+clickable() anidados el CENTER no llegaba al
+                // onClick y el foco se perdía. Sin zoom ni cambio de fondo.
                 .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },

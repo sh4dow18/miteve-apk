@@ -8,6 +8,8 @@ data class ProfilesUiState(
     val newName: String = "",
     val showDialog: Boolean = false,
     val message: String? = null,
+    /** Id del perfil seleccionado; la navegación TV observa este estado. */
+    val selectedProfileId: String? = null,
 )
 
 sealed interface ProfilesIntent {
