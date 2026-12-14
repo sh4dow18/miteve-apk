@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,6 +21,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,15 +49,12 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
-import androidx.tv.material3.Card
-import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.FilterChip
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Text
 import app.miteve.core.ui.components.MiteveLoadingTv
-import app.miteve.core.ui.theme.AccentRed
 import app.miteve.core.ui.theme.BackgroundDark
 import app.miteve.core.ui.theme.Gray400
 import app.miteve.core.ui.theme.OnBackgroundDark
@@ -279,21 +278,18 @@ private fun DownloadCardTv(
 ) {
     val scope = rememberCoroutineScope()
     val cardBiv = remember { BringIntoViewRequester() }
-    val cardFocus = remember { FocusRequester() }
     val actionFocus = remember { FocusRequester() }
     val deleteFocus = remember { FocusRequester() }
-    // bringIntoView: al enfocar card o botones, la fila queda visible.
+    // bringIntoView por card: al enfocar sus botones, la fila queda visible.
     val showCard: () -> Unit = { scope.launch { cardBiv.bringIntoView() } }
-    Card(
-        onClick = onPlay,
-        scale = CardDefaults.scale(focusedScale = 1f),
+    // Fila transparente no focuseable: solo los botones reciben el D-pad.
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)
-            .focusRequester(cardFocus)
-            .bringIntoViewRequester(cardBiv)
-            .onFocusChanged { if (it.isFocused) showCard() }
-            .focusProperties { right = actionFocus },
+            .bringIntoViewRequester(cardBiv),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -357,30 +353,32 @@ private fun DownloadCardTv(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Column(
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                val pill = when (item.state) {
-                    "DONE" -> "Reproducir" to onPlay
-                    "DOWNLOADING", "QUEUED" -> "Pausar" to onPause
-                    "PAUSED" -> "Reanudar" to onResume
-                    else -> "Reintentar" to onResume
+                val action = when (item.state) {
+                    "DONE" -> Triple(Icons.Filled.PlayArrow, "Reproducir", onPlay)
+                    "DOWNLOADING", "QUEUED" -> Triple(Icons.Filled.Pause, "Pausar", onPause)
+                    "PAUSED" -> Triple(Icons.Filled.PlayArrow, "Reanudar", onResume)
+                    else -> Triple(Icons.Filled.Refresh, "Reintentar", onResume)
                 }
-                PillActionTv(
-                    text = pill.first,
-                    onClick = pill.second,
+                CircleActionTv(
+                    icon = action.first,
+                    description = action.second,
+                    primary = true,
+                    onClick = action.third,
                     focusRequester = actionFocus,
-                    down = deleteFocus,
+                    right = deleteFocus,
                     onFocused = showCard,
                 )
                 CircleActionTv(
                     icon = Icons.Filled.Delete,
                     description = "Eliminar descarga",
+                    primary = false,
                     onClick = onRemove,
                     focusRequester = deleteFocus,
-                    up = actionFocus,
-                    left = cardFocus,
+                    left = actionFocus,
                     onFocused = showCard,
                 )
             }
@@ -389,52 +387,18 @@ private fun DownloadCardTv(
 }
 
 /**
- * Píldora roja como el Ver E# de filas de episodios: foco blanco sin zoom.
- */
-@OptIn(ExperimentalTvMaterial3Api::class)
-@Composable
-private fun PillActionTv(
-    text: String,
-    onClick: () -> Unit,
-    focusRequester: FocusRequester,
-    down: FocusRequester,
-    onFocused: () -> Unit,
-) {
-    Button(
-        onClick = onClick,
-        colors = ButtonDefaults.colors(
-            containerColor = AccentRed,
-            contentColor = OnBackgroundDark,
-            focusedContainerColor = OnBackgroundDark,
-            focusedContentColor = BackgroundDark,
-        ),
-        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
-        modifier = Modifier
-            .heightIn(min = 48.dp)
-            .focusRequester(focusRequester)
-            .focusProperties { this.down = down }
-            .onFocusChanged { if (it.isFocused) onFocused() },
-    ) {
-        Text(
-            text = text,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.align(Alignment.CenterVertically),
-        )
-    }
-}
-
-/**
- * Botón circular con foco blanco sin zoom (patrón TV): reposo gris claro u
- * oscuro según [primary], foco fondo blanco + icono oscuro.
+ * Botón circular con foco blanco sin zoom (patrón TV): el principal en
+ * círculo claro, el resto oscuros; foco fondo blanco + icono oscuro.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun CircleActionTv(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     description: String,
+    primary: Boolean,
     onClick: () -> Unit,
     focusRequester: FocusRequester,
-    up: FocusRequester? = null,
+    right: FocusRequester? = null,
     left: FocusRequester? = null,
     onFocused: () -> Unit = {},
 ) {
@@ -442,8 +406,8 @@ private fun CircleActionTv(
     Button(
         onClick = onClick,
         colors = ButtonDefaults.colors(
-            containerColor = SurfaceVariantDark,
-            contentColor = OnBackgroundDark,
+            containerColor = if (primary) Gray400 else SurfaceVariantDark,
+            contentColor = if (primary) BackgroundDark else OnBackgroundDark,
             focusedContainerColor = OnBackgroundDark,
             focusedContentColor = BackgroundDark,
         ),
@@ -459,7 +423,7 @@ private fun CircleActionTv(
             .size(48.dp)
             .focusRequester(focusRequester)
             .focusProperties {
-                up?.let { this.up = it }
+                right?.let { this.right = it }
                 left?.let { this.left = it }
             }
             .onFocusChanged {
@@ -474,7 +438,13 @@ private fun CircleActionTv(
             Icon(
                 imageVector = icon,
                 contentDescription = description,
-                tint = if (focused) BackgroundDark else OnBackgroundDark,
+                tint = if (focused) {
+                    BackgroundDark
+                } else if (primary) {
+                    BackgroundDark
+                } else {
+                    OnBackgroundDark
+                },
                 modifier = Modifier.size(24.dp),
             )
         }

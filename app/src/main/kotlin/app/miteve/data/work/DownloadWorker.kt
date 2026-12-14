@@ -108,11 +108,16 @@ class DownloadWorker @AssistedInject constructor(
                     return if (runAttemptCount > 5) Result.failure() else Result.retry()
                 }
                 else -> {
-                    val pct = if (download != null && download.contentLength > 0) {
-                        ((download.bytesDownloaded * 100) / download.contentLength).toInt().coerceIn(5, 99)
-                    } else {
-                        lastProgress
-                    }
+                    // Progreso real: bytes sobre longitud cuando se conoce;
+                    // si no (DASH con longitud indeterminada), percentDownloaded
+                    // de Media3 (0-100 sobre los tracks descargados).
+                    val pct = when {
+                        download != null && download.contentLength > 0 ->
+                            ((download.bytesDownloaded * 100) / download.contentLength).toInt()
+                        download != null && download.percentDownloaded >= 0 ->
+                            download.percentDownloaded.toInt()
+                        else -> lastProgress
+                    }.coerceIn(5, 99)
                     if (pct != lastProgress) {
                         lastProgress = pct
                         dao.updateProgress(key, pct, "DOWNLOADING")
