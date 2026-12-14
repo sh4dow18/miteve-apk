@@ -29,7 +29,7 @@ const val ROUTE_PROFILE_DETAIL = "profile/{profileId}"
 
 fun profileDetailRoute(profileId: String): String = "profile/$profileId"
 const val ROUTE_DETAIL = "content/{contentId}"
-const val ROUTE_PLAYER = "player/{contentId}?season={season}&episode={episode}&time={time}"
+const val ROUTE_PLAYER = "player/{contentId}?season={season}&episode={episode}&time={time}&offline={offline}"
 const val ROUTE_ADMIN = "admin"
 const val ROUTE_LOGIN = "login"
 const val ROUTE_REGISTER = "register"
@@ -52,11 +52,13 @@ fun playerRoute(
     season: Int? = null,
     episode: Int? = null,
     timeSeconds: Long? = null,
+    offline: Boolean = false,
 ): String {
     val query = listOfNotNull(
         season?.let { "season=$it" },
         episode?.let { "episode=$it" },
         timeSeconds?.let { "time=$it" },
+        "offline=true".takeIf { offline },
     ).joinToString("&")
     return if (query.isEmpty()) "player/$contentId" else "player/$contentId?$query"
 }

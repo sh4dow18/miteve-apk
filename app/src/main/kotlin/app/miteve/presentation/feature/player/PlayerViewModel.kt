@@ -80,6 +80,12 @@ class PlayerViewModel @Inject constructor(
         ?: (savedStateHandle.get<Int>("episode") ?: 0)
     private val startTimeArg: Long = (savedStateHandle.get<String>("time")?.toLongOrNull())
         ?: (savedStateHandle.get<Long>("time") ?: 0L)
+    /**
+     * Modo offline de la web (`offline=true` en la ruta, solo Descargas):
+     * el player solo lee la descarga, sin red.
+     */
+    private val offlineArg: Boolean =
+        savedStateHandle.get<String>("offline")?.toBooleanStrictOrNull() == true
 
     private val _uiState = MutableStateFlow<PlayerUiState>(PlayerUiState.Loading)
     val uiState: StateFlow<PlayerUiState> = _uiState.asStateFlow()
@@ -182,6 +188,10 @@ class PlayerViewModel @Inject constructor(
 
     private fun load() {
         resetContinueWatching()
+        if (offlineArg) {
+            loadOffline()
+            return
+        }
         pendingSdOverride = false
         viewModelScope.launch {
             _uiState.value = PlayerUiState.Loading
@@ -302,6 +312,61 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Player 100% offline (web: `offline=true`): solo usa el MediaItem con
+     * uri+streamKeys del DownloadRequest de Media3 sobre el mismo SimpleCache
+     * del DownloadManager. Sin manifiesto remoto, sin calidades (una sola en
+     * disco) y sin auto-resume: si la descarga no existe, error en vez de
+     * caer a streaming. Sin ticker de continue-watching (sin red).
+     */
+    private fun loadOffline() {
+        viewModelScope.launch {
+            _uiState.value = PlayerUiState.Loading
+            val dl = try {
+                findLocal(contentId, seasonArg, episodeArg)
+            } catch (_: Exception) {
+                null
+            }
+            val request = try {
+                dl?.let {
+                    downloadHolder.manager.downloadIndex.getDownload(it.key)
+                        ?.takeIf { d -> d.state == Download.STATE_COMPLETED }
+                        ?.request
+                }
+            } catch (_: Exception) {
+                null
+            }
+            if (dl == null || request == null) {
+                _uiState.value = PlayerUiState.Error("Descarga no encontrada en este dispositivo")
+                return@launch
+            }
+            val exoPlayer = ensurePlayer()
+            val offlineItem = MediaItem.Builder()
+                .setUri(request.uri)
+                .apply { if (request.streamKeys.isNotEmpty()) setStreamKeys(request.streamKeys) }
+                .build()
+            exoPlayer.setMediaItem(offlineItem)
+            exoPlayer.prepare()
+            exoPlayer.play()
+            attachEndedListener(exoPlayer)
+            pipState.syncPlaying(true)
+            _uiState.value = PlayerUiState.Ready(
+                content = app.miteve.domain.model.Content(
+                    id = contentId,
+                    title = dl.title,
+                    cover = dl.cover,
+                ),
+                isPlaying = true,
+                player = exoPlayer,
+                season = seasonArg,
+                episode = episodeArg,
+                startTimeSeconds = 0,
+                episodeTitle = dl.episodeTitle,
+                isOffline = true,
+            )
+        }
+    }
+
     private fun attachEndedListener(exo: ExoPlayer) {
         listener?.let { exo.removeListener(it) }
         val l = object : Player.Listener {
@@ -388,7 +453,7 @@ class PlayerViewModel @Inject constructor(
      * tick). Películas sin episodeId; series con el del capítulo actual.
      */
     private fun saveNow(timeMs: Long) {
-        if (timeMs < 0) {
+        if (offlineArg || timeMs < 0) {
             return
         }
         viewModelScope.launch {

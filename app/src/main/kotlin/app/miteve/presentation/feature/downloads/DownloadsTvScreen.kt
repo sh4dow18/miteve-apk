@@ -170,9 +170,9 @@ fun DownloadsTvScreen(
                     onPlay = {
                         onNavigate(
                             if (item.seasonNumber > 0 && item.episodeNumber > 0) {
-                                playerRoute(item.contentId, item.seasonNumber, item.episodeNumber)
+                                playerRoute(item.contentId, item.seasonNumber, item.episodeNumber, offline = true)
                             } else {
-                                playerRoute(item.contentId)
+                                playerRoute(item.contentId, offline = true)
                             },
                         )
                     },
@@ -344,24 +344,15 @@ private fun DownloadCardTv(
                         modifier = Modifier.padding(top = 2.dp),
                     )
                 }
-                Text(
-                    text = if (item.sizeBytes > 0) {
-                        formatBytes(item.sizeBytes)
-                    } else if (item.state != "DONE") {
-                        "${item.state} ${item.progress}%"
-                    } else {
-                        "Calculando…"
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Gray400,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
             }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                 val action = when (item.state) {
                     "DONE" -> Triple(Icons.Filled.PlayArrow, "Reproducir", onPlay)
                     "DOWNLOADING", "QUEUED" -> Triple(Icons.Filled.Pause, "Pausar", onPause)
@@ -385,6 +376,20 @@ private fun DownloadCardTv(
                     focusRequester = deleteFocus,
                     left = actionFocus,
                     onFocused = showCard,
+                )
+                }
+                Text(
+                    text = if (item.sizeBytes > 0) {
+                        formatBytes(item.sizeBytes)
+                    } else if (item.state != "DONE") {
+                        "${item.state} ${item.progress}%"
+                    } else {
+                        "Calculando…"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Gray400,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

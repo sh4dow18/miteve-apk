@@ -368,6 +368,11 @@ fun MiteveNavGraph(
                     nullable = true
                     defaultValue = null
                 },
+                navArgument("offline") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
             ),
             deepLinks = listOf(navDeepLink { uriPattern = "miteve://player/{contentId}" }),
         ) { backStackEntry ->
