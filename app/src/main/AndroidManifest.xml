@@ -30,6 +30,7 @@
         <activity
             android:name="app.miteve.presentation.MobileActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:screenOrientation="portrait"
             android:exported="true"
             android:launchMode="singleTask"
             android:supportsPictureInPicture="true">

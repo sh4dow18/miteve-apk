@@ -1,5 +1,7 @@
 package app.miteve.presentation.feature.player
 
+import android.app.Activity
+import android.content.pm.ActivityInfo
 import android.os.SystemClock
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -42,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -167,6 +170,17 @@ private fun PlayerMobileReady(
     var scrubMs by remember(player) { mutableStateOf<Long?>(null) }
     var showSkip by remember(state.skipIntro) { mutableStateOf(false) }
     var showCredits by remember(state.skipCredits) { mutableStateOf(false) }
+    // Orientación móvil: portrait en toda la app salvo el player, que fuerza
+    // landscape al entrar y restaura portrait al salir (solo móvil; el
+    // manifiesto ya fija portrait en MobileActivity).
+    val context = LocalContext.current
+    DisposableEffect(Unit) {
+        val activity = context as? Activity
+        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        onDispose {
+            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        }
+    }
     DisposableEffect(player) {
         val listener = object : Player.Listener {
             override fun onVideoSizeChanged(videoSize: VideoSize) {
