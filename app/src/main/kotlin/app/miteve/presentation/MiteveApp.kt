@@ -10,7 +10,10 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -19,6 +22,7 @@ import androidx.navigation.compose.rememberNavController
 import app.miteve.presentation.components.MiteveBottomBar
 import app.miteve.presentation.components.MiteveRailTv
 import app.miteve.presentation.feature.maintenance.MaintenanceViewModel
+import app.miteve.presentation.feature.profiles.ProfilesViewModel
 import app.miteve.presentation.navigation.BOTTOM_BAR_DESTINATIONS
 import app.miteve.presentation.navigation.MiteveNavGraph
 import app.miteve.presentation.navigation.ROUTE_DETAIL
@@ -36,9 +40,12 @@ fun MiteveApp(
     deepLinkIntent: Intent?,
     sessionViewModel: SessionViewModel = hiltViewModel(),
     maintenanceViewModel: MaintenanceViewModel = hiltViewModel(),
+    profilesViewModel: ProfilesViewModel = hiltViewModel(),
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val sessionState by sessionViewModel.uiState.collectAsStateWithLifecycle()
+    val profilesState by profilesViewModel.uiState.collectAsStateWithLifecycle()
+    var profilePickerChecked by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(sessionViewModel.deniedEvent) {
         sessionViewModel.deniedEvent.collect { message ->
             snackbarHostState.showSnackbar(message)
@@ -60,6 +67,24 @@ fun MiteveApp(
                     inclusive = true
                 }
             }
+        }
+    }
+    // Paridad app: con más de un perfil en la cuenta, cada arranque en frío
+    // pasa por el selector de perfil (aunque ya hubiera uno activo). Los
+    // deep links se respetan para no romper la entrada directa a contenido.
+    LaunchedEffect(
+        sessionState.isReady,
+        sessionState.session.isLoggedIn,
+        profilesState.profiles.size,
+    ) {
+        if (!profilePickerChecked &&
+            sessionState.isReady &&
+            sessionState.session.isLoggedIn &&
+            profilesState.profiles.size > 1 &&
+            deepLinkIntent == null
+        ) {
+            profilePickerChecked = true
+            navController.navigate(ROUTE_SWITCH) { launchSingleTop = true }
         }
     }
     val backStackEntry by navController.currentBackStackEntryAsState()
