@@ -2,16 +2,25 @@ package app.miteve.core.ui.components
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.miteve.core.ui.theme.BackgroundDark
@@ -31,6 +40,7 @@ fun MitevePrimaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    leadingIcon: ImageVector? = null,
 ) {
     MiteveButtonBase(
         text = text,
@@ -39,6 +49,7 @@ fun MitevePrimaryButton(
         idleContent = OnBackgroundDark,
         modifier = modifier,
         enabled = enabled,
+        leadingIcon = leadingIcon,
     )
 }
 
@@ -48,6 +59,7 @@ fun MiteveSecondaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    leadingIcon: ImageVector? = null,
 ) {
     MiteveButtonBase(
         text = text,
@@ -56,7 +68,44 @@ fun MiteveSecondaryButton(
         idleContent = OnBackgroundDark,
         modifier = modifier,
         enabled = enabled,
+        leadingIcon = leadingIcon,
     )
+}
+
+/** Botón circular solo-icono (mute, play compacto): mismo swap pressed. */
+@Composable
+fun MiteveCircleIconButton(
+    icon: ImageVector,
+    contentDescription: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    primary: Boolean = true,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val idleContainer = if (primary) GrayOverlay else BackgroundDark.copy(alpha = 0.4f)
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        interactionSource = interactionSource,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (pressed) OnBackgroundDark else idleContainer,
+            contentColor = if (pressed) BackgroundDark else OnBackgroundDark,
+            disabledContainerColor = idleContainer.copy(alpha = 0.4f),
+            disabledContentColor = OnBackgroundDark.copy(alpha = 0.6f),
+        ),
+        contentPadding = PaddingValues(0.dp),
+        modifier = modifier
+            .size(48.dp)
+            .clip(CircleShape),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            modifier = Modifier.size(24.dp),
+        )
+    }
 }
 
 @Composable
@@ -67,6 +116,7 @@ private fun MiteveButtonBase(
     idleContent: androidx.compose.ui.graphics.Color,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    leadingIcon: ImageVector? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
@@ -83,10 +133,23 @@ private fun MiteveButtonBase(
         contentPadding = PaddingValues(horizontal = 32.dp, vertical = 8.dp),
         modifier = modifier.heightIn(min = 44.dp),
     ) {
+        if (leadingIcon != null) {
+            Icon(
+                imageVector = leadingIcon,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+            )
+        }
         Text(
             text = text,
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center,
+            maxLines = 1,
+            modifier = if (leadingIcon != null) {
+                Modifier.padding(start = 8.dp)
+            } else {
+                Modifier
+            },
         )
     }
 }

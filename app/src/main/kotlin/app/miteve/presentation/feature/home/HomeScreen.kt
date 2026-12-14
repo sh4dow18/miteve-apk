@@ -1,23 +1,44 @@
 package app.miteve.presentation.feature.home
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.miteve.core.ui.components.MiteveEmpty
 import app.miteve.core.ui.components.MiteveError
 import app.miteve.core.ui.components.MiteveLoading
+import app.miteve.core.ui.theme.MiteveMobileTypography
 import app.miteve.core.ui.theme.MiteveTheme
+import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.domain.model.Content
 import app.miteve.presentation.components.ContentRow
-import app.miteve.presentation.components.HeroSection
+import app.miteve.presentation.components.HeroSectionMobile
+import app.miteve.presentation.components.TopTenCard
 import app.miteve.presentation.navigation.continueWatchingRoute
 import app.miteve.presentation.navigation.detailRoute
 import app.miteve.presentation.navigation.playerRoute
+
+/** Solape de la primera fila sobre el hero (TV: 64dp sobre 460dp). */
+private val HeroRowOverlap = 32.dp
 
 @Composable
 fun HomeScreen(
@@ -25,22 +46,41 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    HomeContent(
-        state = state,
-        onIntent = viewModel::onIntent,
-        onOpenDetail = { onNavigate(detailRoute(it)) },
-        onPlay = { onNavigate(playerRoute(it)) },
-        onPlayContinue = { entry ->
-            onNavigate(
-                continueWatchingRoute(
-                    entry.content.id,
-                    entry.seasonNumber,
-                    entry.episodeNumber,
-                    entry.timeSeconds,
-                ),
-            )
-        },
-    )
+    // Al volver al Inicio (player/detalle → back), refrescar SOLO
+    // continue-watching, espejo de HomeTvScreen.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, viewModel) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.refreshContinueWatching()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    // Adopción tipográfica acotada a Home (Fase 2): MiteveTheme global
+    // sigue con MiteveTypography hasta que migren las demás pantallas.
+    MaterialTheme(
+        colorScheme = MaterialTheme.colorScheme,
+        typography = MiteveMobileTypography,
+    ) {
+        HomeContent(
+            state = state,
+            onIntent = viewModel::onIntent,
+            onOpenDetail = { onNavigate(detailRoute(it)) },
+            onPlay = { onNavigate(playerRoute(it)) },
+            onPlayContinue = { entry ->
+                onNavigate(
+                    continueWatchingRoute(
+                        entry.content.id,
+                        entry.seasonNumber,
+                        entry.episodeNumber,
+                        entry.timeSeconds,
+                    ),
+                )
+            },
+        )
+    }
 }
 
 @Composable
@@ -65,14 +105,17 @@ private fun HomeContent(
         ) {
             state.hero?.let { hero ->
                 item(key = "hero") {
-                    HeroSection(
+                    HeroSectionMobile(
                         content = hero,
                         onPlay = { onPlay(hero.id) },
                         onDetail = { onOpenDetail(hero.id) },
                     )
                 }
             }
-            if (state.continueWatching.isNotEmpty()) {
+            // La primera fila visible solapa el hero (colchón anti-solape).
+            val hasCw = state.continueWatching.isNotEmpty()
+            val topTen = state.trending.take(10)
+            if (hasCw) {
                 item(key = "cw") {
                     val cwMap = state.continueWatching.associateBy { it.content.id }
                     ContentRow(
@@ -85,15 +128,52 @@ private fun HomeContent(
                                 ?: onOpenDetail(id)
                         },
                         timeLabelFor = { cwMap[it.id]?.timeLabel },
+                        modifier = Modifier.offset(y = -HeroRowOverlap),
                     )
                 }
             }
-            if (state.recommendations.isNotEmpty()) {
+            if (topTen.isNotEmpty()) {
+                item(key = "topten") {
+                    Column(
+                        modifier = if (!hasCw) {
+                            Modifier.offset(y = -HeroRowOverlap)
+                        } else {
+                            Modifier
+                        },
+                    ) {
+                        Text(
+                            text = "Tendencias",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = OnBackgroundDark,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        )
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            itemsIndexed(topTen, key = { _, item -> item.id }) { index, item ->
+                                TopTenCard(
+                                    rank = index + 1,
+                                    title = item.title,
+                                    artworkUrl = item.displayArtwork,
+                                    onClick = { onOpenDetail(item.id) },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            if (state.personalizedRecs && state.recommendations.isNotEmpty()) {
                 item(key = "rec") {
                     ContentRow(
                         title = "Recomendado para ti",
                         items = state.recommendations,
                         onItemClick = onOpenDetail,
+                        modifier = if (!hasCw && topTen.isEmpty()) {
+                            Modifier.offset(y = -HeroRowOverlap)
+                        } else {
+                            Modifier
+                        },
                     )
                 }
             }
@@ -128,13 +208,6 @@ private fun HomeContent(
                         onItemClick = onOpenDetail,
                     )
                 }
-            }
-            item(key = "trending") {
-                ContentRow(
-                    title = "Tendencias",
-                    items = state.trending,
-                    onItemClick = onOpenDetail,
-                )
             }
         }
     }
