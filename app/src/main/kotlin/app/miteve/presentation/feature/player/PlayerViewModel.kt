@@ -104,6 +104,7 @@ class PlayerViewModel @Inject constructor(
     // SD TV: override pendiente a la variante más baja (se aplica al llegar
     // los tracks; ver applySdLowestTrack).
     private var pendingSdOverride: Boolean = false
+    private var pendingFullHdOverride: Boolean = false
 
     /** La plataforma (TV/phone) la confirma EntryPoint; aplica el mapeo inicial. */
     fun setTvMode(tv: Boolean) {
@@ -193,6 +194,7 @@ class PlayerViewModel @Inject constructor(
             return
         }
         pendingSdOverride = false
+        pendingFullHdOverride = false
         viewModelScope.launch {
             _uiState.value = PlayerUiState.Loading
             // Preferencias del perfil actual: calidad/subtítulos iniciales.
@@ -377,9 +379,13 @@ class PlayerViewModel @Inject constructor(
                 }
             }
             override fun onTracksChanged(tracks: Tracks) {
-                // Manifiesto recién resuelto: aplicar el SD pendiente si lo hay.
+                // Manifiesto recién resuelto: aplicar el override pendiente
+                // (SD o Full HD) si lo hay.
                 if (pendingSdOverride) {
                     applySdLowestTrack()
+                }
+                if (pendingFullHdOverride) {
+                    applyFullHdHighestTrack()
                 }
             }
 
@@ -643,6 +649,7 @@ class PlayerViewModel @Inject constructor(
         when (option) {
             QualityOption.AUTO -> {
                 pendingSdOverride = false
+                pendingFullHdOverride = false
                 params.clearVideoSizeConstraints().clearOverridesOfType(C.TRACK_TYPE_VIDEO)
             }
             // TV: SD = variante de menor altura del manifiesto (nunca 640x360
@@ -650,17 +657,26 @@ class PlayerViewModel @Inject constructor(
             // gama baja). Phone conserva su 480p.
             QualityOption.SD -> if (tv) {
                 pendingSdOverride = true
+                pendingFullHdOverride = false
                 applySdLowestTrack()
                 return
             } else {
                 pendingSdOverride = false
+                pendingFullHdOverride = false
                 params.setMaxVideoSize(854, 480)
             }
-            // Full HD se mantiene como tope 1080p (TV) / 720p (phone).
-            QualityOption.HD -> {
+            // Full HD manual fija la variante de MAYOR altura con override
+            // explícito: el tope 1080p solo no bastaba y ExoPlayer podía
+            // quedarse en SD por el ABR. Phone conserva su tope 720p.
+            QualityOption.HD -> if (tv) {
                 pendingSdOverride = false
-                params.clearOverridesOfType(C.TRACK_TYPE_VIDEO)
-                if (tv) params.setMaxVideoSize(1920, 1080) else params.setMaxVideoSize(1280, 720)
+                pendingFullHdOverride = true
+                applyFullHdHighestTrack()
+                return
+            } else {
+                pendingSdOverride = false
+                pendingFullHdOverride = false
+                params.setMaxVideoSize(1280, 720)
             }
         }
         selector.setParameters(params.build())
@@ -703,6 +719,49 @@ class PlayerViewModel @Inject constructor(
             return
         }
         pendingSdOverride = false
+        selector.setParameters(
+            selector.buildUponParameters()
+                .setOverrideForType(TrackSelectionOverride(group, bestTrack)),
+        )
+    }
+
+    /**
+     * Override explícito a la variante de MAYOR altura disponible (espejo de
+     * [applySdLowestTrack]: ordena por altura y desempata por bitrate; con
+     * una sola pista la usa). Si los tracks aún no llegaron, queda pendiente
+     * en `pendingFullHdOverride` y se aplica en `onTracksChanged`.
+     */
+    private fun applyFullHdHighestTrack() {
+        val selector = trackSelector ?: return
+        val groups = player?.currentTracks?.groups
+        var bestGroup: TrackGroup? = null
+        var bestTrack = -1
+        var bestHeight = -1
+        var bestBitrate = -1
+        if (groups != null) {
+            for (g in 0 until groups.size) {
+                val group = groups[g]
+                if (group.type != C.TRACK_TYPE_VIDEO) {
+                    continue
+                }
+                for (i in 0 until group.length) {
+                    val format = group.getTrackFormat(i)
+                    val height = if (format.height > 0) format.height else -1
+                    val bitrate = if (format.bitrate > 0) format.bitrate else -1
+                    if (height > bestHeight || (height == bestHeight && bitrate > bestBitrate)) {
+                        bestGroup = group.mediaTrackGroup
+                        bestTrack = i
+                        bestHeight = height
+                        bestBitrate = bitrate
+                    }
+                }
+            }
+        }
+        val group = bestGroup
+        if (group == null || bestTrack < 0) {
+            return
+        }
+        pendingFullHdOverride = false
         selector.setParameters(
             selector.buildUponParameters()
                 .setOverrideForType(TrackSelectionOverride(group, bestTrack)),
