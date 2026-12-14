@@ -14,10 +14,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.Forward10
@@ -40,12 +45,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -64,6 +72,7 @@ import app.miteve.core.ui.components.MobileResolution
 import app.miteve.core.ui.theme.AccentRed
 import app.miteve.core.ui.theme.BackgroundDark
 import app.miteve.core.ui.theme.Gray400
+import app.miteve.core.ui.theme.MiteveDimens
 import app.miteve.core.ui.theme.MiteveTheme
 import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.theme.White90
@@ -170,6 +179,8 @@ private fun PlayerMobileReady(
     var scrubMs by remember(player) { mutableStateOf<Long?>(null) }
     var showSkip by remember(state.skipIntro) { mutableStateOf(false) }
     var showCredits by remember(state.skipCredits) { mutableStateOf(false) }
+    var muted by rememberSaveable { mutableStateOf(false) }
+    var bufferedPct by remember(player) { mutableStateOf(player?.bufferedPercentage ?: 0) }
     // Orientación móvil: portrait en toda la app salvo el player, que fuerza
     // landscape al entrar y restaura portrait al salir (solo móvil; el
     // manifiesto ya fija portrait en MobileActivity).
@@ -207,6 +218,7 @@ private fun PlayerMobileReady(
             if (p != null) {
                 posMs = p.currentPosition
                 durMs = p.duration.takeIf { it > 0 } ?: 0L
+                bufferedPct = p.bufferedPercentage
                 p.videoFormat?.height?.takeIf { it > 0 }?.let { videoH = it }
                 val emptyBuffer = p.playbackState == Player.STATE_BUFFERING &&
                     p.bufferedPercentage <= 0
@@ -297,10 +309,21 @@ private fun PlayerMobileReady(
             modifier = Modifier.fillMaxSize(),
         )
         if (!state.ended) {
+            // ── TOP BAR con scrim: volver + título + píldora de resolución ──
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            0f to BackgroundDark.copy(alpha = 0.85f),
+                            1f to Color.Transparent,
+                        ),
+                    )
+                    .statusBarsPadding()
+                    .padding(
+                        horizontal = MiteveDimens.ScreenPaddingPhone,
+                        vertical = 12.dp,
+                    )
                     .alpha(overlayAlpha),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -315,6 +338,7 @@ private fun PlayerMobileReady(
                     modifier = Modifier
                         .weight(1f)
                         .padding(horizontal = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
                         text = state.content.title,
@@ -322,6 +346,7 @@ private fun PlayerMobileReady(
                         color = OnBackgroundDark,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
                     )
                     if (state.season > 0) {
                         val epTitle = state.episodeTitle.takeIf { it.isNotBlank() }
@@ -335,16 +360,65 @@ private fun PlayerMobileReady(
                             color = Gray400,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
                         )
                     }
                 }
                 MiteveResolutionPill(resolution = state.mobileResolution(videoH))
             }
+            // ── SKIP anclado a la derecha sobre la seekbar, fuera del auto-hide ──
+            if (showSkip || showCredits) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .padding(
+                            horizontal = MiteveDimens.ScreenPaddingPhone,
+                            vertical = 8.dp,
+                        ),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    if (showSkip) {
+                        MiteveSecondaryButton(
+                            text = "Omitir intro",
+                            onClick = {
+                                seeking = true
+                                onIntent(PlayerIntent.SkipIntro)
+                            },
+                        )
+                    }
+                    if (showCredits && state.nextEpisode != null) {
+                        MiteveSecondaryButton(
+                            text = "Siguiente episodio",
+                            onClick = { onIntent(PlayerIntent.PlayNext) },
+                        )
+                    } else if (showCredits) {
+                        MiteveSecondaryButton(
+                            text = "Saltar créditos",
+                            onClick = {
+                                seeking = true
+                                onIntent(PlayerIntent.SkipCredits)
+                            },
+                        )
+                    }
+                }
+            }
+            // ── BOTTOM: transporte + seekbar con buffer/preview + tiempos ──
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.Transparent,
+                            1f to BackgroundDark.copy(alpha = 0.95f),
+                        ),
+                    )
+                    .navigationBarsPadding()
+                    .padding(
+                        horizontal = MiteveDimens.ScreenPaddingPhone,
+                        vertical = 12.dp,
+                    )
                     .alpha(overlayAlpha),
             ) {
                 Row(
@@ -389,6 +463,23 @@ private fun PlayerMobileReady(
                         }
                     }
                     Spacer(modifier = Modifier.weight(1f))
+                    IconButton(
+                        onClick = {
+                            val p = player ?: return@IconButton
+                            muted = !muted
+                            p.volume = if (muted) 0f else 1f
+                        },
+                    ) {
+                        Icon(
+                            imageVector = if (muted) {
+                                Icons.AutoMirrored.Filled.VolumeOff
+                            } else {
+                                Icons.AutoMirrored.Filled.VolumeUp
+                            },
+                            contentDescription = if (muted) "Activar sonido" else "Silenciar",
+                            tint = OnBackgroundDark,
+                        )
+                    }
                     IconButton(onClick = { onIntent(PlayerIntent.ToggleSubtitles) }) {
                         CcIcon(
                             enabled = state.subtitlesEnabled,
@@ -405,14 +496,56 @@ private fun PlayerMobileReady(
                         }
                     }
                 }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(top = 4.dp),
+                // Burbuja de preview estilo TV ("▶ mm:ss") al hacer scrub.
+                if (scrubMs != null) {
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        val weight = if (durMs > 0) {
+                            (scrubMs!!.toFloat() / durMs).coerceIn(0f, 1f)
+                        } else {
+                            0f
+                        }
+                        if (weight > 0f) {
+                            Spacer(modifier = Modifier.weight(weight))
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(BackgroundDark.copy(alpha = 0.9f))
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                        ) {
+                            Text(
+                                text = "▶ ${fmtTime(scrubMs!!)}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = OnBackgroundDark,
+                                maxLines = 1,
+                            )
+                        }
+                        if (weight < 1f) {
+                            Spacer(modifier = Modifier.weight(1f - weight))
+                        }
+                    }
+                }
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp),
                 ) {
-                    Text(
-                        text = fmtTime(shownPosMs),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = White90,
+                    // Pista base + buffer (equivalente táctil de la seekbar TV).
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(4.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(OnBackgroundDark.copy(alpha = 0.15f)),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(bufferedPct.coerceIn(0, 100) / 100f)
+                            .height(4.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(OnBackgroundDark.copy(alpha = 0.25f))
+                            .align(Alignment.CenterStart),
                     )
                     Slider(
                         value = if (durMs > 0) {
@@ -438,43 +571,36 @@ private fun PlayerMobileReady(
                         colors = SliderDefaults.colors(
                             thumbColor = OnBackgroundDark,
                             activeTrackColor = AccentRed,
-                            inactiveTrackColor = OnBackgroundDark.copy(alpha = 0.25f),
+                            inactiveTrackColor = Color.Transparent,
                         ),
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(top = 4.dp),
+                ) {
+                    Text(
+                        text = fmtTime(shownPosMs),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = White90,
+                    )
+                    Text(
+                        text = state.content.title,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = White90,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = 16.dp),
                     )
                     Text(
                         text = fmtTime(durMs),
                         style = MaterialTheme.typography.bodySmall,
                         color = Gray400,
                     )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    if (showSkip) {
-                        MiteveSecondaryButton(
-                            text = "Omitir intro",
-                            onClick = {
-                                seeking = true
-                                onIntent(PlayerIntent.SkipIntro)
-                            },
-                        )
-                    }
-                    if (showCredits && state.nextEpisode != null) {
-                        MiteveSecondaryButton(
-                            text = "Siguiente episodio",
-                            onClick = { onIntent(PlayerIntent.PlayNext) },
-                        )
-                    } else if (showCredits) {
-                        MiteveSecondaryButton(
-                            text = "Saltar créditos",
-                            onClick = {
-                                seeking = true
-                                onIntent(PlayerIntent.SkipCredits)
-                            },
-                        )
-                    }
                 }
             }
             if (waiting) {
