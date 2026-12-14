@@ -47,3 +47,71 @@ val MiteveTypography = Typography(
         lineHeight = 14.sp,
     ),
 )
+
+/**
+ * Escala táctil espejo de [MiteveTvTypography] (Fase 1 TV→móvil): mismos
+ * roles y pesos, [TvDisplayFontFamily] con tracking en display/headline/
+ * titleLarge, pero cuerpos base = TV ÷ 1.25 (sin el escalado 10-pies).
+ * Los roles que ya existían en [MiteveTypography] conservan sus valores;
+ * los ausentes se añaden con el tamaño espejo. La adopción por pantallas
+ * es Fase 2: [MiteveTheme] sigue con [MiteveTypography] hasta entonces.
+ */
+val MiteveMobileTypography = MiteveTypography.copy(
+    displayLarge = MiteveTypography.displayLarge.copy(
+        fontFamily = TvDisplayFontFamily,
+        letterSpacing = 0.5.sp,
+    ),
+    displayMedium = TextStyle(
+        fontFamily = TvDisplayFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 38.sp,
+        lineHeight = 45.sp,
+        letterSpacing = 0.5.sp,
+    ),
+    displaySmall = TextStyle(
+        fontFamily = TvDisplayFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 29.sp,
+        lineHeight = 35.sp,
+        letterSpacing = 0.5.sp,
+    ),
+    headlineLarge = TextStyle(
+        fontFamily = TvDisplayFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 27.sp,
+        lineHeight = 34.sp,
+        letterSpacing = 0.5.sp,
+    ),
+    headlineMedium = MiteveTypography.headlineMedium.copy(
+        fontFamily = TvDisplayFontFamily,
+        letterSpacing = 0.5.sp,
+    ),
+    headlineSmall = MiteveTypography.headlineSmall.copy(
+        fontFamily = TvDisplayFontFamily,
+        letterSpacing = 0.5.sp,
+    ),
+    titleLarge = MiteveTypography.titleLarge.copy(
+        fontFamily = TvDisplayFontFamily,
+        letterSpacing = 0.5.sp,
+    ),
+    titleSmall = TextStyle(
+        fontWeight = FontWeight.Medium,
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
+    ),
+    bodySmall = TextStyle(
+        fontWeight = FontWeight.Normal,
+        fontSize = 11.sp,
+        lineHeight = 16.sp,
+    ),
+    labelMedium = TextStyle(
+        fontWeight = FontWeight.Medium,
+        fontSize = 11.sp,
+        lineHeight = 16.sp,
+    ),
+    labelLarge = TextStyle(
+        fontWeight = FontWeight.Medium,
+        fontSize = 13.sp,
+        lineHeight = 19.sp,
+    ),
+)

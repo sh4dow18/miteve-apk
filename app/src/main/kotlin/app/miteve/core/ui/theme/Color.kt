@@ -35,3 +35,12 @@ val Gray300 = Color(0xFFD1D5DB)
 val Gray400 = Color(0xFF9CA3AF)
 val White90 = Color(0xFFE5E5E5)
 val Black60 = Color(0x99000000)
+
+/** Reposo del botón secundario TV/phone: gris #6B7280 al 70%. */
+val GrayOverlay = Color(0xB36B7280)
+
+/** Resolución Full HD en píldoras (paridad con TvQualityBlue de TV). */
+val FullHdBlue = Color(0xFF60A5FA)
+
+/** Resolución SD en píldoras (paridad con TvQualityOrange de TV). */
+val SdAmber = Color(0xFFFBBF24)
