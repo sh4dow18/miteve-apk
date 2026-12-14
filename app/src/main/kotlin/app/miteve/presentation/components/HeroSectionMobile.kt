@@ -5,7 +5,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -57,13 +60,21 @@ import java.util.Locale
  * full-bleed + tráiler ([TvTrailerPlayer], agnóstico a TV) con mute táctil,
  * doble scrim, 10 estrellas fijas + `(x.x)`, CTAs táctiles y colchón
  * anti-solape abajo para la primera fila.
+ *
+ * [playLabel] permite etiquetas dinámicas (detalle: "Continuar Viendo…").
+ * Con [showInfoButton] = false y [extraActions] el detalle reutiliza el
+ * mismo hero con favorito/descarga (Fase 3).
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HeroSectionMobile(
     content: Content,
     onPlay: () -> Unit,
     onDetail: () -> Unit,
     modifier: Modifier = Modifier,
+    playLabel: String = "Reproducir",
+    showInfoButton: Boolean = true,
+    extraActions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val art = content.background.ifBlank { content.displayArtwork }
     val trailer = content.trailer
@@ -209,21 +220,25 @@ fun HeroSectionMobile(
                     )
                 }
             }
-            Row(
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.padding(top = 16.dp),
             ) {
                 MitevePrimaryButton(
-                    text = if (content.comingSoon) "Próximamente" else "Reproducir",
+                    text = if (content.comingSoon) "Próximamente" else playLabel,
                     onClick = onPlay,
                     enabled = !content.comingSoon,
                     leadingIcon = Icons.Filled.PlayArrow,
-                    modifier = Modifier.padding(end = 12.dp),
                 )
-                MiteveSecondaryButton(
-                    text = "Más información",
-                    onClick = onDetail,
-                    leadingIcon = Icons.Filled.Info,
-                )
+                if (showInfoButton) {
+                    MiteveSecondaryButton(
+                        text = "Más información",
+                        onClick = onDetail,
+                        leadingIcon = Icons.Filled.Info,
+                    )
+                }
+                extraActions?.invoke(this)
             }
         }
     }

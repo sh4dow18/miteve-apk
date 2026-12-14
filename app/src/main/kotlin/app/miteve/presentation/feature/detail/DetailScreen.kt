@@ -4,27 +4,33 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,19 +39,30 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.miteve.core.ui.components.MiteveCircleIconButton
+import app.miteve.core.ui.components.MiteveEmpty
 import app.miteve.core.ui.components.MiteveError
 import app.miteve.core.ui.components.MiteveLoading
+import app.miteve.core.ui.components.MitevePrimaryButton
+import app.miteve.core.ui.components.MiteveSecondaryButton
+import app.miteve.core.ui.components.MiteveSelectChip
 import app.miteve.core.ui.components.MiteveStars
 import app.miteve.core.ui.components.MiteveStarsInput
+import app.miteve.core.ui.theme.MiteveMobileTypography
 import app.miteve.core.ui.theme.MiteveTheme
+import app.miteve.data.db.buildDownloadKey
 import app.miteve.domain.model.Content
+import app.miteve.domain.model.DOWNLOAD_QUALITY_FULL_HD
+import app.miteve.domain.model.DOWNLOAD_QUALITY_SD
 import app.miteve.presentation.components.ContentRow
+import app.miteve.presentation.components.HeroSectionMobile
 import app.miteve.presentation.navigation.detailRoute
 import app.miteve.presentation.navigation.playerRoute
 import coil.compose.AsyncImage
@@ -57,28 +74,34 @@ fun DetailScreen(
     viewModel: DetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    DetailContent(
-        state = state,
-        onIntent = { intent ->
-            when (intent) {
-                is DetailIntent.Play -> {
-                    if (intent.season != null && intent.episode != null) {
-                        onNavigate(playerRoute(intent.id, intent.season, intent.episode))
-                    } else {
-                        val content = state.content
-                        if (content != null) {
-                            onNavigate(playRouteForDetail(content, state.continueWatchingEntry, state.currentSeason))
+    // Adopción tipográfica acotada al detalle (Fase 3).
+    MaterialTheme(
+        colorScheme = MaterialTheme.colorScheme,
+        typography = MiteveMobileTypography,
+    ) {
+        DetailContent(
+            state = state,
+            onIntent = { intent ->
+                when (intent) {
+                    is DetailIntent.Play -> {
+                        if (intent.season != null && intent.episode != null) {
+                            onNavigate(playerRoute(intent.id, intent.season, intent.episode))
                         } else {
-                            onNavigate(playerRoute(intent.id))
+                            val content = state.content
+                            if (content != null) {
+                                onNavigate(playRouteForDetail(content, state.continueWatchingEntry, state.currentSeason))
+                            } else {
+                                onNavigate(playerRoute(intent.id))
+                            }
                         }
                     }
+                    is DetailIntent.OpenDetail -> onNavigate(detailRoute(intent.id))
+                    else -> viewModel.onIntent(intent)
                 }
-                is DetailIntent.OpenDetail -> onNavigate(detailRoute(intent.id))
-                else -> viewModel.onIntent(intent)
-            }
-        },
-        onBack = onBack,
-    )
+            },
+            onBack = onBack,
+        )
+    }
 }
 
 @Composable
@@ -104,309 +127,342 @@ private fun DetailContent(
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
             ) {
-            item(key = "header") {
-                DetailHeader(
-                    content = state.content,
-                    isFavorite = state.isFavorite,
-                    downloads = state.downloads,
-                    continueWatchingId = state.continueWatchingId,
-                    removingCw = state.removingCw,
-                    playLabel = state.playLabel,
-                    onPlay = { onIntent(DetailIntent.Play(state.content.id)) },
-                    onToggleFavorite = { onIntent(DetailIntent.ToggleFavorite) },
-                    onDownloadMovie = { onIntent(DetailIntent.DownloadMovie) },
-                    onPauseDownload = { onIntent(DetailIntent.PauseDownload(it)) },
-                    onResumeDownload = { onIntent(DetailIntent.ResumeDownload(it)) },
-                    onRemoveDownload = { onIntent(DetailIntent.RemoveDownload(it)) },
-                    onRemoveContinueWatching = { onIntent(DetailIntent.RemoveContinueWatching) },
-                    onBack = onBack,
-                )
-            }
-            if (state.seasons.isNotEmpty()) {
-                item(key = "seasons-title") {
-                    Text(
-                        text = "Episodios",
-                        style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.padding(16.dp),
-                    )
-                }
-                item(key = "seasons-selector") {
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                    ) {
-                        items(state.seasons, key = { it.id }) { season ->
-                            FilterChip(
-                                selected = season.seasonNumber == state.currentSeason?.seasonNumber,
-                                onClick = { onIntent(DetailIntent.SelectSeason(season.seasonNumber)) },
-                                label = { Text(text = "T${season.seasonNumber}") },
-                            )
-                        }
+                item(key = "header") {
+                    val content = state.content
+                    val movieKey = buildDownloadKey(content.id)
+                    val dl = state.downloads.find { it.key == movieKey }
+                    val dlState = dl?.state ?: "IDLE"
+                    val dlProgress = dl?.progress ?: 0
+                    val dlText = when (dlState) {
+                        "DONE" -> "Descargado"
+                        "DOWNLOADING", "QUEUED" -> "Descargando $dlProgress%"
+                        "PAUSED" -> "Reanudar $dlProgress%"
+                        "FAILED" -> "Reintentar"
+                        else -> "Descargar"
                     }
-                }
-                item(key = "bulk") {
-                    if (!state.content.comingSoon) {
-                        BulkDownloadRow(
-                            seasonNumber = state.currentSeason?.seasonNumber ?: 0,
-                            maxEpisode = state.currentSeason?.episodes?.maxOfOrNull { it.episodeNumber } ?: 0,
-                            onSeason = { onIntent(DetailIntent.DownloadSeason) },
-                            onRange = { from, to -> onIntent(DetailIntent.DownloadRange(from, to)) },
-                        )
+                    val dlOnClick: () -> Unit = when (dlState) {
+                        "DONE" -> ({ dl?.let { onIntent(DetailIntent.RemoveDownload(it.key)) } })
+                        "DOWNLOADING", "QUEUED" -> ({ dl?.let { onIntent(DetailIntent.PauseDownload(it.key)) } })
+                        "PAUSED" -> ({ dl?.let { onIntent(DetailIntent.ResumeDownload(it.key)) } })
+                        else -> ({ onIntent(DetailIntent.AskQualityMovie) })
                     }
-                }
-                val episodes = state.currentSeason?.episodes.orEmpty()
-                items(episodes, key = { it.id }) { episode ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                    ) {
-                        AsyncImage(
-                            model = episode.cover,
-                            contentDescription = episode.title,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .width(120.dp)
-                                .heightIn(min = 68.dp),
-                        )
-                        Column(
-                            modifier = Modifier.padding(start = 12.dp),
+                    Box {
+                        HeroSectionMobile(
+                            content = content,
+                            onPlay = { onIntent(DetailIntent.Play(state.content.id)) },
+                            onDetail = {},
+                            playLabel = state.playLabel,
+                            showInfoButton = false,
                         ) {
-                            Text(
-                                text = "${episode.episodeNumber}. ${episode.title}",
-                                style = MaterialTheme.typography.titleMedium,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = episode.description.ifBlank { "Sin descripción" },
-                                style = MaterialTheme.typography.bodySmall,
-                                maxLines = 3,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Row {
-                                Button(
-                                    onClick = {
-                                        onIntent(
-                                            DetailIntent.Play(
-                                                state.content?.id.orEmpty(),
-                                                state.currentSeason?.seasonNumber,
-                                                episode.episodeNumber,
-                                            ),
-                                        )
-                                    },
-                                    modifier = Modifier.padding(top = 8.dp, end = 8.dp),
-                                ) {
-                                    Text(text = "Ver E${episode.episodeNumber}")
-                                }
-                                val epKey = app.miteve.data.db.buildDownloadKey(
-                                    state.content?.id.orEmpty(),
-                                    state.currentSeason?.seasonNumber,
-                                    episode.episodeNumber,
+                            if (state.continueWatchingId != null) {
+                                MiteveSecondaryButton(
+                                    text = if (state.removingCw) "Quitando…" else "Quitar de Continuar viendo",
+                                    onClick = { onIntent(DetailIntent.RemoveContinueWatching) },
+                                    enabled = !state.removingCw,
                                 )
-                                val dl = state.downloads.find { it.key == epKey }
-                                app.miteve.presentation.components.DownloadButton(
-                                    state = dl?.state ?: "IDLE",
-                                    progress = dl?.progress ?: 0,
-                                    onDownload = {
-                                        onIntent(
-                                            DetailIntent.DownloadEpisode(
-                                                state.currentSeason?.seasonNumber ?: 0,
-                                                episode.episodeNumber,
-                                            ),
-                                        )
-                                    },
-                                    onRemove = { dl?.let { onIntent(DetailIntent.RemoveDownload(it.key)) } },
-                                    onPause = { dl?.let { onIntent(DetailIntent.PauseDownload(it.key)) } },
-                                    onResume = { dl?.let { onIntent(DetailIntent.ResumeDownload(it.key)) } },
-                                    compact = true,
-                                    modifier = Modifier.padding(top = 8.dp),
+                            }
+                            MiteveSecondaryButton(
+                                text = if (state.isFavorite) "★ Favorito" else "☆ Favorito",
+                                onClick = { onIntent(DetailIntent.ToggleFavorite) },
+                            )
+                            // Espejo TV: descarga en el hero solo para películas.
+                            if (!content.comingSoon && content.type == "movie") {
+                                MiteveSecondaryButton(
+                                    text = dlText,
+                                    onClick = dlOnClick,
+                                    leadingIcon = Icons.Filled.CloudDownload,
+                                )
+                            }
+                        }
+                        MiteveCircleIconButton(
+                            icon = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Volver",
+                            onClick = onBack,
+                            primary = false,
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .statusBarsPadding()
+                                .padding(8.dp),
+                        )
+                    }
+                }
+                if (state.content.tagline?.isNotBlank() == true) {
+                    item(key = "tagline") {
+                        Text(
+                            text = "\"${state.content.tagline}\"",
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+                if (state.content.genres.isNotEmpty()) {
+                    item(key = "genres") {
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        ) {
+                            items(state.content.genres, key = { it.id }) { genre ->
+                                AssistChip(
+                                    onClick = {},
+                                    label = { Text(text = genre.name) },
                                 )
                             }
                         }
                     }
                 }
-            }
-            if (state.similar.isNotEmpty()) {
-                item(key = "similar") {
-                    ContentRow(
-                        title = "También te podría gustar",
-                        items = state.similar,
-                        onItemClick = { onIntent(DetailIntent.OpenDetail(it)) },
-                    )
-                }
-            }
-            item(key = "comments-title") {
-                Text(
-                    text = "Comentarios (${state.comments.size})",
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.padding(16.dp),
-                )
-            }
-            items(state.comments, key = { it.id }) { comment ->
-                Column(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                ) {
-                    Text(text = comment.profileName, style = MaterialTheme.typography.titleSmall)
-                    MiteveStars(rating = comment.rating.toFloat(), showValue = false)
-                    Text(text = comment.message, style = MaterialTheme.typography.bodyMedium)
-                }
-            }
-            item(key = "comment-input") {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = "Tu valoración",
-                        style = MaterialTheme.typography.titleSmall,
-                    )
-                    MiteveStarsInput(
-                        value = state.commentRating,
-                        onValueChange = { onIntent(DetailIntent.CommentRate(it)) },
-                    )
-                    Row {
-                        OutlinedTextField(
-                            value = state.commentDraft,
-                            onValueChange = { onIntent(DetailIntent.CommentChange(it)) },
-                            label = { Text(text = "Escribe un comentario") },
-                            modifier = Modifier.weight(1f),
+                if (!state.content.note.isNullOrBlank() && !state.content.comingSoon) {                    item(key = "note") {
+                        Text(
+                            text = "Nota de Miteve: ${state.content.note}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                         )
-                        Button(
-                            onClick = { onIntent(DetailIntent.SendComment) },
-                            enabled = state.commentDraft.trim().length >= 2 && state.commentRating in 1..10,
-                            modifier = Modifier.padding(start = 8.dp),
+                    }
+                }
+                if (state.seasons.isNotEmpty()) {
+                    item(key = "seasons-title") {
+                        Text(
+                            text = "Episodios",
+                            style = MaterialTheme.typography.titleLarge,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        )
+                    }
+                    item(key = "seasons-selector") {
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(horizontal = 16.dp),
                         ) {
-                            Text(text = "Enviar")
+                            items(state.seasons, key = { it.id }) { season ->
+                                MiteveSelectChip(
+                                    selected = season.seasonNumber == state.currentSeason?.seasonNumber,
+                                    onClick = { onIntent(DetailIntent.SelectSeason(season.seasonNumber)) },
+                                ) {
+                                    Text(text = "Temporada ${season.seasonNumber}")
+                                }
+                            }
+                        }
+                    }
+                    item(key = "bulk") {
+                        if (!state.content.comingSoon) {
+                            BulkDownloadRow(
+                                seasonNumber = state.currentSeason?.seasonNumber ?: 0,
+                                maxEpisode = state.currentSeason?.episodes?.maxOfOrNull { it.episodeNumber } ?: 0,
+                                onSeason = { onIntent(DetailIntent.DownloadSeason) },
+                                onRange = { from, to -> onIntent(DetailIntent.DownloadRange(from, to)) },
+                            )
+                        }
+                    }
+                    val episodes = state.currentSeason?.episodes.orEmpty()
+                    items(episodes, key = { it.id }) { episode ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                        ) {
+                            AsyncImage(
+                                model = episode.cover,
+                                contentDescription = episode.title,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .width(140.dp)
+                                    .aspectRatio(16f / 9f)
+                                    .clip(RoundedCornerShape(8.dp)),
+                            )
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(start = 12.dp),
+                            ) {
+                                Text(
+                                    text = "${episode.episodeNumber}. ${episode.title}",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = episode.description.ifBlank { "Sin descripción" },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.padding(top = 8.dp),
+                                ) {
+                                    MitevePrimaryButton(
+                                        text = "Ver E${episode.episodeNumber}",
+                                        onClick = {
+                                            onIntent(
+                                                DetailIntent.Play(
+                                                    state.content?.id.orEmpty(),
+                                                    state.currentSeason?.seasonNumber,
+                                                    episode.episodeNumber,
+                                                ),
+                                            )
+                                        },
+                                    )
+                                    val epKey = buildDownloadKey(
+                                        state.content?.id.orEmpty(),
+                                        state.currentSeason?.seasonNumber,
+                                        episode.episodeNumber,
+                                    )
+                                    val epDl = state.downloads.find { it.key == epKey }
+                                    EpisodeDownloadButton(
+                                        state = epDl?.state ?: "IDLE",
+                                        onDownload = {
+                                            onIntent(
+                                                DetailIntent.AskQualityEpisode(
+                                                    state.currentSeason?.seasonNumber ?: 0,
+                                                    episode.episodeNumber,
+                                                ),
+                                            )
+                                        },
+                                        onRemove = { epDl?.let { onIntent(DetailIntent.RemoveDownload(it.key)) } },
+                                        onPause = { epDl?.let { onIntent(DetailIntent.PauseDownload(it.key)) } },
+                                        onResume = { epDl?.let { onIntent(DetailIntent.ResumeDownload(it.key)) } },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                if (state.similar.isNotEmpty()) {
+                    item(key = "similar") {
+                        ContentRow(
+                            title = "También te podría gustar",
+                            items = state.similar,
+                            onItemClick = { onIntent(DetailIntent.OpenDetail(it)) },
+                        )
+                    }
+                }
+                item(key = "comments-title") {
+                    Text(
+                        text = "Comentarios (${state.comments.size})",
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.padding(16.dp),
+                    )
+                }
+                items(state.comments, key = { it.id }) { comment ->
+                    Column(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    ) {
+                        Text(text = comment.profileName, style = MaterialTheme.typography.titleSmall)
+                        MiteveStars(rating = comment.rating.toFloat(), showValue = false)
+                        Text(text = comment.message, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+                item(key = "comment-input") {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = "Tu valoración",
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                        MiteveStarsInput(
+                            value = state.commentRating,
+                            onValueChange = { onIntent(DetailIntent.CommentRate(it)) },
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedTextField(
+                                value = state.commentDraft,
+                                onValueChange = { onIntent(DetailIntent.CommentChange(it)) },
+                                label = { Text(text = "Escribe un comentario") },
+                                modifier = Modifier.weight(1f),
+                            )
+                            MitevePrimaryButton(
+                                text = "Enviar",
+                                onClick = { onIntent(DetailIntent.SendComment) },
+                                enabled = state.commentDraft.trim().length >= 2 && state.commentRating in 1..10,
+                                modifier = Modifier.padding(start = 8.dp),
+                            )
                         }
                     }
                 }
             }
-        }
-        SnackbarHost(
+            SnackbarHost(
                 hostState = snackbarHostState,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(16.dp),
             )
+            // Diálogo táctil de calidad: usa el qualityPicker + confirmQuality
+            // del VM (la descarga antes era directa en SD).
+            if (state.qualityPicker != null) {
+                AlertDialog(
+                    onDismissRequest = { onIntent(DetailIntent.DismissQuality) },
+                    title = { Text(text = "Calidad de descarga") },
+                    text = {
+                        Text(
+                            text = "Full HD descarga todas las variantes; SD solo la variante ≤720p.",
+                        )
+                    },
+                    confirmButton = {
+                        MitevePrimaryButton(
+                            text = "Full HD",
+                            onClick = { onIntent(DetailIntent.ConfirmQuality(DOWNLOAD_QUALITY_FULL_HD)) },
+                        )
+                    },
+                    dismissButton = {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            MiteveSecondaryButton(
+                                text = "SD",
+                                onClick = { onIntent(DetailIntent.ConfirmQuality(DOWNLOAD_QUALITY_SD)) },
+                            )
+                            TextButton(onClick = { onIntent(DetailIntent.DismissQuality) }) {
+                                Text(text = "Cancelar")
+                            }
+                        }
+                    },
+                )
+            }
         }
     }
 }
 
+/**
+ * Descarga por episodio en táctil: icono según estado, espejo del control
+ * compacto de TV (DetailTvDownloadControl) sin D-pad.
+ */
 @Composable
-private fun DetailHeader(
-    content: Content,
-    isFavorite: Boolean,
-    downloads: List<app.miteve.domain.model.Download>,
-    continueWatchingId: Long?,
-    removingCw: Boolean,
-    playLabel: String,
-    onPlay: () -> Unit,
-    onToggleFavorite: () -> Unit,
-    onDownloadMovie: () -> Unit,
-    onPauseDownload: (String) -> Unit,
-    onResumeDownload: (String) -> Unit,
-    onRemoveDownload: (String) -> Unit,
-    onRemoveContinueWatching: () -> Unit,
-    onBack: () -> Unit,
+private fun EpisodeDownloadButton(
+    state: String,
+    onDownload: () -> Unit,
+    onRemove: () -> Unit,
+    onPause: () -> Unit,
+    onResume: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Column {
-        IconButton(onClick = onBack) {
-            Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
-        }
-        AsyncImage(
-            model = content.background.ifBlank { content.displayArtwork },
-            contentDescription = content.title,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxWidth(),
+    when (state) {
+        "DONE" -> MiteveCircleIconButton(
+            icon = Icons.Filled.Check,
+            contentDescription = "Quitar descarga",
+            onClick = onRemove,
+            modifier = modifier,
         )
-        Text(
-            text = content.title,
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.padding(16.dp),
+        "DOWNLOADING", "QUEUED" -> MiteveCircleIconButton(
+            icon = Icons.Filled.Pause,
+            contentDescription = "Pausar descarga",
+            onClick = onPause,
+            modifier = modifier,
         )
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp),
-        ) {
-            MiteveStars(rating = content.rating)
-            AssistChip(
-                onClick = {},
-                label = { Text(text = "+${content.age}") },
-                modifier = Modifier.padding(start = 8.dp),
-            )
-            Text(
-                text = "${content.year}",
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(start = 8.dp),
-            )
-        }
-        content.tagline?.takeIf { it.isNotBlank() }?.let {
-            Text(
-                text = "\"$it\"",
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            )
-        }
-        Text(
-            text = content.description,
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        "PAUSED" -> MiteveCircleIconButton(
+            icon = Icons.Filled.PlayArrow,
+            contentDescription = "Reanudar descarga",
+            onClick = onResume,
+            modifier = modifier,
         )
-        if (content.genres.isNotEmpty()) {
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            ) {
-                items(content.genres, key = { it.id }) { genre ->
-                    AssistChip(
-                        onClick = {},
-                        label = { Text(text = genre.name) },
-                    )
-                }
-            }
-        }
-        if (!content.note.isNullOrBlank() && !content.comingSoon) {
-            Text(
-                text = "Nota de Miteve: ${content.note}",
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            )
-        }
-        Row(
-            modifier = Modifier.padding(16.dp),
-        ) {
-            Button(
-                onClick = onPlay,
-                enabled = !content.comingSoon,
-                modifier = Modifier.padding(end = 8.dp),
-            ) {
-                Text(text = playLabel)
-            }
-            OutlinedButton(
-                onClick = onToggleFavorite,
-                modifier = Modifier.padding(end = 8.dp),
-            ) {
-                Text(text = if (isFavorite) "★ Favorito" else "☆ Favorito")
-            }
-            if (!content.comingSoon) {
-                val movieKey = app.miteve.data.db.buildDownloadKey(content.id)
-                val dl = downloads.find { it.key == movieKey }
-                app.miteve.presentation.components.DownloadButton(
-                    state = dl?.state ?: "IDLE",
-                    progress = dl?.progress ?: 0,
-                    onDownload = onDownloadMovie,
-                    onRemove = { dl?.let { onRemoveDownload(it.key) } },
-                    onPause = { dl?.let { onPauseDownload(it.key) } },
-                    onResume = { dl?.let { onResumeDownload(it.key) } },
-                )
-            }
-        }
-        if (continueWatchingId != null) {
-            OutlinedButton(
-                onClick = onRemoveContinueWatching,
-                enabled = !removingCw,
-                modifier = Modifier.padding(horizontal = 16.dp),
-            ) {
-                Text(text = if (removingCw) "Quitando…" else "Quitar de Continuar viendo")
-            }
-        }
+        "FAILED" -> MiteveCircleIconButton(
+            icon = Icons.Filled.Refresh,
+            contentDescription = "Reintentar descarga",
+            onClick = onResume,
+            modifier = modifier,
+        )
+        else -> MiteveCircleIconButton(
+            icon = Icons.Filled.CloudDownload,
+            contentDescription = "Descargar",
+            onClick = onDownload,
+            modifier = modifier,
+        )
     }
 }
 
