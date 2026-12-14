@@ -60,7 +60,7 @@ class MigrationTest {
         val config = androidx.sqlite.db.SupportSQLiteOpenHelper.Configuration
             .builder(context)
             .name(testDb)
-            .callback(object : SupportSQLiteOpenHelper.Callback(4) {
+            .callback(object : SupportSQLiteOpenHelper.Callback(6) {
                 override fun onCreate(db: SupportSQLiteDatabase) = Unit
                 override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
             })
@@ -79,13 +79,13 @@ class MigrationTest {
     }
 
     @Test
-    fun migrate1To4_preservesDataAndAddsColumns() {
+    fun migrate1To6_preservesDataAndAddsColumns() {
         createV1WithRow()
 
         val migrated = Room.databaseBuilder(context, MiteveDatabase::class.java, testDb)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+            .addMigrations(*MITEVE_MIGRATIONS)
             .build()
-        // open triggers 1 -> 4 (Room also validates final schema here)
+        // open triggers 1 -> 6 (Room also validates final schema here)
         val row = kotlinx.coroutines.runBlocking { migrated.contentDao().cachedById("c1") }
         assertEquals("Dune", row?.title)
         assertEquals(0.5f, row?.progress)
@@ -94,5 +94,27 @@ class MigrationTest {
 
         val columns = migratedColumns()
         assertTrue(columns.containsAll(listOf("tagline", "note", "genresCsv", "cover", "type")))
+        assertTrue(downloadColumns().containsAll(listOf("quality", "description")))
+    }
+
+    private fun downloadColumns(): List<String> {
+        val config = androidx.sqlite.db.SupportSQLiteOpenHelper.Configuration
+            .builder(context)
+            .name(testDb)
+            .callback(object : SupportSQLiteOpenHelper.Callback(6) {
+                override fun onCreate(db: SupportSQLiteDatabase) = Unit
+                override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+            })
+            .build()
+        val helper = FrameworkSQLiteOpenHelperFactory().create(config)
+        val db = helper.readableDatabase
+        val cursor = db.query("PRAGMA table_info(`downloads`)")
+        val names = mutableListOf<String>()
+        while (cursor.moveToNext()) {
+            names.add(cursor.getString(cursor.getColumnIndexOrThrow("name")))
+        }
+        cursor.close()
+        db.close()
+        return names
     }
 }

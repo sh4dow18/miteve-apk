@@ -12,9 +12,9 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,23 +27,33 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.miteve.core.ui.components.MiteveEmpty
 import app.miteve.core.ui.components.MiteveError
 import app.miteve.core.ui.components.MiteveLoading
+import app.miteve.core.ui.components.MiteveSelectChip
+import app.miteve.core.ui.theme.MiteveMobileTypography
 import app.miteve.core.ui.theme.MiteveTheme
 import app.miteve.presentation.components.ContentCard
 import app.miteve.presentation.navigation.detailRoute
-import app.miteve.presentation.navigation.genreRoute
 
+/**
+ * Espejo táctil de SearchTvScreen: campo con debounce (VM), chips de género
+ * que filtran IN-PLACE en una sola lista (sin navegar) y rejilla de
+ * resultados/recomendaciones.
+ */
 @Composable
 fun SearchScreen(
     onNavigate: (String) -> Unit,
     viewModel: SearchViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    SearchContent(
-        state = state,
-        onIntent = viewModel::onIntent,
-        onOpenDetail = { onNavigate(detailRoute(it)) },
-        onOpenGenre = { onNavigate(genreRoute(it)) },
-    )
+    MaterialTheme(
+        colorScheme = MaterialTheme.colorScheme,
+        typography = MiteveMobileTypography,
+    ) {
+        SearchContent(
+            state = state,
+            onIntent = viewModel::onIntent,
+            onOpenDetail = { onNavigate(detailRoute(it)) },
+        )
+    }
 }
 
 @Composable
@@ -51,14 +61,13 @@ private fun SearchContent(
     state: SearchUiState,
     onIntent: (SearchIntent) -> Unit,
     onOpenDetail: (String) -> Unit,
-    onOpenGenre: (Long) -> Unit,
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(16.dp),
     ) {
-        Text(text = "Buscar")
+        Text(text = "Buscar", style = MaterialTheme.typography.titleLarge)
         OutlinedTextField(
             value = state.query,
             onValueChange = { onIntent(SearchIntent.QueryChange(it)) },
@@ -79,11 +88,12 @@ private fun SearchContent(
                 modifier = Modifier.padding(vertical = 8.dp),
             ) {
                 items(state.genres, key = { it.id }) { genre ->
-                    FilterChip(
-                        selected = false,
-                        onClick = { onOpenGenre(genre.id) },
-                        label = { Text(text = genre.name) },
-                    )
+                    MiteveSelectChip(
+                        selected = genre.id == state.selectedGenre?.id,
+                        onClick = { onIntent(SearchIntent.SelectGenre(genre.id)) },
+                    ) {
+                        Text(text = genre.name)
+                    }
                 }
             }
         }
@@ -93,50 +103,71 @@ private fun SearchContent(
         )
         when {
             state.isLoading -> MiteveLoading()
-            state.message != null && state.results.isEmpty() && state.hasSubmitted -> MiteveError(
+            state.message != null && state.selectedGenre != null && state.genreItems.isEmpty() -> MiteveError(
                 message = state.message,
                 onRetry = { onIntent(SearchIntent.Retry) },
             )
+            state.message != null && state.selectedGenre == null &&
+                state.results.isEmpty() && state.hasSubmitted -> MiteveError(
+                message = state.message,
+                onRetry = { onIntent(SearchIntent.Retry) },
+            )
+            // Género elegido: la rejilla muestra su lista; tocar el chip de
+            // nuevo limpia y vuelve a recomendaciones/resultados.
+            state.selectedGenre != null -> {
+                if (state.genreItems.isEmpty()) {
+                    MiteveEmpty(message = "No hay títulos en este género")
+                } else {
+                    GenreItemsGrid(
+                        items = state.genreItems,
+                        onOpenDetail = onOpenDetail,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
             !state.hasSubmitted -> {
                 if (state.defaultItems.isEmpty()) {
                     MiteveEmpty(message = "Escribe al menos 3 letras para buscar")
                 } else {
                     Text(text = state.defaultTitle, modifier = Modifier.padding(vertical = 8.dp))
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(2),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    GenreItemsGrid(
+                        items = state.defaultItems,
+                        onOpenDetail = onOpenDetail,
                         modifier = Modifier.weight(1f),
-                    ) {
-                        items(state.defaultItems, key = { it.id }) { item ->
-                            ContentCard(
-                                title = "${item.title} • ${item.year}",
-                                artworkUrl = item.displayArtwork,
-                                progress = 0f,
-                                onClick = { onOpenDetail(item.id) },
-                            )
-                        }
-                    }
-                }
-            }
-            state.results.isEmpty() -> MiteveEmpty(message = "No encontramos resultados")
-            else -> LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(top = 8.dp),
-            ) {
-                items(state.results, key = { it.id }) { item ->
-                    ContentCard(
-                        title = "${item.title} • ${item.year}",
-                        artworkUrl = item.displayArtwork,
-                        progress = 0f,
-                        onClick = { onOpenDetail(item.id) },
                     )
                 }
             }
+            state.results.isEmpty() -> MiteveEmpty(message = "No encontramos resultados")
+            else -> GenreItemsGrid(
+                items = state.results,
+                onOpenDetail = onOpenDetail,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(top = 8.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun GenreItemsGrid(
+    items: List<app.miteve.domain.model.Content>,
+    onOpenDetail: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(2),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = modifier,
+    ) {
+        items(items, key = { it.id }) { item ->
+            ContentCard(
+                title = "${item.title} • ${item.year}",
+                artworkUrl = item.displayArtwork,
+                progress = 0f,
+                onClick = { onOpenDetail(item.id) },
+            )
         }
     }
 }
@@ -149,7 +180,6 @@ private fun SearchContentPreview() {
             state = SearchUiState(query = "dune"),
             onIntent = {},
             onOpenDetail = {},
-            onOpenGenre = {},
         )
     }
 }

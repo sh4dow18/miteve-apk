@@ -13,7 +13,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,6 +26,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.miteve.core.ui.components.MiteveEmpty
 import app.miteve.core.ui.components.MiteveError
 import app.miteve.core.ui.components.MiteveLoading
+import app.miteve.core.ui.components.MiteveSelectChip
+import app.miteve.core.ui.theme.MiteveMobileTypography
 import app.miteve.core.ui.theme.MiteveTheme
 import app.miteve.presentation.components.ContentCard
 import app.miteve.presentation.navigation.detailRoute
@@ -36,11 +38,16 @@ fun GenreScreen(
     viewModel: GenreViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    GenreContent(
-        state = state,
-        onIntent = viewModel::onIntent,
-        onOpen = { onNavigate(detailRoute(it)) },
-    )
+    MaterialTheme(
+        colorScheme = MaterialTheme.colorScheme,
+        typography = MiteveMobileTypography,
+    ) {
+        GenreContent(
+            state = state,
+            onIntent = viewModel::onIntent,
+            onOpen = { onNavigate(detailRoute(it)) },
+        )
+    }
 }
 
 @Composable
@@ -61,11 +68,12 @@ private fun GenreContent(
             modifier = Modifier.padding(vertical = 8.dp),
         ) {
             items(state.genres, key = { it.id }) { genre ->
-                FilterChip(
+                MiteveSelectChip(
                     selected = genre.id == state.selectedGenreId,
                     onClick = { onIntent(GenreIntent.Select(genre.id)) },
-                    label = { Text(text = genre.name) },
-                )
+                ) {
+                    Text(text = genre.name)
+                }
             }
         }
         when {
