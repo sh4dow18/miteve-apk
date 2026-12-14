@@ -1,6 +1,7 @@
 package app.miteve.domain.usecase
 
 import app.miteve.core.result.ApiResult
+import app.miteve.domain.model.DOWNLOAD_QUALITY_SD
 import app.miteve.domain.model.Download
 import app.miteve.domain.model.DownloadStorage
 import app.miteve.domain.repository.DownloadRepository
@@ -16,8 +17,14 @@ class ObserveDownloadsUseCase @Inject constructor(
 class EnqueueMovieDownloadUseCase @Inject constructor(
     private val repository: DownloadRepository,
 ) {
-    suspend operator fun invoke(contentId: String, title: String, cover: String, remoteUrl: String = ""): ApiResult<Unit> =
-        repository.enqueueMovie(contentId, title, cover, remoteUrl)
+    suspend operator fun invoke(
+        contentId: String,
+        title: String,
+        cover: String,
+        remoteUrl: String = "",
+        quality: String = DOWNLOAD_QUALITY_SD,
+    ): ApiResult<Unit> =
+        repository.enqueueMovie(contentId, title, cover, remoteUrl, quality)
 }
 
 class EnqueueEpisodeDownloadUseCase @Inject constructor(
@@ -31,7 +38,8 @@ class EnqueueEpisodeDownloadUseCase @Inject constructor(
         season: Int,
         episode: Int,
         episodeTitle: String,
-    ): ApiResult<Unit> = repository.enqueueEpisode(contentId, title, cover, remoteUrl, season, episode, episodeTitle)
+        quality: String = DOWNLOAD_QUALITY_SD,
+    ): ApiResult<Unit> = repository.enqueueEpisode(contentId, title, cover, remoteUrl, season, episode, episodeTitle, quality)
 }
 
 class RemoveDownloadUseCase @Inject constructor(

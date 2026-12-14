@@ -16,6 +16,7 @@ import app.miteve.data.mapper.toDomain
 import app.miteve.data.store.DownloadPrefs
 import app.miteve.data.work.DownloadWorker
 import app.miteve.domain.model.Download
+import app.miteve.domain.model.DOWNLOAD_QUALITY_SD
 import app.miteve.domain.model.DownloadStorage
 import app.miteve.domain.repository.DownloadRepository
 import app.vercel.miteve.twa.BuildConfig
@@ -33,7 +34,13 @@ class DownloadRepositoryImpl @Inject constructor(
 ) : DownloadRepository {
     override fun observe(): Flow<List<Download>> = dao.observeAll().map { list -> list.map { it.toDomain() } }
 
-    override suspend fun enqueueMovie(contentId: String, title: String, cover: String, remoteUrl: String): ApiResult<Unit> {
+    override suspend fun enqueueMovie(
+        contentId: String,
+        title: String,
+        cover: String,
+        remoteUrl: String,
+        quality: String,
+    ): ApiResult<Unit> {
         checkQuota()?.let { return it }
         val key = buildDownloadKey(contentId)
         val url = remoteUrl.ifBlank { defaultUrl(contentId, null, null) }
@@ -45,11 +52,12 @@ class DownloadRepositoryImpl @Inject constructor(
                 cover = cover,
                 type = "movie",
                 remoteUrl = url,
+                quality = quality,
                 state = "QUEUED",
                 downloadedAt = System.currentTimeMillis(),
             ),
         )
-        enqueueWork(key, url)
+        enqueueWork(key, url, quality)
         return ApiResult.Success(Unit)
     }
 
@@ -61,6 +69,7 @@ class DownloadRepositoryImpl @Inject constructor(
         season: Int,
         episode: Int,
         episodeTitle: String,
+        quality: String,
     ): ApiResult<Unit> {
         checkQuota()?.let { return it }
         val key = buildDownloadKey(contentId, season, episode)
@@ -76,11 +85,12 @@ class DownloadRepositoryImpl @Inject constructor(
                 episodeNumber = episode,
                 episodeTitle = episodeTitle,
                 remoteUrl = url,
+                quality = quality,
                 state = "QUEUED",
                 downloadedAt = System.currentTimeMillis(),
             ),
         )
-        enqueueWork(key, url)
+        enqueueWork(key, url, quality)
         return ApiResult.Success(Unit)
     }
 
@@ -123,7 +133,7 @@ class DownloadRepositoryImpl @Inject constructor(
             return
         }
         dao.updateProgress(key, row.progress, "QUEUED")
-        enqueueWork(key, row.remoteUrl)
+        enqueueWork(key, row.remoteUrl, row.quality)
     }
 
     override suspend fun findLocal(contentId: String, season: Int, episode: Int): Download? {
@@ -191,7 +201,7 @@ class DownloadRepositoryImpl @Inject constructor(
         }
     }
 
-    private fun enqueueWork(key: String, url: String) {
+    private fun enqueueWork(key: String, url: String, quality: String = DOWNLOAD_QUALITY_SD) {
         // Sin requiresCharging: el emulador TV reporta batería ausente/UNKNOWN
         // (status=1, present=false) y el Work nunca arrancaba (0% eterno).
         // En TV real siempre hay corriente; se exige solo red no medida.
@@ -200,7 +210,13 @@ class DownloadRepositoryImpl @Inject constructor(
             .build()
         val request = OneTimeWorkRequestBuilder<DownloadWorker>()
             .setConstraints(constraints)
-            .setInputData(workDataOf(DownloadWorker.KEY to key, DownloadWorker.URL to url))
+            .setInputData(
+                workDataOf(
+                    DownloadWorker.KEY to key,
+                    DownloadWorker.URL to url,
+                    DownloadWorker.QUALITY to quality,
+                ),
+            )
             .addTag("miteve-download")
             .build()
         workManager.enqueueUniqueWork(key, ExistingWorkPolicy.REPLACE, request)

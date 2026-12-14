@@ -1,5 +1,9 @@
 package app.miteve.domain.model
 
+/** Calidad elegida por el usuario al descargar: SD (variante ≤720p, espejo web) o Full HD (manifiesto completo). */
+const val DOWNLOAD_QUALITY_SD = "SD"
+const val DOWNLOAD_QUALITY_FULL_HD = "FULL_HD"
+
 data class Download(
     val key: String,
     val contentId: String,
@@ -12,6 +16,7 @@ data class Download(
     val sizeBytes: Long = 0,
     val progress: Int = 0,
     val state: String = "QUEUED",
+    val quality: String = DOWNLOAD_QUALITY_SD,
 )
 
 data class DownloadStorage(

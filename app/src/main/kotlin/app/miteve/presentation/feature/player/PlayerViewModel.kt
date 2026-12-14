@@ -14,6 +14,7 @@ import androidx.media3.common.Tracks
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import app.miteve.core.error.ErrorHandler
@@ -227,13 +228,38 @@ class PlayerViewModel @Inject constructor(
                     } catch (_: Exception) {
                         null
                     }
+                    // Reproducción offline real: si hay descarga completa, el
+                    // MediaItem se limita a los StreamKeys persistidos en el
+                    // DownloadRequest de Media3 (la calidad descargada). El URI
+                    // sigue siendo el manifiesto, pero los segmentos se sirven
+                    // del caché compartido con el DownloadManager (cache-first,
+                    // sin red cuando está offline). Sin StreamKeys guardados se
+                    // usa el manifiesto remoto como antes.
+                    // Límite conocido: la resolución inicial del manifiesto
+                    // puede tocar red si hay conexión; offline se sirve del
+                    // caché de descarga.
+                    val offlineItem = try {
+                        local?.takeIf { it.localUri.isNotBlank() }?.let { dl ->
+                            downloadHolder.manager.downloadIndex.getDownload(dl.key)
+                                ?.takeIf { it.state == Download.STATE_COMPLETED }
+                                ?.request?.takeIf { it.streamKeys.isNotEmpty() }
+                                ?.let { req ->
+                                    MediaItem.Builder()
+                                        .setUri(req.uri)
+                                        .setStreamKeys(req.streamKeys)
+                                        .build()
+                                }
+                        }
+                    } catch (_: Exception) {
+                        null
+                    }
                     val exoPlayer = ensurePlayer()
                     val url = when {
                         local != null && local.localUri.isNotBlank() -> local.localUri
                         result.data.playbackUrl.isNotBlank() -> result.data.playbackUrl
                         else -> streamUrl(contentId, seasonArg, episodeArg)
                     }
-                    exoPlayer.setMediaItem(MediaItem.fromUri(url))
+                    exoPlayer.setMediaItem(offlineItem ?: MediaItem.fromUri(url))
                     exoPlayer.prepare()
                     if (startTimeArg > 0) {
                         exoPlayer.seekTo(startTimeArg * 1000)

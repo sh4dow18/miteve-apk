@@ -15,4 +15,5 @@ fun DownloadEntity.toDomain(): Download = Download(
     sizeBytes = sizeBytes,
     progress = progress,
     state = state,
+    quality = quality,
 )

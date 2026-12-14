@@ -87,6 +87,8 @@ import app.miteve.core.ui.theme.TvMiteveTheme
 import app.miteve.core.ui.theme.White90
 import app.miteve.data.db.buildDownloadKey
 import app.miteve.domain.model.Content
+import app.miteve.domain.model.DOWNLOAD_QUALITY_FULL_HD
+import app.miteve.domain.model.DOWNLOAD_QUALITY_SD
 import app.miteve.domain.model.Download
 import app.miteve.presentation.components.ContentRowTv
 import app.miteve.presentation.components.TvTrailerPlayer
@@ -146,10 +148,11 @@ private fun DetailTvContent(
             onRetry = { onIntent(DetailIntent.Retry) },
             focusRequester = focusRequester,
         )
-        else -> LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .focusRequester(focusRequester),
+        else -> Box(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .focusRequester(focusRequester),
             // Sin tvSafeArea: el header sangra hasta arriba y ambos bordes
             // como HeroSectionTv; el inset overscan vive en cada fila.
             contentPadding = PaddingValues(bottom = TvDimens.safeAreaVertical),
@@ -176,7 +179,7 @@ private fun DetailTvContent(
                     playLabel = state.playLabel,
                     onPlay = { onIntent(DetailIntent.Play(state.content.id)) },
                     onToggleFavorite = { onIntent(DetailIntent.ToggleFavorite) },
-                    onDownloadMovie = { onIntent(DetailIntent.DownloadMovie) },
+                    onDownloadMovie = { onIntent(DetailIntent.AskQualityMovie) },
                     onPauseDownload = { onIntent(DetailIntent.PauseDownload(it)) },
                     onResumeDownload = { onIntent(DetailIntent.ResumeDownload(it)) },
                     onRemoveDownload = { onIntent(DetailIntent.RemoveDownload(it)) },
@@ -325,7 +328,7 @@ private fun DetailTvContent(
                                     compact = true,
                                     onDownload = {
                                         onIntent(
-                                            DetailIntent.DownloadEpisode(
+                                            DetailIntent.AskQualityEpisode(
                                                 state.currentSeason?.seasonNumber ?: 0,
                                                 episode.episodeNumber,
                                             ),
@@ -383,6 +386,14 @@ private fun DetailTvContent(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
+            }
+            }
+            if (state.qualityPicker != null) {
+                DownloadQualityDialogTv(
+                    onFullHd = { onIntent(DetailIntent.ConfirmQuality(DOWNLOAD_QUALITY_FULL_HD)) },
+                    onSd = { onIntent(DetailIntent.ConfirmQuality(DOWNLOAD_QUALITY_SD)) },
+                    onDismiss = { onIntent(DetailIntent.DismissQuality) },
+                )
             }
         }
     }
@@ -811,6 +822,93 @@ private fun DetailTvStars(rating: Float) {
                 tint = if (index < full) StarYellow else Gray600,
                 modifier = Modifier.size(20.dp),
             )
+        }
+    }
+}
+
+/**
+ * Diálogo TV de calidad de descarga (D-pad): Full HD o SD antes de encolar.
+ * La calidad elegida se persiste en Room y el worker la usa al descargar.
+ */
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun DownloadQualityDialogTv(
+    onFullHd: () -> Unit,
+    onSd: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val fullHdFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        runCatching { fullHdFocus.requestFocus() }
+    }
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .fillMaxSize()
+            .background(BackgroundDark.copy(alpha = 0.7f)),
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .clip(RoundedCornerShape(16.dp))
+                .background(SurfaceVariantDark)
+                .padding(horizontal = 32.dp, vertical = 24.dp),
+        ) {
+            Text(
+                text = "Calidad de descarga",
+                style = MaterialTheme.typography.titleLarge,
+                color = OnBackgroundDark,
+            )
+            Text(
+                text = "Full HD descarga todas las variantes; SD solo la variante ≤720p.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = Gray400,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+            Button(
+                onClick = onFullHd,
+                colors = ButtonDefaults.colors(
+                    containerColor = AccentRed,
+                    contentColor = OnBackgroundDark,
+                    focusedContainerColor = OnBackgroundDark,
+                    focusedContentColor = BackgroundDark,
+                ),
+                contentPadding = PaddingValues(horizontal = 32.dp, vertical = 8.dp),
+                modifier = Modifier
+                    .padding(top = 16.dp)
+                    .heightIn(min = 48.dp)
+                    .focusRequester(fullHdFocus),
+            ) {
+                Text(text = "Full HD")
+            }
+            OutlinedButton(
+                onClick = onSd,
+                colors = OutlinedButtonDefaults.colors(
+                    contentColor = OnBackgroundDark,
+                    focusedContainerColor = OnBackgroundDark,
+                    focusedContentColor = BackgroundDark,
+                ),
+                contentPadding = PaddingValues(horizontal = 32.dp, vertical = 8.dp),
+                modifier = Modifier
+                    .padding(top = 8.dp)
+                    .heightIn(min = 48.dp),
+            ) {
+                Text(text = "SD")
+            }
+            OutlinedButton(
+                onClick = onDismiss,
+                colors = OutlinedButtonDefaults.colors(
+                    contentColor = OnBackgroundDark,
+                    focusedContainerColor = OnBackgroundDark,
+                    focusedContentColor = BackgroundDark,
+                ),
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
+                modifier = Modifier
+                    .padding(top = 8.dp)
+                    .heightIn(min = 48.dp),
+            ) {
+                Text(text = "Cancelar")
+            }
         }
     }
 }

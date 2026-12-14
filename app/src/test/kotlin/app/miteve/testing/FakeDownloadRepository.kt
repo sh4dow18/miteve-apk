@@ -15,7 +15,13 @@ class FakeDownloadRepository : DownloadRepository {
 
     override fun observe(): Flow<List<Download>> = flowOf(items)
 
-    override suspend fun enqueueMovie(contentId: String, title: String, cover: String, remoteUrl: String): ApiResult<Unit> {
+    override suspend fun enqueueMovie(
+        contentId: String,
+        title: String,
+        cover: String,
+        remoteUrl: String,
+        quality: String,
+    ): ApiResult<Unit> {
         enqueueCalls++
         return if (usedBytes >= quotaBytes) {
             ApiResult.Error("Cuota de descargas llena.")
@@ -32,6 +38,7 @@ class FakeDownloadRepository : DownloadRepository {
         season: Int,
         episode: Int,
         episodeTitle: String,
+        quality: String,
     ): ApiResult<Unit> {
         enqueueCalls++
         return if (usedBytes >= quotaBytes) {

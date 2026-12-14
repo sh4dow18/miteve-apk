@@ -21,6 +21,7 @@ data class DownloadEntity(
     val episodeTitle: String = "",
     val localUri: String = "",
     val remoteUrl: String = "",
+    val quality: String = "SD",
     val sizeBytes: Long = 0,
     val state: String = "QUEUED",
     val progress: Int = 0,

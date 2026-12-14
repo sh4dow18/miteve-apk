@@ -24,6 +24,8 @@ import java.io.IOException
 import app.miteve.data.db.DownloadDao
 import app.miteve.data.download.DownloadManagerHolder
 import app.miteve.data.store.DownloadPrefs
+import app.miteve.domain.model.DOWNLOAD_QUALITY_FULL_HD
+import app.miteve.domain.model.DOWNLOAD_QUALITY_SD
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.delay
@@ -57,11 +59,14 @@ class DownloadWorker @AssistedInject constructor(
     private suspend fun doDownload(key: String, url: String): Result {
         dao.updateProgress(key, 5, "DOWNLOADING")
         setProgress(workDataOf(PROGRESS to 5))
-        // SD offline espejo web: solo la primera variante <= 720p (o la de
-        // menor bitrate si no hay); resto de pistas completas. Sin resolución
-        // (timeout/fallo) se descarga como antes.
+        // Calidad elegida por el usuario y persistida en Room: SD descarga
+        // solo la primera variante <= 720p (espejo web); Full HD descarga el
+        // manifiesto completo (variante alta incluida).
+        val quality = inputData.getString(QUALITY) ?: DOWNLOAD_QUALITY_SD
         val requestBuilder = DownloadRequest.Builder(key, Uri.parse(url))
-        sdStreamKeys(url)?.takeIf { it.isNotEmpty() }?.let { requestBuilder.setStreamKeys(it) }
+        if (quality != DOWNLOAD_QUALITY_FULL_HD) {
+            sdStreamKeys(url)?.takeIf { it.isNotEmpty() }?.let { requestBuilder.setStreamKeys(it) }
+        }
         val request = requestBuilder.build()
         val manager = holder.manager
         try {
@@ -212,6 +217,7 @@ class DownloadWorker @AssistedInject constructor(
     companion object {
         const val KEY = "key"
         const val URL = "url"
+        const val QUALITY = "quality"
         const val PROGRESS = "progress"
         const val SD_MANIFEST_TIMEOUT_MS = 20_000L
     }

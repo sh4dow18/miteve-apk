@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.miteve.core.result.ApiResult
+import app.miteve.domain.model.DOWNLOAD_QUALITY_SD
 import app.miteve.domain.model.Download
 import app.miteve.domain.session.SessionRepository
 import app.miteve.domain.usecase.EnqueueEpisodeDownloadUseCase
@@ -76,6 +77,14 @@ class DetailViewModel @Inject constructor(
             is DetailIntent.RemoveContinueWatching -> removeContinueWatchingEntry()
             is DetailIntent.DownloadMovie -> downloadMovie()
             is DetailIntent.DownloadEpisode -> downloadEpisode(intent.season, intent.episode)
+            is DetailIntent.AskQualityMovie -> _uiState.update {
+                it.copy(qualityPicker = DownloadQualityRequest())
+            }
+            is DetailIntent.AskQualityEpisode -> _uiState.update {
+                it.copy(qualityPicker = DownloadQualityRequest(intent.season, intent.episode))
+            }
+            is DetailIntent.ConfirmQuality -> confirmQuality(intent.quality)
+            is DetailIntent.DismissQuality -> _uiState.update { it.copy(qualityPicker = null) }
             is DetailIntent.DownloadSeason -> downloadSeason()
             is DetailIntent.DownloadRange -> downloadRange(intent.from, intent.to)
             is DetailIntent.PauseDownload -> pauseDl(intent.key)
@@ -200,11 +209,11 @@ class DetailViewModel @Inject constructor(
         }
     }
 
-    private fun downloadMovie() {
+    private fun downloadMovie(quality: String = DOWNLOAD_QUALITY_SD) {
         viewModelScope.launch {
             val content = _uiState.value.content ?: return@launch
             try {
-                when (val r = enqueueMovie(content.id, content.title, content.displayArtwork, "")) {
+                when (val r = enqueueMovie(content.id, content.title, content.displayArtwork, "", quality)) {
                     is ApiResult.Error -> _uiState.update { it.copy(message = r.message) }
                     else -> Unit
                 }
@@ -213,7 +222,7 @@ class DetailViewModel @Inject constructor(
         }
     }
 
-    private fun downloadEpisode(season: Int, episode: Int) {
+    private fun downloadEpisode(season: Int, episode: Int, quality: String = DOWNLOAD_QUALITY_SD) {
         viewModelScope.launch {
             val content = _uiState.value.content ?: return@launch
             val ep = _uiState.value.currentSeason?.episodes?.find { it.episodeNumber == episode }
@@ -227,6 +236,7 @@ class DetailViewModel @Inject constructor(
                         season,
                         episode,
                         ep?.title.orEmpty(),
+                        quality,
                     )
                 ) {
                     is ApiResult.Error -> _uiState.update { it.copy(message = r.message) }
@@ -234,6 +244,20 @@ class DetailViewModel @Inject constructor(
                 }
             } catch (_: Exception) {
             }
+        }
+    }
+
+    /** Confirma el diálogo de calidad TV y encola con la calidad elegida. */
+    private fun confirmQuality(quality: String) {
+        val request = _uiState.value.qualityPicker
+        _uiState.update { it.copy(qualityPicker = null) }
+        if (request == null) {
+            return
+        }
+        if (request.season > 0 && request.episode > 0) {
+            downloadEpisode(request.season, request.episode, quality)
+        } else {
+            downloadMovie(quality)
         }
     }
 

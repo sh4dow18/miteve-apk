@@ -1,6 +1,7 @@
 package app.miteve.domain.repository
 
 import app.miteve.core.result.ApiResult
+import app.miteve.domain.model.DOWNLOAD_QUALITY_SD
 import app.miteve.domain.model.Download
 import app.miteve.domain.model.DownloadStorage
 import kotlinx.coroutines.flow.Flow
@@ -8,7 +9,13 @@ import kotlinx.coroutines.flow.Flow
 interface DownloadRepository {
     fun observe(): Flow<List<Download>>
 
-    suspend fun enqueueMovie(contentId: String, title: String, cover: String, remoteUrl: String): ApiResult<Unit>
+    suspend fun enqueueMovie(
+        contentId: String,
+        title: String,
+        cover: String,
+        remoteUrl: String,
+        quality: String = DOWNLOAD_QUALITY_SD,
+    ): ApiResult<Unit>
 
     suspend fun enqueueEpisode(
         contentId: String,
@@ -18,6 +25,7 @@ interface DownloadRepository {
         season: Int,
         episode: Int,
         episodeTitle: String,
+        quality: String = DOWNLOAD_QUALITY_SD,
     ): ApiResult<Unit>
 
     suspend fun remove(key: String)

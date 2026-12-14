@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -37,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Card
+import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.FilterChip
 import androidx.tv.material3.MaterialTheme
@@ -218,7 +220,16 @@ private fun QuotaLineTv(
                 modifier = Modifier.weight(1f),
             )
             if (!showQuota) {
-                OutlinedButton(onClick = onQuota) {
+                OutlinedButton(
+                    onClick = onQuota,
+                    shape = ButtonDefaults.shape(
+                        RoundedCornerShape(50),
+                        RoundedCornerShape(50),
+                        RoundedCornerShape(50),
+                        RoundedCornerShape(50),
+                        RoundedCornerShape(50),
+                    ),
+                ) {
                     Text(text = "Cambiar cuota")
                 }
             }
@@ -259,6 +270,7 @@ private fun DownloadCardTv(
 ) {
     Card(
         onClick = onPlay,
+        scale = CardDefaults.scale(focusedScale = 1f),
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 8.dp),
@@ -349,7 +361,17 @@ private fun DownloadCardTv(
                         onClick = { onRemove() },
                         modifier = Modifier.padding(top = 8.dp),
                     ) {
-                        Text(text = "Eliminar")
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Delete,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Text(text = "Eliminar")
+                        }
                     }
                 }
             }
