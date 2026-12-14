@@ -32,7 +32,8 @@ import app.miteve.core.ui.theme.OnBackgroundDark
  * Botones táctiles reutilizables, espejo pressed del patrón TV (Fase 1):
  * primario rojo [MiteveRed]→blanco invertido en pressed, secundario gris
  * [GrayOverlay] con el mismo swap. Sin escala, sin lavados.
- * ContentPadding h=32 v=8, altura mínima táctil 44dp.
+ * ContentPadding h=32 v=8, altura mínima táctil 44dp (`compact = true`:
+ * h=20 v=6, 40dp, texto bodyMedium para filas de una línea como el hero).
  */
 @Composable
 fun MitevePrimaryButton(
@@ -41,6 +42,7 @@ fun MitevePrimaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     leadingIcon: ImageVector? = null,
+    compact: Boolean = false,
 ) {
     MiteveButtonBase(
         text = text,
@@ -50,6 +52,7 @@ fun MitevePrimaryButton(
         modifier = modifier,
         enabled = enabled,
         leadingIcon = leadingIcon,
+        compact = compact,
     )
 }
 
@@ -60,6 +63,7 @@ fun MiteveSecondaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     leadingIcon: ImageVector? = null,
+    compact: Boolean = false,
 ) {
     MiteveButtonBase(
         text = text,
@@ -69,6 +73,7 @@ fun MiteveSecondaryButton(
         modifier = modifier,
         enabled = enabled,
         leadingIcon = leadingIcon,
+        compact = compact,
     )
 }
 
@@ -117,6 +122,7 @@ private fun MiteveButtonBase(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     leadingIcon: ImageVector? = null,
+    compact: Boolean = false,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
@@ -130,8 +136,12 @@ private fun MiteveButtonBase(
             disabledContainerColor = idleContainer.copy(alpha = 0.4f),
             disabledContentColor = idleContent.copy(alpha = 0.6f),
         ),
-        contentPadding = PaddingValues(horizontal = 32.dp, vertical = 8.dp),
-        modifier = modifier.heightIn(min = 44.dp),
+        contentPadding = if (compact) {
+            PaddingValues(horizontal = 20.dp, vertical = 6.dp)
+        } else {
+            PaddingValues(horizontal = 32.dp, vertical = 8.dp)
+        },
+        modifier = modifier.heightIn(min = if (compact) 40.dp else 44.dp),
     ) {
         if (leadingIcon != null) {
             Icon(
@@ -142,7 +152,11 @@ private fun MiteveButtonBase(
         }
         Text(
             text = text,
-            style = MaterialTheme.typography.titleMedium,
+            style = if (compact) {
+                MaterialTheme.typography.bodyMedium
+            } else {
+                MaterialTheme.typography.titleMedium
+            },
             textAlign = TextAlign.Center,
             maxLines = 1,
             modifier = if (leadingIcon != null) {

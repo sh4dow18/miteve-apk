@@ -2,11 +2,10 @@ package app.miteve.presentation.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
@@ -65,7 +65,6 @@ import java.util.Locale
  * Con [showInfoButton] = false y [extraActions] el detalle reutiliza el
  * mismo hero con favorito/descarga (Fase 3).
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HeroSectionMobile(
     content: Content,
@@ -220,22 +219,26 @@ fun HeroSectionMobile(
                     )
                 }
             }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(top = 16.dp),
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .padding(top = 16.dp)
+                    .horizontalScroll(rememberScrollState()),
             ) {
                 MitevePrimaryButton(
                     text = if (content.comingSoon) "Próximamente" else playLabel,
                     onClick = onPlay,
                     enabled = !content.comingSoon,
                     leadingIcon = Icons.Filled.PlayArrow,
+                    compact = true,
                 )
                 if (showInfoButton) {
                     MiteveSecondaryButton(
                         text = "Más información",
                         onClick = onDetail,
                         leadingIcon = Icons.Filled.Info,
+                        compact = true,
                     )
                 }
                 extraActions?.invoke(this)
