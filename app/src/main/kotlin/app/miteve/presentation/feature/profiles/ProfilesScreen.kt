@@ -6,14 +6,13 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -52,10 +51,12 @@ import app.miteve.core.ui.theme.SearchFieldBackground
 import coil.compose.AsyncImage
 
 /**
- * Espejo táctil de ProfilesTvScreen: título, fila horizontal centrada de
- * avatares cuadrados con degradado rojo e iniciales, nombre debajo, tarjeta
- * de Agregar y alta inline (sin modal). Mismos textos e intents que antes.
+ * Espejo táctil de ProfilesTvScreen: título, rejilla centrada de avatares
+ * cuadrados con degradado rojo e iniciales (todas las cards visibles, sin
+ * slider), nombre debajo, tarjeta de Agregar y alta inline (sin modal).
+ * Mismos textos e intents que antes.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProfilesScreen(
     onDone: () -> Unit,
@@ -74,6 +75,7 @@ fun ProfilesScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ProfilesContent(
     state: ProfilesUiState,
@@ -102,12 +104,15 @@ private fun ProfilesContent(
             if (state.profiles.isEmpty()) {
                 MiteveEmpty(message = "Sin perfiles")
             }
-            LazyRow(
+            // Rejilla centrada: todas las cards en pantalla, sin slider.
+            // Máx. 5 perfiles + Agregar (límite 5); 3 por fila.
+            FlowRow(
+                maxItemsInEachRow = 3,
                 horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
-                contentPadding = PaddingValues(bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                itemsIndexed(state.profiles, key = { _, it -> it.id }) { _, profile ->
+                state.profiles.forEach { profile ->
                     ProfileAvatar(
                         name = profile.name,
                         avatarUrl = profile.avatar,
@@ -116,14 +121,12 @@ private fun ProfilesContent(
                     )
                 }
                 if (state.profiles.size < 5) {
-                    item(key = "add") {
-                        ProfileAvatar(
-                            name = "Agregar",
-                            avatarUrl = null,
-                            placeholder = "+",
-                            onClick = { onIntent(ProfilesIntent.OpenDialog) },
-                        )
-                    }
+                    ProfileAvatar(
+                        name = "Agregar",
+                        avatarUrl = null,
+                        placeholder = "+",
+                        onClick = { onIntent(ProfilesIntent.OpenDialog) },
+                    )
                 }
             }
             if (state.showDialog) {
@@ -185,7 +188,7 @@ private fun ProfileAvatar(
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             modifier = Modifier
-                .size(128.dp)
+                .size(104.dp)
                 .clip(RoundedCornerShape(16.dp))
                 .background(Brush.linearGradient(CtaGradientColors))
                 .clickable(
