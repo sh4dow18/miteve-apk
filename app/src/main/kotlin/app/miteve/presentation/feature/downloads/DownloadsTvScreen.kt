@@ -2,6 +2,7 @@ package app.miteve.presentation.feature.downloads
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,19 +19,26 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -46,7 +54,6 @@ import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Text
 import androidx.compose.material3.LinearProgressIndicator as PhoneProgress
 import app.miteve.core.ui.components.MiteveLoadingTv
-import app.miteve.core.ui.theme.AccentRed
 import app.miteve.core.ui.theme.BackgroundDark
 import app.miteve.core.ui.theme.Gray400
 import app.miteve.core.ui.theme.MiteveRed
@@ -273,18 +280,20 @@ private fun DownloadCardTv(
         scale = CardDefaults.scale(focusedScale = 1f),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp),
+            .padding(vertical = 4.dp),
     ) {
         Row(
-            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(8.dp),
         ) {
             AsyncImage(
                 model = item.cover,
                 contentDescription = item.title,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
-                    .width(120.dp)
+                    .width(64.dp)
+                    .aspectRatio(2f / 3f)
                     .clip(RoundedCornerShape(8.dp)),
             )
             Column(
@@ -294,87 +303,128 @@ private fun DownloadCardTv(
                     text = item.title,
                     style = MaterialTheme.typography.titleMedium,
                     color = OnBackgroundDark,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = if (item.seasonNumber > 0) {
-                        "T${item.seasonNumber} E${item.episodeNumber}"
+                        "T${item.seasonNumber} · E${item.episodeNumber}" +
+                            (if (item.episodeTitle.isNotBlank()) " · ${item.episodeTitle}" else "")
                     } else {
                         "Película"
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = Gray400,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                if (item.sizeBytes > 0) {
-                    Text(
-                        text = formatBytes(item.sizeBytes),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Gray400,
-                    )
-                }
+                Text(
+                    text = if (item.sizeBytes > 0) {
+                        formatBytes(item.sizeBytes)
+                    } else if (item.state != "DONE") {
+                        "${item.state} ${item.progress}%"
+                    } else {
+                        ""
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Gray400,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 if (item.state != "DONE") {
                     PhoneProgress(
                         progress = { item.progress / 100f },
                         color = MiteveRed,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 8.dp),
+                            .padding(top = 4.dp),
                     )
-                    Text(
-                        text = "${item.state} ${item.progress}%",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Gray400,
-                    )
-                }
-                Row {
-                    if (item.state == "DONE") {
-                        Button(
-                            onClick = onPlay,
-                            colors = ButtonDefaults.colors(
-                                containerColor = AccentRed,
-                                contentColor = OnBackgroundDark,
-                                focusedContainerColor = OnBackgroundDark,
-                                focusedContentColor = BackgroundDark,
-                            ),
-                            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
-                            modifier = Modifier.padding(top = 8.dp, end = 8.dp),
-                        ) {
-                            Text(text = "Reproducir")
-                        }
-                    }
-                    if (item.state == "DOWNLOADING" || item.state == "QUEUED") {
-                        OutlinedButton(
-                            onClick = onPause,
-                            modifier = Modifier.padding(top = 8.dp, end = 8.dp),
-                        ) {
-                            Text(text = "Pausar")
-                        }
-                    }
-                    if (item.state == "PAUSED" || item.state == "FAILED") {
-                        OutlinedButton(
-                            onClick = onResume,
-                            modifier = Modifier.padding(top = 8.dp, end = 8.dp),
-                        ) {
-                            Text(text = "Reanudar")
-                        }
-                    }
-                    OutlinedButton(
-                        onClick = { onRemove() },
-                        modifier = Modifier.padding(top = 8.dp),
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Delete,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Text(text = "Eliminar")
-                        }
-                    }
                 }
             }
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                when (item.state) {
+                    "DONE" -> CircleActionTv(
+                        icon = Icons.Filled.PlayArrow,
+                        description = "Reproducir",
+                        primary = true,
+                        onClick = onPlay,
+                    )
+                    "DOWNLOADING", "QUEUED" -> CircleActionTv(
+                        icon = Icons.Filled.Pause,
+                        description = "Pausar",
+                        primary = false,
+                        onClick = onPause,
+                    )
+                    else -> CircleActionTv(
+                        icon = Icons.Filled.Refresh,
+                        description = "Reanudar",
+                        primary = false,
+                        onClick = onResume,
+                    )
+                }
+                CircleActionTv(
+                    icon = Icons.Filled.Delete,
+                    description = "Eliminar",
+                    primary = false,
+                    onClick = onRemove,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Botón circular con foco blanco sin zoom (patrón TV): reposo gris claro u
+ * oscuro según [primary], foco fondo blanco + icono oscuro.
+ */
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun CircleActionTv(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    description: String,
+    primary: Boolean,
+    onClick: () -> Unit,
+) {
+    var focused by remember { mutableStateOf(false) }
+    Button(
+        onClick = onClick,
+        colors = ButtonDefaults.colors(
+            containerColor = if (primary) {
+                Gray400
+            } else {
+                SurfaceVariantDark
+            },
+            contentColor = if (primary) BackgroundDark else OnBackgroundDark,
+            focusedContainerColor = OnBackgroundDark,
+            focusedContentColor = BackgroundDark,
+        ),
+        shape = ButtonDefaults.shape(
+            CircleShape,
+            CircleShape,
+            CircleShape,
+            CircleShape,
+            CircleShape,
+        ),
+        contentPadding = PaddingValues(0.dp),
+        modifier = Modifier
+            .size(48.dp)
+            .onFocusChanged { focused = it.isFocused },
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = description,
+                tint = if (focused) BackgroundDark else {
+                    if (primary) BackgroundDark else OnBackgroundDark
+                },
+                modifier = Modifier.size(24.dp),
+            )
         }
     }
 }
