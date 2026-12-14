@@ -42,11 +42,12 @@ fun DownloadsScreen(
         state = state,
         onIntent = viewModel::onIntent,
         onPlay = { item ->
+            val offline = item.state == "DONE"
             onNavigate(
                 if (item.seasonNumber > 0 && item.episodeNumber > 0) {
-                    playerRoute(item.contentId, item.seasonNumber, item.episodeNumber)
+                    playerRoute(item.contentId, item.seasonNumber, item.episodeNumber, offline = offline)
                 } else {
-                    playerRoute(item.contentId)
+                    playerRoute(item.contentId, offline = offline)
                 },
             )
         },
