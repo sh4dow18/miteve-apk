@@ -1,5 +1,6 @@
 package app.miteve.presentation.feature.player
 
+import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
@@ -85,6 +86,8 @@ import kotlinx.coroutines.delay
 
 private const val SEEK_MS = 10_000L
 private const val HIDE_DELAY_MS = 4_000L
+/** Stall real: buffer vacío sostenido más que esto antes de mostrar la ruedita. */
+private const val STALL_DEBOUNCE_MS = 800L
 
 /** Azul Full HD / naranja SD de la web (blue-400 / amber-400). Solo TV. */
 private val TvQualityBlue = Color(0xFF60A5FA)
@@ -153,7 +156,13 @@ private fun PlayerTvReady(
     var posMs by remember(player) { mutableStateOf(player?.currentPosition ?: 0L) }
     var durMs by remember(player) { mutableStateOf(player?.duration?.takeIf { it > 0 } ?: 0L) }
     var bufferedPct by remember(player) { mutableStateOf(player?.bufferedPercentage ?: 0) }
-    var waiting by remember(player) { mutableStateOf(false) }
+    var waiting by remember(player) { mutableStateOf(true) }
+    // Ruedita SOLO en: carga inicial, seek/skip explícito y stall real.
+    // `isLoading` de ExoPlayer es true en cada fetch de segmentos DASH
+    // (de ahí el parpadeo cada ~6s): no se usa directo.
+    var seeking by remember(player) { mutableStateOf(true) }
+    var stallSince by remember(player) { mutableStateOf(0L) }
+    var stalled by remember(player) { mutableStateOf(false) }
     var muted by rememberSaveable { mutableStateOf(false) }
     var controlsVisible by remember { mutableStateOf(true) }
     var interaction by remember { mutableIntStateOf(0) }
@@ -171,6 +180,17 @@ private fun PlayerTvReady(
             override fun onVideoSizeChanged(videoSize: VideoSize) {
                 videoH = videoSize.height
             }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                // Seek o carga inicial resueltos: el player tiene datos.
+                if (playbackState == Player.STATE_READY) {
+                    seeking = false
+                }
+            }
+
+            override fun onRenderedFirstFrame() {
+                seeking = false
+            }
         }
         player?.addListener(listener)
         videoH = player?.videoFormat?.height ?: 0
@@ -186,7 +206,19 @@ private fun PlayerTvReady(
                 posMs = p.currentPosition
                 durMs = p.duration.takeIf { it > 0 } ?: 0L
                 bufferedPct = p.bufferedPercentage
-                waiting = p.isLoading
+                // Stall real = BUFFERING con buffer vacío sostenido; los
+                // micro-cortes (<800ms) no muestran ruedita.
+                val emptyBuffer = p.playbackState == Player.STATE_BUFFERING &&
+                    p.bufferedPercentage <= 0
+                if (emptyBuffer) {
+                    val now = SystemClock.elapsedRealtime()
+                    if (stallSince == 0L) stallSince = now
+                    stalled = now - stallSince > STALL_DEBOUNCE_MS
+                } else {
+                    stallSince = 0L
+                    stalled = false
+                }
+                waiting = seeking || stalled
                 p.videoFormat?.height?.takeIf { it > 0 }?.let { videoH = it }
             }
             delay(500)
@@ -237,6 +269,7 @@ private fun PlayerTvReady(
         }
         delay(HIDE_DELAY_MS)
         scrubPreviewMs?.let { target ->
+            seeking = true
             player?.seekTo(target)
             posMs = target
             scrubPreviewMs = null
@@ -253,6 +286,7 @@ private fun PlayerTvReady(
     fun seekBy(deltaMs: Long) {
         val p = player ?: return
         val d = p.duration.takeIf { it > 0 } ?: return
+        seeking = true
         p.seekTo((p.currentPosition + deltaMs).coerceIn(0, d))
         posMs = p.currentPosition
         onIntent(PlayerIntent.Seeked)
@@ -267,6 +301,7 @@ private fun PlayerTvReady(
     }
     fun commitScrub() {
         val target = scrubPreviewMs ?: return
+        seeking = true
         player?.seekTo(target)
         posMs = target
         scrubPreviewMs = null
@@ -398,7 +433,10 @@ private fun PlayerTvReady(
                 ) {
                     if (showSkip) {
                         Button(
-                            onClick = { onIntent(PlayerIntent.SkipIntro) },
+                            onClick = {
+                                seeking = true
+                                onIntent(PlayerIntent.SkipIntro)
+                            },
                             colors = ButtonDefaults.colors(
                                 containerColor = AccentRed,
                                 contentColor = OnBackgroundDark,
@@ -432,7 +470,10 @@ private fun PlayerTvReady(
                         }
                     } else if (showCredits) {
                         Button(
-                            onClick = { onIntent(PlayerIntent.SkipCredits) },
+                            onClick = {
+                                seeking = true
+                                onIntent(PlayerIntent.SkipCredits)
+                            },
                             colors = ButtonDefaults.colors(
                                 containerColor = AccentRed,
                                 contentColor = OnBackgroundDark,
