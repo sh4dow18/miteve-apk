@@ -9,30 +9,32 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.ContentScale
@@ -53,6 +55,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Text
 import app.miteve.core.ui.components.MiteveLoadingTv
+import app.miteve.core.ui.theme.AccentRed
 import app.miteve.core.ui.theme.BackgroundDark
 import app.miteve.core.ui.theme.Gray400
 import app.miteve.core.ui.theme.OnBackgroundDark
@@ -63,6 +66,7 @@ import app.miteve.domain.model.Download
 import app.miteve.domain.model.DownloadStorage
 import app.miteve.presentation.navigation.playerRoute
 import coil.compose.AsyncImage
+import kotlinx.coroutines.launch
 
 /**
  * Espejo TV de la página de descargas de miteve-web: cabecera con título
@@ -273,12 +277,23 @@ private fun DownloadCardTv(
     onPause: () -> Unit,
     onResume: () -> Unit,
 ) {
+    val scope = rememberCoroutineScope()
+    val cardBiv = remember { BringIntoViewRequester() }
+    val cardFocus = remember { FocusRequester() }
+    val actionFocus = remember { FocusRequester() }
+    val deleteFocus = remember { FocusRequester() }
+    // bringIntoView: al enfocar card o botones, la fila queda visible.
+    val showCard: () -> Unit = { scope.launch { cardBiv.bringIntoView() } }
     Card(
         onClick = onPlay,
         scale = CardDefaults.scale(focusedScale = 1f),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
+            .padding(vertical = 4.dp)
+            .focusRequester(cardFocus)
+            .bringIntoViewRequester(cardBiv)
+            .onFocusChanged { if (it.isFocused) showCard() }
+            .focusProperties { right = actionFocus },
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -299,7 +314,9 @@ private fun DownloadCardTv(
             ) {
                 Text(
                     text = item.title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.SemiBold,
+                    ),
                     color = OnBackgroundDark,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -316,6 +333,16 @@ private fun DownloadCardTv(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (item.description.isNotBlank()) {
+                    Text(
+                        text = item.description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Gray400,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
                 Text(
                     text = if (item.sizeBytes > 0) {
                         formatBytes(item.sizeBytes)
@@ -331,37 +358,68 @@ private fun DownloadCardTv(
                 )
             }
             Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
+                horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                when (item.state) {
-                    "DONE" -> CircleActionTv(
-                        icon = Icons.Filled.PlayArrow,
-                        description = "Reproducir",
-                        primary = true,
-                        onClick = onPlay,
-                    )
-                    "DOWNLOADING", "QUEUED" -> CircleActionTv(
-                        icon = Icons.Filled.Pause,
-                        description = "Pausar",
-                        primary = false,
-                        onClick = onPause,
-                    )
-                    else -> CircleActionTv(
-                        icon = Icons.Filled.Refresh,
-                        description = "Reanudar",
-                        primary = false,
-                        onClick = onResume,
-                    )
+                val pill = when (item.state) {
+                    "DONE" -> "Reproducir" to onPlay
+                    "DOWNLOADING", "QUEUED" -> "Pausar" to onPause
+                    "PAUSED" -> "Reanudar" to onResume
+                    else -> "Reintentar" to onResume
                 }
+                PillActionTv(
+                    text = pill.first,
+                    onClick = pill.second,
+                    focusRequester = actionFocus,
+                    down = deleteFocus,
+                    onFocused = showCard,
+                )
                 CircleActionTv(
                     icon = Icons.Filled.Delete,
-                    description = "Eliminar",
-                    primary = false,
+                    description = "Eliminar descarga",
                     onClick = onRemove,
+                    focusRequester = deleteFocus,
+                    up = actionFocus,
+                    left = cardFocus,
+                    onFocused = showCard,
                 )
             }
         }
+    }
+}
+
+/**
+ * Píldora roja como el Ver E# de filas de episodios: foco blanco sin zoom.
+ */
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun PillActionTv(
+    text: String,
+    onClick: () -> Unit,
+    focusRequester: FocusRequester,
+    down: FocusRequester,
+    onFocused: () -> Unit,
+) {
+    Button(
+        onClick = onClick,
+        colors = ButtonDefaults.colors(
+            containerColor = AccentRed,
+            contentColor = OnBackgroundDark,
+            focusedContainerColor = OnBackgroundDark,
+            focusedContentColor = BackgroundDark,
+        ),
+        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .focusRequester(focusRequester)
+            .focusProperties { this.down = down }
+            .onFocusChanged { if (it.isFocused) onFocused() },
+    ) {
+        Text(
+            text = text,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.align(Alignment.CenterVertically),
+        )
     }
 }
 
@@ -374,19 +432,18 @@ private fun DownloadCardTv(
 private fun CircleActionTv(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     description: String,
-    primary: Boolean,
     onClick: () -> Unit,
+    focusRequester: FocusRequester,
+    up: FocusRequester? = null,
+    left: FocusRequester? = null,
+    onFocused: () -> Unit = {},
 ) {
     var focused by remember { mutableStateOf(false) }
     Button(
         onClick = onClick,
         colors = ButtonDefaults.colors(
-            containerColor = if (primary) {
-                Gray400
-            } else {
-                SurfaceVariantDark
-            },
-            contentColor = if (primary) BackgroundDark else OnBackgroundDark,
+            containerColor = SurfaceVariantDark,
+            contentColor = OnBackgroundDark,
             focusedContainerColor = OnBackgroundDark,
             focusedContentColor = BackgroundDark,
         ),
@@ -400,7 +457,15 @@ private fun CircleActionTv(
         contentPadding = PaddingValues(0.dp),
         modifier = Modifier
             .size(48.dp)
-            .onFocusChanged { focused = it.isFocused },
+            .focusRequester(focusRequester)
+            .focusProperties {
+                up?.let { this.up = it }
+                left?.let { this.left = it }
+            }
+            .onFocusChanged {
+                focused = it.isFocused
+                if (it.isFocused) onFocused()
+            },
     ) {
         Box(
             contentAlignment = Alignment.Center,
@@ -409,9 +474,7 @@ private fun CircleActionTv(
             Icon(
                 imageVector = icon,
                 contentDescription = description,
-                tint = if (focused) BackgroundDark else {
-                    if (primary) BackgroundDark else OnBackgroundDark
-                },
+                tint = if (focused) BackgroundDark else OnBackgroundDark,
                 modifier = Modifier.size(24.dp),
             )
         }

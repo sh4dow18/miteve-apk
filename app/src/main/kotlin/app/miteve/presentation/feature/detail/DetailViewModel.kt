@@ -213,7 +213,7 @@ class DetailViewModel @Inject constructor(
         viewModelScope.launch {
             val content = _uiState.value.content ?: return@launch
             try {
-                when (val r = enqueueMovie(content.id, content.title, content.displayArtwork, "", quality)) {
+                when (val r = enqueueMovie(content.id, content.title, content.displayArtwork, "", quality, content.description)) {
                     is ApiResult.Error -> _uiState.update { it.copy(message = r.message) }
                     else -> Unit
                 }
@@ -237,6 +237,7 @@ class DetailViewModel @Inject constructor(
                         episode,
                         ep?.title.orEmpty(),
                         quality,
+                        ep?.description.orEmpty(),
                     )
                 ) {
                     is ApiResult.Error -> _uiState.update { it.copy(message = r.message) }
@@ -277,6 +278,7 @@ class DetailViewModel @Inject constructor(
                             season.seasonNumber,
                             ep.episodeNumber,
                             ep.title,
+                            description = ep.description,
                         )
                     ) {
                         is ApiResult.Error -> blocked++
@@ -309,6 +311,7 @@ class DetailViewModel @Inject constructor(
                             season.seasonNumber,
                             ep.episodeNumber,
                             ep.title,
+                            description = ep.description,
                         )
                     ) {
                         is ApiResult.Error -> blocked++

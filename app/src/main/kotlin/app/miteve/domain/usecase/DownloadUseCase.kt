@@ -23,8 +23,9 @@ class EnqueueMovieDownloadUseCase @Inject constructor(
         cover: String,
         remoteUrl: String = "",
         quality: String = DOWNLOAD_QUALITY_SD,
+        description: String = "",
     ): ApiResult<Unit> =
-        repository.enqueueMovie(contentId, title, cover, remoteUrl, quality)
+        repository.enqueueMovie(contentId, title, cover, remoteUrl, quality, description)
 }
 
 class EnqueueEpisodeDownloadUseCase @Inject constructor(
@@ -39,7 +40,8 @@ class EnqueueEpisodeDownloadUseCase @Inject constructor(
         episode: Int,
         episodeTitle: String,
         quality: String = DOWNLOAD_QUALITY_SD,
-    ): ApiResult<Unit> = repository.enqueueEpisode(contentId, title, cover, remoteUrl, season, episode, episodeTitle, quality)
+        description: String = "",
+    ): ApiResult<Unit> = repository.enqueueEpisode(contentId, title, cover, remoteUrl, season, episode, episodeTitle, quality, description)
 }
 
 class RemoveDownloadUseCase @Inject constructor(

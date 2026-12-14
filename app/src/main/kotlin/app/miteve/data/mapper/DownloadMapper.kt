@@ -12,6 +12,7 @@ fun DownloadEntity.toDomain(): Download = Download(
     seasonNumber = seasonNumber,
     episodeNumber = episodeNumber,
     episodeTitle = episodeTitle,
+    description = description,
     localUri = localUri,
     sizeBytes = sizeBytes,
     progress = progress,

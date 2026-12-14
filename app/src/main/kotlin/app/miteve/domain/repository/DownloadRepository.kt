@@ -15,6 +15,7 @@ interface DownloadRepository {
         cover: String,
         remoteUrl: String,
         quality: String = DOWNLOAD_QUALITY_SD,
+        description: String = "",
     ): ApiResult<Unit>
 
     suspend fun enqueueEpisode(
@@ -26,6 +27,7 @@ interface DownloadRepository {
         episode: Int,
         episodeTitle: String,
         quality: String = DOWNLOAD_QUALITY_SD,
+        description: String = "",
     ): ApiResult<Unit>
 
     suspend fun remove(key: String)

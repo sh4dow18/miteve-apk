@@ -21,6 +21,7 @@ class FakeDownloadRepository : DownloadRepository {
         cover: String,
         remoteUrl: String,
         quality: String,
+        description: String,
     ): ApiResult<Unit> {
         enqueueCalls++
         return if (usedBytes >= quotaBytes) {
@@ -39,6 +40,7 @@ class FakeDownloadRepository : DownloadRepository {
         episode: Int,
         episodeTitle: String,
         quality: String,
+        description: String,
     ): ApiResult<Unit> {
         enqueueCalls++
         return if (usedBytes >= quotaBytes) {

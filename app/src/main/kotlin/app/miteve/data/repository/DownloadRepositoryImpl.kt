@@ -40,6 +40,7 @@ class DownloadRepositoryImpl @Inject constructor(
         cover: String,
         remoteUrl: String,
         quality: String,
+        description: String,
     ): ApiResult<Unit> {
         checkQuota()?.let { return it }
         val key = buildDownloadKey(contentId)
@@ -53,6 +54,7 @@ class DownloadRepositoryImpl @Inject constructor(
                 type = "movie",
                 remoteUrl = url,
                 quality = quality,
+                description = description,
                 state = "QUEUED",
                 downloadedAt = System.currentTimeMillis(),
             ),
@@ -70,6 +72,7 @@ class DownloadRepositoryImpl @Inject constructor(
         episode: Int,
         episodeTitle: String,
         quality: String,
+        description: String,
     ): ApiResult<Unit> {
         checkQuota()?.let { return it }
         val key = buildDownloadKey(contentId, season, episode)
@@ -86,6 +89,7 @@ class DownloadRepositoryImpl @Inject constructor(
                 episodeTitle = episodeTitle,
                 remoteUrl = url,
                 quality = quality,
+                description = description,
                 state = "QUEUED",
                 downloadedAt = System.currentTimeMillis(),
             ),

@@ -13,6 +13,7 @@ data class Download(
     val seasonNumber: Int = 0,
     val episodeNumber: Int = 0,
     val episodeTitle: String = "",
+    val description: String = "",
     val localUri: String = "",
     val sizeBytes: Long = 0,
     val progress: Int = 0,
