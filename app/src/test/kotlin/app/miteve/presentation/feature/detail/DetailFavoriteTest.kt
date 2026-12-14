@@ -15,7 +15,6 @@ import app.miteve.domain.usecase.GetSeasonsUseCase
 import app.miteve.domain.usecase.GetSimilarUseCase
 import app.miteve.domain.usecase.ObserveDownloadsUseCase
 import app.miteve.domain.usecase.PauseDownloadUseCase
-import app.miteve.domain.usecase.PostCommentUseCase
 import app.miteve.domain.usecase.RemoveContinueWatchingUseCase
 import app.miteve.domain.usecase.RemoveDownloadUseCase
 import app.miteve.domain.usecase.ResumeDownloadUseCase
@@ -69,7 +68,6 @@ class DetailFavoriteTest {
             GetFavoritesUseCase(repo),
             ToggleFavoriteUseCase(repo),
             GetCommentsUseCase(repo),
-            PostCommentUseCase(repo),
             FakeSessionFav(),
             ObserveDownloadsUseCase(dl),
             EnqueueMovieDownloadUseCase(dl),

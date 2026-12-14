@@ -53,8 +53,7 @@ import app.miteve.core.ui.components.MiteveLoading
 import app.miteve.core.ui.components.MitevePrimaryButton
 import app.miteve.core.ui.components.MiteveSecondaryButton
 import app.miteve.core.ui.components.MiteveSelectChip
-import app.miteve.core.ui.components.MiteveStars
-import app.miteve.core.ui.components.MiteveStarsInput
+import app.miteve.core.ui.theme.Gray400
 import app.miteve.core.ui.theme.MiteveMobileTypography
 import app.miteve.core.ui.theme.MiteveTheme
 import app.miteve.data.db.buildDownloadKey
@@ -310,6 +309,7 @@ private fun DetailContent(
                                     val epDl = state.downloads.find { it.key == epKey }
                                     EpisodeDownloadButton(
                                         state = epDl?.state ?: "IDLE",
+                                        progress = epDl?.progress ?: 0,
                                         onDownload = {
                                             onIntent(
                                                 DetailIntent.AskQualityEpisode(
@@ -334,48 +334,6 @@ private fun DetailContent(
                             items = state.similar,
                             onItemClick = { onIntent(DetailIntent.OpenDetail(it)) },
                         )
-                    }
-                }
-                item(key = "comments-title") {
-                    Text(
-                        text = "Comentarios (${state.comments.size})",
-                        style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.padding(16.dp),
-                    )
-                }
-                items(state.comments, key = { it.id }) { comment ->
-                    Column(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    ) {
-                        Text(text = comment.profileName, style = MaterialTheme.typography.titleSmall)
-                        MiteveStars(rating = comment.rating.toFloat(), showValue = false)
-                        Text(text = comment.message, style = MaterialTheme.typography.bodyMedium)
-                    }
-                }
-                item(key = "comment-input") {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            text = "Tu valoración",
-                            style = MaterialTheme.typography.titleSmall,
-                        )
-                        MiteveStarsInput(
-                            value = state.commentRating,
-                            onValueChange = { onIntent(DetailIntent.CommentRate(it)) },
-                        )
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            OutlinedTextField(
-                                value = state.commentDraft,
-                                onValueChange = { onIntent(DetailIntent.CommentChange(it)) },
-                                label = { Text(text = "Escribe un comentario") },
-                                modifier = Modifier.weight(1f),
-                            )
-                            MitevePrimaryButton(
-                                text = "Enviar",
-                                onClick = { onIntent(DetailIntent.SendComment) },
-                                enabled = state.commentDraft.trim().length >= 2 && state.commentRating in 1..10,
-                                modifier = Modifier.padding(start = 8.dp),
-                            )
-                        }
                     }
                 }
             }
@@ -420,49 +378,60 @@ private fun DetailContent(
 }
 
 /**
- * Descarga por episodio en táctil: icono según estado, espejo del control
- * compacto de TV (DetailTvDownloadControl) sin D-pad.
+ * Descarga por episodio en táctil: icono según estado + porcentaje en curso,
+ * espejo del control compacto de TV (DetailTvDownloadControl) y del texto
+ * "Descargando X%" de las películas.
  */
 @Composable
 private fun EpisodeDownloadButton(
     state: String,
+    progress: Int,
     onDownload: () -> Unit,
     onRemove: () -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    when (state) {
-        "DONE" -> MiteveCircleIconButton(
-            icon = Icons.Filled.Check,
-            contentDescription = "Quitar descarga",
-            onClick = onRemove,
-            modifier = modifier,
-        )
-        "DOWNLOADING", "QUEUED" -> MiteveCircleIconButton(
-            icon = Icons.Filled.Pause,
-            contentDescription = "Pausar descarga",
-            onClick = onPause,
-            modifier = modifier,
-        )
-        "PAUSED" -> MiteveCircleIconButton(
-            icon = Icons.Filled.PlayArrow,
-            contentDescription = "Reanudar descarga",
-            onClick = onResume,
-            modifier = modifier,
-        )
-        "FAILED" -> MiteveCircleIconButton(
-            icon = Icons.Filled.Refresh,
-            contentDescription = "Reintentar descarga",
-            onClick = onResume,
-            modifier = modifier,
-        )
-        else -> MiteveCircleIconButton(
-            icon = Icons.Filled.CloudDownload,
-            contentDescription = "Descargar",
-            onClick = onDownload,
-            modifier = modifier,
-        )
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = modifier,
+    ) {
+        when (state) {
+            "DONE" -> MiteveCircleIconButton(
+                icon = Icons.Filled.Check,
+                contentDescription = "Quitar descarga",
+                onClick = onRemove,
+            )
+            "DOWNLOADING", "QUEUED" -> MiteveCircleIconButton(
+                icon = Icons.Filled.Pause,
+                contentDescription = "Pausar descarga",
+                onClick = onPause,
+            )
+            "PAUSED" -> MiteveCircleIconButton(
+                icon = Icons.Filled.PlayArrow,
+                contentDescription = "Reanudar descarga",
+                onClick = onResume,
+            )
+            "FAILED" -> MiteveCircleIconButton(
+                icon = Icons.Filled.Refresh,
+                contentDescription = "Reintentar descarga",
+                onClick = onResume,
+            )
+            else -> MiteveCircleIconButton(
+                icon = Icons.Filled.CloudDownload,
+                contentDescription = "Descargar",
+                onClick = onDownload,
+            )
+        }
+        if (state == "DOWNLOADING" || state == "QUEUED" || state == "PAUSED") {
+            Text(
+                text = "$progress%",
+                style = MaterialTheme.typography.bodySmall,
+                color = Gray400,
+                maxLines = 1,
+            )
+        }
     }
 }
 

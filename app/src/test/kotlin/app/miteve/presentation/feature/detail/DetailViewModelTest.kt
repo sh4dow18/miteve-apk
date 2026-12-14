@@ -14,7 +14,6 @@ import app.miteve.domain.usecase.GetSeasonsUseCase
 import app.miteve.domain.usecase.GetSimilarUseCase
 import app.miteve.domain.usecase.ObserveDownloadsUseCase
 import app.miteve.domain.usecase.PauseDownloadUseCase
-import app.miteve.domain.usecase.PostCommentUseCase
 import app.miteve.domain.usecase.RemoveContinueWatchingUseCase
 import app.miteve.domain.usecase.RemoveDownloadUseCase
 import app.miteve.domain.usecase.ResumeDownloadUseCase
@@ -60,7 +59,6 @@ private fun buildVm(
     GetFavoritesUseCase(repo),
     ToggleFavoriteUseCase(repo),
     GetCommentsUseCase(repo),
-    PostCommentUseCase(repo),
     session,
     ObserveDownloadsUseCase(dl),
     EnqueueMovieDownloadUseCase(dl),
@@ -134,32 +132,6 @@ class DetailViewModelTest {
 
         override suspend fun setAnalyticsEnabled(enabled: Boolean) = Unit
         override suspend fun logout() = Unit
-    }
-
-    @Test
-    fun `comentario pasa el rating elegido`() = runTest(dispatcher) {
-        val repo = FakeContentRepository()
-        val vm = buildVm(repo = repo, session = loggedSession())
-        dispatcher.scheduler.advanceUntilIdle()
-        vm.onIntent(DetailIntent.CommentRate(8))
-        vm.onIntent(DetailIntent.CommentChange("Muy buena"))
-        vm.onIntent(DetailIntent.SendComment)
-        dispatcher.scheduler.advanceUntilIdle()
-        assertEquals(Triple(7L, "Muy buena", 8), repo.lastComment)
-        assertEquals("", vm.uiState.value.commentDraft)
-        assertEquals(0, vm.uiState.value.commentRating)
-    }
-
-    @Test
-    fun `comentario sin rating se bloquea`() = runTest(dispatcher) {
-        val repo = FakeContentRepository()
-        val vm = buildVm(repo = repo, session = loggedSession())
-        dispatcher.scheduler.advanceUntilIdle()
-        vm.onIntent(DetailIntent.CommentChange("Muy buena"))
-        vm.onIntent(DetailIntent.SendComment)
-        dispatcher.scheduler.advanceUntilIdle()
-        assertNull(repo.lastComment)
-        assertEquals("Elige una valoración de 1 a 10", vm.uiState.value.message)
     }
 
     @Test

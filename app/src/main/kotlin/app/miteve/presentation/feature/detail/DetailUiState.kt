@@ -14,8 +14,6 @@ data class DetailUiState(
     val similar: List<Content> = emptyList(),
     val isFavorite: Boolean = false,
     val comments: List<Comment> = emptyList(),
-    val commentDraft: String = "",
-    val commentRating: Int = 0,
     val continueWatchingId: Long? = null,
     val continueWatchingEntry: ContinueWatchingEntry? = null,
     val removingCw: Boolean = false,
@@ -51,12 +49,6 @@ sealed interface DetailIntent {
     data class SelectSeason(val seasonNumber: Int) : DetailIntent
 
     data object ToggleFavorite : DetailIntent
-
-    data class CommentChange(val value: String) : DetailIntent
-
-    data class CommentRate(val value: Int) : DetailIntent
-
-    data object SendComment : DetailIntent
 
     data object RemoveContinueWatching : DetailIntent
 

@@ -17,7 +17,6 @@ import app.miteve.domain.usecase.GetSeasonsUseCase
 import app.miteve.domain.usecase.GetSimilarUseCase
 import app.miteve.domain.usecase.ObserveDownloadsUseCase
 import app.miteve.domain.usecase.PauseDownloadUseCase
-import app.miteve.domain.usecase.PostCommentUseCase
 import app.miteve.domain.usecase.RemoveContinueWatchingUseCase
 import app.miteve.domain.usecase.RemoveDownloadUseCase
 import app.miteve.domain.usecase.ResumeDownloadUseCase
@@ -39,7 +38,6 @@ class DetailViewModel @Inject constructor(
     private val getFavorites: GetFavoritesUseCase,
     private val toggleFavorite: ToggleFavoriteUseCase,
     private val getComments: GetCommentsUseCase,
-    private val postComment: PostCommentUseCase,
     private val sessionRepository: SessionRepository,
     private val observeDownloads: ObserveDownloadsUseCase,
     private val enqueueMovie: EnqueueMovieDownloadUseCase,
@@ -69,11 +67,6 @@ class DetailViewModel @Inject constructor(
                 it.copy(selectedSeason = intent.seasonNumber)
             }
             is DetailIntent.ToggleFavorite -> toggleFav()
-            is DetailIntent.CommentChange -> _uiState.update { it.copy(commentDraft = intent.value) }
-            is DetailIntent.CommentRate -> _uiState.update {
-                it.copy(commentRating = intent.value.coerceIn(0, 10))
-            }
-            is DetailIntent.SendComment -> sendComment()
             is DetailIntent.RemoveContinueWatching -> removeContinueWatchingEntry()
             is DetailIntent.DownloadMovie -> downloadMovie()
             is DetailIntent.DownloadEpisode -> downloadEpisode(intent.season, intent.episode)
@@ -155,33 +148,6 @@ class DetailViewModel @Inject constructor(
             }
             if (result is ApiResult.Success) {
                 _uiState.update { it.copy(isFavorite = !currentlyFav) }
-            }
-        }
-    }
-
-    private fun sendComment() {
-        viewModelScope.launch {
-            val draft = _uiState.value.commentDraft.trim()
-            if (draft.length < 2) {
-                return@launch
-            }
-            val rating = _uiState.value.commentRating
-            if (rating !in 1..10) {
-                _uiState.update { it.copy(message = "Elige una valoración de 1 a 10") }
-                return@launch
-            }
-            val profileId = try {
-                sessionRepository.session.first().profile?.id?.toLongOrNull()
-            } catch (_: Exception) {
-                null
-            } ?: return@launch
-            when (postComment(profileId, contentId, draft, rating)) {
-                is ApiResult.Success -> {
-                    _uiState.update { it.copy(commentDraft = "", commentRating = 0) }
-                    val comments = (getComments(contentId) as? ApiResult.Success)?.data.orEmpty()
-                    _uiState.update { it.copy(comments = comments, message = null) }
-                }
-                else -> Unit
             }
         }
     }
