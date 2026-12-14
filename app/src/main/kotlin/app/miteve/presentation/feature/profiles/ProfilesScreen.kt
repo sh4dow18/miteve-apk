@@ -1,26 +1,37 @@
 package app.miteve.presentation.feature.profiles
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -28,8 +39,23 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.miteve.core.ui.components.MiteveEmpty
 import app.miteve.core.ui.components.MiteveError
 import app.miteve.core.ui.components.MiteveLoading
+import app.miteve.core.ui.components.MitevePrimaryButton
+import app.miteve.core.ui.components.MiteveSecondaryButton
+import app.miteve.core.ui.theme.AccentRed
+import app.miteve.core.ui.theme.BackgroundDark
+import app.miteve.core.ui.theme.CtaGradientColors
+import app.miteve.core.ui.theme.Gray400
+import app.miteve.core.ui.theme.MiteveMobileTypography
 import app.miteve.core.ui.theme.MiteveTheme
+import app.miteve.core.ui.theme.OnBackgroundDark
+import app.miteve.core.ui.theme.SearchFieldBackground
+import coil.compose.AsyncImage
 
+/**
+ * Espejo táctil de ProfilesTvScreen: título, fila horizontal centrada de
+ * avatares cuadrados con degradado rojo e iniciales, nombre debajo, tarjeta
+ * de Agregar y alta inline (sin modal). Mismos textos e intents que antes.
+ */
 @Composable
 fun ProfilesScreen(
     onDone: () -> Unit,
@@ -40,7 +66,12 @@ fun ProfilesScreen(
     LaunchedEffect(viewModel) {
         viewModel.onSelected = { latestOnDone() }
     }
-    ProfilesContent(state = state, onIntent = viewModel::onIntent)
+    MaterialTheme(
+        colorScheme = MaterialTheme.colorScheme,
+        typography = MiteveMobileTypography,
+    ) {
+        ProfilesContent(state = state, onIntent = viewModel::onIntent)
+    }
 }
 
 @Composable
@@ -59,91 +90,138 @@ private fun ProfilesContent(
                 .fillMaxSize()
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
         ) {
             Text(
                 text = "¿Quién está viendo?",
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.padding(bottom = 24.dp),
+                style = MaterialTheme.typography.headlineMedium,
+                color = OnBackgroundDark,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(vertical = 12.dp),
             )
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.weight(1f),
-            ) {
-                items(state.profiles, key = { it.id }) { profile ->
-                    Card(
-                        onClick = { onIntent(ProfilesIntent.Select(profile)) },
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            if (profile.avatar.isNullOrBlank()) {
-                                Text(
-                                    text = profile.name.take(2).uppercase(),
-                                    style = MaterialTheme.typography.headlineMedium,
-                                    modifier = Modifier.size(64.dp),
-                                )
-                            } else {
-                                coil.compose.AsyncImage(
-                                    model = profile.avatar,
-                                    contentDescription = profile.name,
-                                    modifier = Modifier.size(64.dp),
-                                )
-                            }
-                            Text(text = profile.name)
-                        }
-                    }
-                }
-                item(key = "add") {
-                    if (state.profiles.size < 5) {
-                        Card(
-                            onClick = { onIntent(ProfilesIntent.OpenDialog) },
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(24.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                Text(text = "+", style = MaterialTheme.typography.headlineMedium)
-                                Text(text = "Agregar")
-                            }
-                        }
-                    }
-                }
-            }
             if (state.profiles.isEmpty()) {
                 MiteveEmpty(message = "Sin perfiles")
             }
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+                contentPadding = PaddingValues(bottom = 12.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                itemsIndexed(state.profiles, key = { _, it -> it.id }) { _, profile ->
+                    ProfileAvatar(
+                        name = profile.name,
+                        avatarUrl = profile.avatar,
+                        placeholder = profile.name.take(2).uppercase(),
+                        onClick = { onIntent(ProfilesIntent.Select(profile)) },
+                    )
+                }
+                if (state.profiles.size < 5) {
+                    item(key = "add") {
+                        ProfileAvatar(
+                            name = "Agregar",
+                            avatarUrl = null,
+                            placeholder = "+",
+                            onClick = { onIntent(ProfilesIntent.OpenDialog) },
+                        )
+                    }
+                }
+            }
+            if (state.showDialog) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(vertical = 12.dp),
+                ) {
+                    Text(
+                        text = "Nuevo perfil",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = OnBackgroundDark,
+                    )
+                    OutlinedTextField(
+                        value = state.newName,
+                        onValueChange = { onIntent(ProfilesIntent.NameChange(it)) },
+                        label = { Text(text = "Nombre") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = SearchFieldBackground,
+                            unfocusedContainerColor = SearchFieldBackground,
+                            focusedBorderColor = AccentRed,
+                            unfocusedBorderColor = AccentRed.copy(alpha = 0.6f),
+                            focusedTextColor = OnBackgroundDark,
+                            unfocusedTextColor = OnBackgroundDark,
+                            cursorColor = OnBackgroundDark,
+                            focusedLabelColor = Gray400,
+                            unfocusedLabelColor = Gray400,
+                        ),
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(top = 8.dp),
+                    ) {
+                        MitevePrimaryButton(
+                            text = "Crear",
+                            onClick = { onIntent(ProfilesIntent.Create) },
+                        )
+                        MiteveSecondaryButton(
+                            text = "Cancelar",
+                            onClick = { onIntent(ProfilesIntent.CloseDialog) },
+                        )
+                    }
+                }
+            }
         }
     }
-    if (state.showDialog) {
-        AlertDialog(
-            onDismissRequest = { onIntent(ProfilesIntent.CloseDialog) },
-            title = { Text(text = "Nuevo perfil") },
-            text = {
-                OutlinedTextField(
-                    value = state.newName,
-                    onValueChange = { onIntent(ProfilesIntent.NameChange(it)) },
-                    label = { Text(text = "Nombre") },
-                    singleLine = true,
+}
+
+/** Avatar estilo web: cuadrado redondeado con degradado rojo e inicial. */
+@Composable
+private fun ProfileAvatar(
+    name: String,
+    avatarUrl: String?,
+    placeholder: String,
+    onClick: () -> Unit,
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            modifier = Modifier
+                .size(128.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(Brush.linearGradient(CtaGradientColors))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onClick,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (avatarUrl.isNullOrBlank()) {
+                Text(
+                    text = placeholder,
+                    style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
+                    color = OnBackgroundDark,
                 )
-            },
-            confirmButton = {
-                Button(onClick = { onIntent(ProfilesIntent.Create) }) {
-                    Text(text = "Crear")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { onIntent(ProfilesIntent.CloseDialog) }) {
-                    Text(text = "Cancelar")
-                }
-            },
+            } else {
+                AsyncImage(
+                    model = avatarUrl,
+                    contentDescription = name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+        Text(
+            text = name,
+            style = MaterialTheme.typography.titleMedium,
+            color = OnBackgroundDark,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 8.dp),
         )
     }
 }
 
-@Preview(showBackground = true)
+@Preview(showBackground = true, backgroundColor = 0xFF141414)
 @Composable
 private fun ProfilesContentPreview() {
     MiteveTheme {

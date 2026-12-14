@@ -1,27 +1,42 @@
 package app.miteve.presentation.feature.profiledetail
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -29,22 +44,42 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.miteve.core.ui.components.MiteveEmpty
 import app.miteve.core.ui.components.MiteveError
 import app.miteve.core.ui.components.MiteveLoading
+import app.miteve.core.ui.theme.AccentRed
+import app.miteve.core.ui.theme.AccentRedDark
+import app.miteve.core.ui.theme.BackgroundDark
+import app.miteve.core.ui.theme.Gray400
+import app.miteve.core.ui.theme.MiteveMobileTypography
 import app.miteve.core.ui.theme.MiteveTheme
+import app.miteve.core.ui.theme.OnBackgroundDark
+import app.miteve.core.ui.theme.SurfaceVariantDark
 import app.miteve.domain.model.HistoryEntry
+import app.miteve.domain.model.PrefField
+import app.miteve.presentation.components.ContentCard
 import app.miteve.presentation.navigation.detailRoute
 import coil.compose.AsyncImage
 
+/**
+ * Espejo táctil de ProfileDetailTvScreen: héroe con avatar + badge,
+ * tarjeta INFORMACIÓN con nombre y editar, tarjeta CONFIGURACIÓN con los
+ * 6 ajustes del perfil (mismos textos e intents que TV) e historial como
+ * slider horizontal. Sin foco D-pad.
+ */
 @Composable
 fun ProfileDetailScreen(
     onNavigate: (String) -> Unit,
     viewModel: ProfileDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    ProfileDetailContent(
-        state = state,
-        onIntent = viewModel::onIntent,
-        onOpenDetail = { onNavigate(detailRoute(it)) },
-    )
+    MaterialTheme(
+        colorScheme = MaterialTheme.colorScheme,
+        typography = MiteveMobileTypography,
+    ) {
+        ProfileDetailContent(
+            state = state,
+            onIntent = viewModel::onIntent,
+            onOpenDetail = { onNavigate(detailRoute(it)) },
+        )
+    }
 }
 
 @Composable
@@ -61,22 +96,34 @@ private fun ProfileDetailContent(
             modifier = Modifier.fillMaxSize(),
         ) {
             item(key = "header") {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(text = "Perfil", style = MaterialTheme.typography.headlineSmall)
+                ProfileHero(
+                    name = state.profileName ?: "Perfil",
+                    avatarUrl = null,
+                    badgeVisible = state.isCurrentProfile,
+                    subtitle = if (state.isCurrentProfile) {
+                        "Perfil seleccionado actualmente"
+                    } else {
+                        "Perfil"
+                    },
+                )
+            }
+            item(key = "info") {
+                SectionCard(title = "Información del perfil") {
+                    Text(
+                        text = "NOMBRE DEL PERFIL",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Gray400,
+                    )
                     Text(
                         text = state.profileName ?: "Perfil",
                         style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.padding(top = 8.dp),
+                        color = OnBackgroundDark,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 4.dp),
                     )
                     if (state.isCurrentProfile) {
-                        Text(
-                            text = "Perfil seleccionado actualmente",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                        OutlinedButton(
-                            onClick = { onIntent(ProfileDetailIntent.EditName) },
-                            modifier = Modifier.padding(top = 8.dp),
-                        ) {
+                        TextButton(onClick = { onIntent(ProfileDetailIntent.EditName) }) {
                             Text(text = "Editar nombre")
                         }
                     }
@@ -89,10 +136,53 @@ private fun ProfileDetailContent(
                     }
                 }
             }
+            item(key = "settings") {
+                SectionCard(title = "Configuración del perfil") {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        SettingSwitchRow(
+                            title = "Saltar automáticamente intros y resúmenes",
+                            subtitle = "El reproductor salta sin pedir confirmación",
+                            checked = state.prefs.autoSkip,
+                            onToggle = { onIntent(ProfileDetailIntent.TogglePref(PrefField.AUTO_SKIP)) },
+                        )
+                        SettingSwitchRow(
+                            title = "Calidad reducida por defecto (SD)",
+                            subtitle = "El reproductor inicia en la variante de menor calidad",
+                            checked = state.prefs.lowQualitySd,
+                            onToggle = { onIntent(ProfileDetailIntent.TogglePref(PrefField.LOW_QUALITY_SD)) },
+                        )
+                        SettingSwitchRow(
+                            title = "Subtítulos desactivados por defecto",
+                            subtitle = "El reproductor inicia sin subtítulos",
+                            checked = state.prefs.subtitlesOff,
+                            onToggle = { onIntent(ProfileDetailIntent.TogglePref(PrefField.SUBTITLES_OFF)) },
+                        )
+                        SettingSwitchRow(
+                            title = "Perfil adulto",
+                            subtitle = "Permitir contenido para adultos (pendiente de marca del backend)",
+                            checked = state.prefs.adultProfile,
+                            onToggle = { onIntent(ProfileDetailIntent.TogglePref(PrefField.ADULT_PROFILE)) },
+                        )
+                        SettingSwitchRow(
+                            title = "Recomendaciones personalizadas",
+                            subtitle = "Muestra recomendados según tu historial en el inicio",
+                            checked = state.prefs.personalizedRecs,
+                            onToggle = { onIntent(ProfileDetailIntent.TogglePref(PrefField.PERSONALIZED_RECS)) },
+                        )
+                        SettingSwitchRow(
+                            title = "Compartir datos de diagnóstico",
+                            subtitle = "Ayuda a mejorar Miteve con datos anónimos de uso",
+                            checked = state.analyticsEnabled,
+                            onToggle = { onIntent(ProfileDetailIntent.ToggleAnalytics) },
+                        )
+                    }
+                }
+            }
             item(key = "history-title") {
                 Text(
                     text = "Historial de visualización (${state.history.size})",
                     style = MaterialTheme.typography.titleLarge,
+                    color = OnBackgroundDark,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
@@ -101,11 +191,27 @@ private fun ProfileDetailContent(
                     MiteveEmpty(message = "No hay contenido en el historial.")
                 }
             } else {
-                items(state.history, key = { it.id }) { entry ->
-                    HistoryCard(
-                        entry = entry,
-                        onClick = { onOpenDetail(entry.contentId) },
-                    )
+                item(key = "history-row") {
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                    ) {
+                        items(state.history, key = { it.id }) { entry ->
+                            ContentCard(
+                                title = entry.title,
+                                artworkUrl = entry.cover,
+                                progress = 0f,
+                                onClick = { onOpenDetail(entry.contentId) },
+                                timeLabel = buildString {
+                                    append(if (entry.viewCount == 1) "1 vez" else "${entry.viewCount} veces")
+                                    formatHistoryDate(entry.viewedAt).takeIf { it.isNotBlank() }?.let {
+                                        append(" • $it")
+                                    }
+                                },
+                                modifier = Modifier.width(140.dp),
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -139,39 +245,166 @@ private fun ProfileDetailContent(
     }
 }
 
+/** Héroe táctil espejo del TV: degradado rojo, badge, avatar e iniciales. */
 @Composable
-private fun HistoryCard(
-    entry: HistoryEntry,
-    onClick: () -> Unit,
+private fun ProfileHero(
+    name: String,
+    avatarUrl: String?,
+    badgeVisible: Boolean,
+    subtitle: String,
 ) {
-    Card(
-        onClick = onClick,
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(16.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .border(1.dp, Gray400.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
+            .background(SurfaceVariantDark.copy(alpha = 0.45f)),
     ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            AccentRed.copy(alpha = 0.4f),
+                            AccentRedDark.copy(alpha = 0.25f),
+                            BackgroundDark.copy(alpha = 0.85f),
+                        ),
+                    ),
+                )
+                .padding(20.dp),
+            contentAlignment = Alignment.TopStart,
         ) {
-            AsyncImage(
-                model = entry.cover,
-                contentDescription = entry.title,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.size(72.dp, 108.dp),
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = entry.title, style = MaterialTheme.typography.titleMedium)
-                val caption = buildString {
-                    append(if (entry.viewCount == 1) "1 vez" else "${entry.viewCount} veces")
-                    formatHistoryDate(entry.viewedAt).takeIf { it.isNotBlank() }?.let {
-                        append(" • $it")
-                    }
-                }
-                Text(text = caption, style = MaterialTheme.typography.bodySmall)
+            if (badgeVisible) {
+                Text(
+                    text = "PERFIL ACTIVO",
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                    color = AccentRed,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .border(1.dp, AccentRed.copy(alpha = 0.6f), RoundedCornerShape(50))
+                        .background(BackgroundDark.copy(alpha = 0.4f))
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                )
             }
         }
+        Row(
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
+            modifier = Modifier.padding(horizontal = 24.dp),
+        ) {
+            val avatarModifier = Modifier
+                .offset(y = (-28).dp)
+                .size(96.dp)
+                .clip(CircleShape)
+                .border(4.dp, BackgroundDark, CircleShape)
+            if (avatarUrl.isNullOrBlank()) {
+                Box(
+                    modifier = avatarModifier.background(
+                        Brush.linearGradient(listOf(AccentRed, AccentRedDark)),
+                    ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = profileInitials(name),
+                        style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
+                        color = OnBackgroundDark,
+                    )
+                }
+            } else {
+                AsyncImage(
+                    model = avatarUrl,
+                    contentDescription = name,
+                    contentScale = ContentScale.Crop,
+                    modifier = avatarModifier,
+                )
+            }
+            Column(modifier = Modifier.padding(bottom = 20.dp)) {
+                Text(
+                    text = name,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = OnBackgroundDark,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Gray400,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+        }
+        Box(modifier = Modifier.size(4.dp))
+    }
+}
+
+private fun profileInitials(name: String): String = name.split(" ").take(2)
+    .mapNotNull { it.firstOrNull()?.uppercase() }
+    .joinToString("")
+
+/** Tarjeta de sección web: título pequeño + contenido en card con borde. */
+@Composable
+private fun SectionCard(
+    title: String,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .border(1.dp, Gray400.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
+            .background(SurfaceVariantDark.copy(alpha = 0.45f))
+            .padding(20.dp),
+    ) {
+        Text(
+            text = title.uppercase(),
+            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+            color = Gray400,
+            modifier = Modifier.padding(bottom = 12.dp),
+        )
+        content()
+    }
+}
+
+/** Fila de ajuste táctil con switch, mismos textos que TV. */
+@Composable
+private fun SettingSwitchRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onToggle: (Boolean) -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            ) { onToggle(!checked) }
+            .padding(vertical = 8.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = OnBackgroundDark,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = Gray400,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onToggle,
+        )
     }
 }
 

@@ -243,6 +243,14 @@ fun MiteveNavGraph(
                 RegisterScreen(
                     onSuccess = { navController.navigate(ROUTE_LOGIN) },
                     onLogin = { navController.popBackStack() },
+                    onGuest = {
+                        navController.navigate(ROUTE_HOME) {
+                            popUpTo(ROUTE_HOME) {
+                                inclusive = true
+                            }
+                            launchSingleTop = true
+                        }
+                    },
                 )
             }
         }

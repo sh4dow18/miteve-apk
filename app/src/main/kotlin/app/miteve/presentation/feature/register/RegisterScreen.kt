@@ -1,12 +1,21 @@
 package app.miteve.presentation.feature.register
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -16,16 +25,39 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.miteve.core.ui.components.MitevePill
+import app.miteve.core.ui.components.MitevePrimaryButton
+import app.miteve.core.ui.components.MiteveSecondaryButton
+import app.miteve.core.ui.theme.AccentRed
+import app.miteve.core.ui.theme.BackgroundDeep
+import app.miteve.core.ui.theme.Gray400
+import app.miteve.core.ui.theme.MiteveMobileTypography
 import app.miteve.core.ui.theme.MiteveTheme
+import app.miteve.core.ui.theme.OnBackgroundDark
+import app.miteve.core.ui.theme.PrimaryBlue
+import app.miteve.core.ui.theme.StarYellow
+import app.miteve.core.ui.theme.White90
 
+/**
+ * Registro táctil espejo de RegisterTvScreen: marketing + formulario con
+ * botones Fase 1 y botón Invitado (igual que TV). Sin autofocus con
+ * teclado: el foco va al primer campo sin abrir el IME.
+ */
 @Composable
 fun RegisterScreen(
     onSuccess: () -> Unit,
     onLogin: () -> Unit,
+    onGuest: () -> Unit = {},
     viewModel: RegisterViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -34,7 +66,17 @@ fun RegisterScreen(
             onSuccess()
         }
     }
-    RegisterContent(state = state, onIntent = viewModel::onIntent, onLogin = onLogin)
+    MaterialTheme(
+        colorScheme = MaterialTheme.colorScheme,
+        typography = MiteveMobileTypography,
+    ) {
+        RegisterContent(
+            state = state,
+            onIntent = viewModel::onIntent,
+            onLogin = onLogin,
+            onGuest = onGuest,
+        )
+    }
 }
 
 @Composable
@@ -42,63 +84,172 @@ private fun RegisterContent(
     state: RegisterUiState,
     onIntent: (RegisterIntent) -> Unit,
     onLogin: () -> Unit,
+    onGuest: () -> Unit = {},
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(BackgroundDeep)
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(text = "Crea tu cuenta", style = MaterialTheme.typography.headlineSmall)
-        OutlinedTextField(
-            value = state.name,
-            onValueChange = { onIntent(RegisterIntent.NameChange(it)) },
-            label = { Text(text = "Nombre") },
-            singleLine = true,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 16.dp),
+        MitevePill(text = "Nuevo usuario", accent = AccentRed)
+        Text(
+            text = "Crea tu cuenta en minutos",
+            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+            color = OnBackgroundDark,
         )
+        Text(
+            text = "Gratis. Sin compromisos. Cancela cuando quieras.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = Gray400,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedTextField(
+                value = state.name,
+                onValueChange = { onIntent(RegisterIntent.NameChange(it)) },
+                label = { Text(text = "Nombre") },
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+            )
+            OutlinedTextField(
+                value = state.lastName,
+                onValueChange = { onIntent(RegisterIntent.LastNameChange(it)) },
+                label = { Text(text = "Apellido") },
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+            )
+        }
         OutlinedTextField(
             value = state.email,
             onValueChange = { onIntent(RegisterIntent.EmailChange(it)) },
-            label = { Text(text = "Correo") },
+            label = { Text(text = "Correo electrónico") },
             singleLine = true,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 12.dp),
+            modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
             value = state.password,
             onValueChange = { onIntent(RegisterIntent.PasswordChange(it)) },
-            label = { Text(text = "Contraseña (8+)") },
+            label = { Text(text = "Contraseña (mínimo 8)") },
             singleLine = true,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 12.dp),
+            modifier = Modifier.fillMaxWidth(),
         )
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(top = 8.dp),
-        ) {
-            Checkbox(checked = state.agreed, onCheckedChange = { onIntent(RegisterIntent.ToggleAgreed) })
-            Text(text = "Acepto términos y privacidad")
+        PasswordStrengthBar(password = state.password)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(
+                checked = state.agreed,
+                onCheckedChange = { onIntent(RegisterIntent.ToggleAgreed) },
+            )
+            Text(
+                text = buildAnnotatedString {
+                    append("Acepto los ")
+                    withStyle(SpanStyle(textDecoration = TextDecoration.Underline)) {
+                        append("Términos de servicio")
+                    }
+                    append(" y la ")
+                    withStyle(SpanStyle(textDecoration = TextDecoration.Underline)) {
+                        append("Política de privacidad")
+                    }
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = White90,
+            )
         }
         state.message?.let {
-            Text(text = it, color = MaterialTheme.colorScheme.error)
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
         }
-        Button(
+        MitevePrimaryButton(
+            text = if (state.isLoading) "Cargando…" else "Crear cuenta gratis",
             onClick = { onIntent(RegisterIntent.Submit) },
             enabled = !state.isLoading,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 16.dp),
-        ) {
-            Text(text = "Crear cuenta")
-        }
+            modifier = Modifier.fillMaxWidth(),
+        )
+        MiteveSecondaryButton(
+            text = "Seguir como invitado",
+            onClick = onGuest,
+            modifier = Modifier.fillMaxWidth(),
+        )
         TextButton(onClick = onLogin, modifier = Modifier.fillMaxWidth()) {
             Text(text = "Ya tengo cuenta")
         }
+        Text(
+            text = "Descubre el cine como nunca antes.",
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+            color = PrimaryBlue,
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            MarketingCheck(text = "Guarda películas y series favoritas")
+            MarketingCheck(text = "Recomendaciones personalizadas")
+            MarketingCheck(text = "Continúa donde lo dejaste")
+        }
     }
+}
+
+@Composable
+private fun MarketingCheck(text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            imageVector = Icons.Filled.Check,
+            contentDescription = null,
+            tint = AccentRed,
+            modifier = Modifier.padding(end = 12.dp),
+        )
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = White90,
+        )
+    }
+}
+
+/** Fuerza de contraseña en 4 segmentos (cálculo solo UI, espejo TV). */
+@Composable
+private fun PasswordStrengthBar(password: String) {
+    val level = passwordStrength(password)
+    val color = when (level) {
+        1 -> AccentRed
+        2 -> StarYellow
+        3 -> StarYellow
+        else -> PrimaryBlue
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        repeat(4) { index ->
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(6.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(
+                        if (index < level) color else Gray400.copy(alpha = 0.3f),
+                    ),
+            )
+        }
+    }
+}
+
+private fun passwordStrength(password: String): Int {
+    if (password.isEmpty()) {
+        return 0
+    }
+    var score = 0
+    if (password.length >= 8) {
+        score++
+    }
+    if (password.any { it.isLowerCase() } && password.any { it.isUpperCase() }) {
+        score++
+    }
+    if (password.any { it.isDigit() }) {
+        score++
+    }
+    if (password.any { !it.isLetterOrDigit() } || password.length >= 12) {
+        score++
+    }
+    return score.coerceIn(0, 4)
 }
 
 @Preview(showBackground = true)
