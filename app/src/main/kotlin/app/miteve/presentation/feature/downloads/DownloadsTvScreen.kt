@@ -2,15 +2,22 @@ package app.miteve.presentation.feature.downloads
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,9 +28,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.tv.material3.Button
+import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Card
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.FilterChip
@@ -31,9 +43,12 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Text
 import androidx.compose.material3.LinearProgressIndicator as PhoneProgress
-import app.miteve.core.ui.components.MiteveEmptyTv
 import app.miteve.core.ui.components.MiteveLoadingTv
+import app.miteve.core.ui.theme.AccentRed
+import app.miteve.core.ui.theme.BackgroundDark
+import app.miteve.core.ui.theme.Gray400
 import app.miteve.core.ui.theme.MiteveRed
+import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.theme.SurfaceVariantDark
 import app.miteve.core.ui.theme.TvDimens
 import app.miteve.core.ui.tv.tvSafeArea
@@ -43,10 +58,11 @@ import app.miteve.presentation.navigation.playerRoute
 import coil.compose.AsyncImage
 
 /**
- * Espejo TV de [DownloadsScreen]: mismo orden (cabecera, tarjeta de
- * almacenamiento, lista) y mismos textos. El diálogo de cuota pasa a
- * expansión inline con chips (en TV no hay patrón de diálogo) y el progreso
- * usa la barra de phone (neutra al theme, igual que en phone).
+ * Espejo TV de la página de descargas de miteve-web: cabecera con título
+ * con letter-spacing + subtítulo gris, estado vacío centrado (icono en
+ * círculo oscuro, título semibold y hint) y cards con cover, título,
+ * tamaño/progreso, reproducir y eliminar. La cuota va discreta bajo el
+ * subtítulo (chips inline, sin diálogo en TV). Phone intacto.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -67,23 +83,55 @@ fun DownloadsTvScreen(
                 .tvSafeArea()
                 .focusRequester(focusRequester),
         ) {
-            Text(
-                text = "Descargas Offline",
-                style = MaterialTheme.typography.headlineSmall,
-            )
+            DownloadsHeaderTv()
             state.storage?.let {
-                StorageCardTv(
+                QuotaLineTv(
                     storage = it,
                     onQuota = { viewModel.onIntent(DownloadsIntent.QuotaOpen) },
                     onQuotaSelect = { viewModel.onIntent(DownloadsIntent.QuotaSelect(it)) },
                     onQuotaDismiss = { viewModel.onIntent(DownloadsIntent.QuotaDismiss) },
                     showQuota = state.showQuotaDialog,
-                    modifier = Modifier.padding(top = 12.dp),
+                    modifier = Modifier.padding(top = 4.dp),
                 )
             }
-            MiteveEmptyTv(
-                message = "No tienes descargas todavía. Descarga películas o episodios desde su detalle para verlos sin conexión.",
-            )
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(72.dp)
+                        .clip(CircleShape)
+                        .background(SurfaceVariantDark),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Download,
+                        contentDescription = null,
+                        tint = Gray400,
+                        modifier = Modifier.size(32.dp),
+                    )
+                }
+                Text(
+                    text = "No tienes descargas todavía",
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontWeight = FontWeight.SemiBold,
+                    ),
+                    color = OnBackgroundDark,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 16.dp),
+                )
+                Text(
+                    text = "Descarga películas o episodios desde su página de detalle para verlos sin conexión.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Gray400,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 8.dp, start = 48.dp, end = 48.dp),
+                )
+            }
         }
         else -> LazyColumn(
             modifier = Modifier
@@ -92,20 +140,17 @@ fun DownloadsTvScreen(
                 .focusRequester(focusRequester),
         ) {
             item(key = "header") {
-                Text(
-                    text = "Descargas Offline",
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.padding(vertical = TvDimens.sectionTitleVertical),
-                )
+                DownloadsHeaderTv()
             }
             state.storage?.let {
                 item(key = "storage") {
-                    StorageCardTv(
+                    QuotaLineTv(
                         storage = it,
                         onQuota = { viewModel.onIntent(DownloadsIntent.QuotaOpen) },
                         onQuotaSelect = { viewModel.onIntent(DownloadsIntent.QuotaSelect(it)) },
                         onQuotaDismiss = { viewModel.onIntent(DownloadsIntent.QuotaDismiss) },
                         showQuota = state.showQuotaDialog,
+                        modifier = Modifier.padding(top = 4.dp),
                     )
                 }
             }
@@ -132,7 +177,23 @@ fun DownloadsTvScreen(
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-private fun StorageCardTv(
+private fun DownloadsHeaderTv() {
+    Text(
+        text = "DESCARGAS OFFLINE",
+        style = MaterialTheme.typography.headlineLarge.copy(letterSpacing = 2.sp),
+        color = OnBackgroundDark,
+    )
+    Text(
+        text = "Contenido disponible para reproducir sin conexión a internet.",
+        style = MaterialTheme.typography.bodyMedium,
+        color = Gray400,
+        modifier = Modifier.padding(top = 4.dp),
+    )
+}
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun QuotaLineTv(
     storage: DownloadStorage,
     onQuota: () -> Unit,
     onQuotaSelect: (Long) -> Unit,
@@ -140,58 +201,50 @@ private fun StorageCardTv(
     showQuota: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(SurfaceVariantDark)
-            .padding(12.dp),
-    ) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             Text(
-                text = storage.locationLabel,
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(
-                text = "${formatBytes(storage.usedBytes)} de ${formatBytes(storage.quotaBytes)} usados",
+                text = if (storage.freeBytes > 0) {
+                    "${formatBytes(storage.usedBytes)} de ${formatBytes(storage.quotaBytes)} usados · " +
+                        "${formatBytes(storage.freeBytes)} libres"
+                } else {
+                    "${formatBytes(storage.usedBytes)} de ${formatBytes(storage.quotaBytes)} usados"
+                },
                 style = MaterialTheme.typography.bodySmall,
+                color = Gray400,
+                modifier = Modifier.weight(1f),
             )
-            if (storage.freeBytes > 0) {
-                Text(
-                    text = "${formatBytes(storage.freeBytes)} libres en el dispositivo",
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
             if (!showQuota) {
-                OutlinedButton(
-                    onClick = onQuota,
-                    modifier = Modifier.padding(top = 8.dp),
-                ) {
+                OutlinedButton(onClick = onQuota) {
                     Text(text = "Cambiar cuota")
                 }
-            } else {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(top = 8.dp),
-                ) {
-                    QUOTA_PRESETS.forEach { preset ->
-                        val selected = preset == storage.quotaBytes
-                        FilterChip(
-                            selected = selected,
-                            onClick = { onQuotaSelect(preset) },
-                        ) {
-                            Text(
-                                text = formatBytes(preset) + if (selected) " (actual)" else "",
-                            )
-                        }
-                    }
-                    OutlinedButton(
-                        onClick = onQuotaDismiss,
+            }
+        }
+        if (showQuota) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(top = 8.dp),
+            ) {
+                QUOTA_PRESETS.forEach { preset ->
+                    val selected = preset == storage.quotaBytes
+                    FilterChip(
+                        selected = selected,
+                        onClick = { onQuotaSelect(preset) },
                     ) {
-                        Text(text = "Cancelar")
+                        Text(
+                            text = formatBytes(preset) + if (selected) " (actual)" else "",
+                        )
                     }
                 }
+                OutlinedButton(onClick = onQuotaDismiss) {
+                    Text(text = "Cancelar")
+                }
             }
+        }
     }
 }
 
@@ -228,6 +281,7 @@ private fun DownloadCardTv(
                 Text(
                     text = item.title,
                     style = MaterialTheme.typography.titleMedium,
+                    color = OnBackgroundDark,
                 )
                 Text(
                     text = if (item.seasonNumber > 0) {
@@ -236,11 +290,13 @@ private fun DownloadCardTv(
                         "Película"
                     },
                     style = MaterialTheme.typography.bodySmall,
+                    color = Gray400,
                 )
                 if (item.sizeBytes > 0) {
                     Text(
                         text = formatBytes(item.sizeBytes),
                         style = MaterialTheme.typography.bodySmall,
+                        color = Gray400,
                     )
                 }
                 if (item.state != "DONE") {
@@ -254,12 +310,20 @@ private fun DownloadCardTv(
                     Text(
                         text = "${item.state} ${item.progress}%",
                         style = MaterialTheme.typography.bodySmall,
+                        color = Gray400,
                     )
                 }
                 Row {
                     if (item.state == "DONE") {
-                        OutlinedButton(
+                        Button(
                             onClick = onPlay,
+                            colors = ButtonDefaults.colors(
+                                containerColor = AccentRed,
+                                contentColor = OnBackgroundDark,
+                                focusedContainerColor = OnBackgroundDark,
+                                focusedContentColor = BackgroundDark,
+                            ),
+                            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
                             modifier = Modifier.padding(top = 8.dp, end = 8.dp),
                         ) {
                             Text(text = "Reproducir")
