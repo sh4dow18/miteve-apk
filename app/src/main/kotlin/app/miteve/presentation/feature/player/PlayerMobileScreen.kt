@@ -339,14 +339,7 @@ private fun PlayerMobileReady(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(
-                        onClick = {
-                            if (state.player?.isPlaying == true) {
-                                state.player?.pause()
-                            } else {
-                                state.player?.play()
-                            }
-                            onIntent(PlayerIntent.TogglePlay)
-                        },
+                        onClick = { onIntent(PlayerIntent.TogglePlay) },
                     ) {
                         Icon(
                             imageVector = if (state.isPlaying) {

@@ -627,12 +627,12 @@ class PlayerViewModel @Inject constructor(
 
     private fun selectQuality(option: QualityOption, tv: Boolean = false) {
         val state = _uiState.value as? PlayerUiState.Ready ?: return
-        if (state.quality == option) {
-            return
-        }
-        // La elección explícita del usuario gana al mapeo inicial pendiente.
+        // Re-seleccionar la misma opción reaplica el pin (el ABR puede haber
+        // movido la pista); solo se emite estado si cambió.
         pendingInitial = null
-        _uiState.value = state.copy(quality = option)
+        if (state.quality != option) {
+            _uiState.value = state.copy(quality = option)
+        }
         applyTrackSettings(option, state.subtitlesEnabled, tv)
     }
 
@@ -658,6 +658,7 @@ class PlayerViewModel @Inject constructor(
             QualityOption.SD -> if (tv) {
                 pendingSdOverride = true
                 pendingFullHdOverride = false
+                applySubtitleTrack(subtitlesEnabled)
                 applySdLowestTrack()
                 return
             } else {
@@ -666,20 +667,30 @@ class PlayerViewModel @Inject constructor(
                 params.setMaxVideoSize(854, 480)
             }
             // Full HD manual fija la variante de MAYOR altura con override
-            // explícito: el tope 1080p solo no bastaba y ExoPlayer podía
-            // quedarse en SD por el ABR. Phone conserva su tope 720p.
-            QualityOption.HD -> if (tv) {
+            // explícito también en móvil (el tope por constraints no bastaba
+            // y el ABR podía dejarlo en SD). Sin tope 720p: el pin manda.
+            QualityOption.HD -> {
                 pendingSdOverride = false
                 pendingFullHdOverride = true
+                applySubtitleTrack(subtitlesEnabled)
                 applyFullHdHighestTrack()
                 return
-            } else {
-                pendingSdOverride = false
-                pendingFullHdOverride = false
-                params.setMaxVideoSize(1280, 720)
             }
         }
         selector.setParameters(params.build())
+    }
+
+    /**
+     * Aplica solo el flag de subtítulos: las ramas con `return` anticipado
+     * eluden el `setParameters(params.build())` final y lo perderían.
+     */
+    private fun applySubtitleTrack(subtitlesEnabled: Boolean) {
+        val selector = trackSelector ?: return
+        selector.setParameters(
+            selector.buildUponParameters()
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !subtitlesEnabled)
+                .build(),
+        )
     }
 
     /**
