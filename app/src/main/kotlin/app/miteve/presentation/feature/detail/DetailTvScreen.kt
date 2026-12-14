@@ -30,7 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
@@ -730,7 +730,7 @@ private fun DetailTvHeader(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                if (!content.comingSoon) {
+                if (!content.comingSoon && content.type == "movie") {
                     val movieKey = buildDownloadKey(content.id)
                     val dl = downloads.find { it.key == movieKey }
                     val dlState = dl?.state ?: "IDLE"
@@ -773,7 +773,7 @@ private fun DetailTvHeader(
                             },
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Download,
+                            imageVector = Icons.Filled.CloudDownload,
                             contentDescription = null,
                             tint = if (downloadFocused) BackgroundDark else OnBackgroundDark,
                             modifier = Modifier.size(20.dp),
@@ -831,6 +831,7 @@ private fun DetailTvDownloadControl(
     modifier: Modifier = Modifier,
     compact: Boolean = false,
 ) {
+    var idleFocused by remember { mutableStateOf(false) }
     when (state) {
         "DONE" -> OutlinedButton(
             onClick = onRemove,
@@ -888,9 +889,18 @@ private fun DetailTvDownloadControl(
                 focusedContainerColor = OnBackgroundDark,
                 focusedContentColor = BackgroundDark,
             ),
-            modifier = modifier,
+            modifier = modifier.onFocusChanged { idleFocused = it.isFocused },
         ) {
-            Text(text = if (compact) "↓" else "Descargar")
+            if (compact) {
+                Icon(
+                    imageVector = Icons.Filled.CloudDownload,
+                    contentDescription = "Descargar",
+                    tint = if (idleFocused) BackgroundDark else OnBackgroundDark,
+                    modifier = Modifier.size(20.dp),
+                )
+            } else {
+                Text(text = "Descargar")
+            }
         }
     }
 }

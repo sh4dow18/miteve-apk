@@ -192,9 +192,11 @@ class DownloadRepositoryImpl @Inject constructor(
     }
 
     private fun enqueueWork(key: String, url: String) {
+        // Sin requiresCharging: el emulador TV reporta batería ausente/UNKNOWN
+        // (status=1, present=false) y el Work nunca arrancaba (0% eterno).
+        // En TV real siempre hay corriente; se exige solo red no medida.
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.UNMETERED)
-            .setRequiresCharging(true)
             .build()
         val request = OneTimeWorkRequestBuilder<DownloadWorker>()
             .setConstraints(constraints)
