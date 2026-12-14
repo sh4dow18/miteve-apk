@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -62,6 +63,7 @@ import app.miteve.domain.model.PrefField
 import app.miteve.presentation.components.ContentRowTv
 import app.miteve.presentation.components.TvSectionCard
 import app.miteve.presentation.components.TvSettingRowTv
+import app.miteve.presentation.navigation.ROUTE_SWITCH
 import app.miteve.presentation.navigation.detailRoute
 import coil.compose.AsyncImage
 
@@ -125,6 +127,9 @@ fun ProfileDetailTvScreen(
                         } else {
                             null
                         },
+                        // Cambiar perfil en el mismo row del nombre (no en
+                        // ACCIONES ni separado): navegación directa al switch.
+                        onSwitchProfile = { onNavigate(ROUTE_SWITCH) },
                     )
                     if (editing) {
                         androidx.compose.material3.OutlinedTextField(
@@ -379,13 +384,14 @@ private fun profileInitials(name: String): String = name.split(" ").take(2)
     .mapNotNull { it.firstOrNull()?.uppercase() }
     .joinToString("")
 
-/** Fila de información web: icono + etiqueta + valor (+ editar). */
+/** Fila de información web: icono + etiqueta + valor (+ editar y cambiar perfil). */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun ProfileInfoRowTv(
     label: String,
     value: String,
     onEdit: (() -> Unit)?,
+    onSwitchProfile: (() -> Unit)? = null,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -434,6 +440,33 @@ private fun ProfileInfoRowTv(
                     contentDescription = "Editar nombre",
                     tint = if (editFocused) BackgroundDark else OnBackgroundDark,
                     modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+        if (onSwitchProfile != null) {
+            var switchFocused by remember { mutableStateOf(false) }
+            Button(
+                onClick = onSwitchProfile,
+                colors = ButtonDefaults.colors(
+                    containerColor = if (switchFocused) OnBackgroundDark else AccentRed,
+                    contentColor = if (switchFocused) BackgroundDark else OnBackgroundDark,
+                    focusedContainerColor = OnBackgroundDark,
+                    focusedContentColor = BackgroundDark,
+                ),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+                modifier = Modifier
+                    .heightIn(min = 40.dp)
+                    .onFocusChanged { switchFocused = it.isFocused },
+            ) {
+                androidx.compose.material3.Icon(
+                    imageVector = Icons.Filled.Refresh,
+                    contentDescription = null,
+                    tint = if (switchFocused) BackgroundDark else OnBackgroundDark,
+                    modifier = Modifier.size(18.dp),
+                )
+                Text(
+                    text = "Cambiar perfil",
+                    modifier = Modifier.padding(start = 8.dp),
                 )
             }
         }

@@ -52,6 +52,7 @@ import app.miteve.core.ui.theme.AccentRed
 import app.miteve.core.ui.theme.BackgroundDark
 import app.miteve.core.ui.theme.Gray400
 import app.miteve.core.ui.theme.OnBackgroundDark
+import app.miteve.core.ui.theme.SurfaceVariantDark
 import app.miteve.core.ui.theme.TvDimens
 import app.miteve.domain.model.TmdbDetail
 import app.miteve.domain.model.TmdbTitle
@@ -134,11 +135,13 @@ private fun BrowseTvContent(
             contentPadding = PaddingValues(bottom = TvDimens.safeAreaVertical),
         ) {
             item(key = "hero") {
+                // Full-bleed como HeroSectionTv y el resto de heros: sin
+                // insets laterales/superiores, mismos scrims y layout.
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(TvDimens.heroHeight)
-                        .background(BackgroundDark)
+                        .background(SurfaceVariantDark)
                         .bringIntoViewRequester(heroBiv),
                 ) {
                     val art = detail.backdrop.ifBlank { detail.poster }
@@ -162,8 +165,8 @@ private fun BrowseTvContent(
                             .fillMaxSize()
                             .background(
                                 Brush.horizontalGradient(
-                                    0f to BackgroundDark.copy(alpha = 0.88f),
-                                    0.55f to BackgroundDark.copy(alpha = 0.25f),
+                                    0f to BackgroundDark,
+                                    0.5f to BackgroundDark.copy(alpha = 0.1f),
                                     1f to Color.Transparent,
                                 ),
                             ),
@@ -174,8 +177,8 @@ private fun BrowseTvContent(
                             .background(
                                 Brush.verticalGradient(
                                     0f to Color.Transparent,
-                                    0.5f to Color.Transparent,
-                                    1f to BackgroundDark.copy(alpha = 0.92f),
+                                    0.55f to Color.Transparent,
+                                    1f to BackgroundDark,
                                 ),
                             ),
                     )
