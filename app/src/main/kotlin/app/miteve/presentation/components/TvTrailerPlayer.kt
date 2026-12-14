@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -30,8 +31,15 @@ import androidx.media3.ui.PlayerView
  *
  * Autoplay real como la web (click forzado al montar + fin simulado): tras
  * onReady se fuerza `playVideo()` y si el player queda CUED se reintenta en
- * onStateChange. Limitación: sin gesto del usuario YouTube no permite sonido,
- * el tráiler siempre arranca y queda muteado.
+ * onStateChange. Sin gesto del usuario YouTube no permite sonido: el tráiler
+ * siempre arranca muteado. Desmutear por JS (`setTrailerMuted(false)`) queda
+ * bloqueado por la política de autoplay (sin gesto *dentro* del documento);
+ * por eso al pedir audio (tap del botón de volumen = gesto del usuario) se
+ * recarga el embed ya sin mute, para que arranque con sonido. Silenciar sí
+ * funciona por JS y no recarga.
+ *
+ * El WebView no es enfocable ni clicable: fondo decorativo como en la web,
+ * en móvil y TV (el tap del botón nativo de volumen va fuera del WebView).
  */
 @Composable
 fun TvTrailerPlayer(
@@ -63,13 +71,22 @@ private fun YoutubeEmbedTrailer(
         return
     }
     var webView by remember { mutableStateOf<WebView?>(null) }
-    val html = remember(videoId) { youtubeEmbedHtml(videoId) }
+    // El tap del botón de volumen es el gesto del usuario: al pedir audio se
+    // recarga el embed ya sin mute para que arranque con sonido. Mutear
+    // después vuelve al embed silenciado (el mute por JS sí funciona).
+    var startUnmuted by remember(videoId) { mutableStateOf(false) }
     LaunchedEffect(muted) {
-        webView?.evaluateJavascript(
-            "javascript:setTrailerMuted($muted)",
-            null,
-        )
+        if (muted) {
+            startUnmuted = false
+            webView?.evaluateJavascript(
+                "javascript:setTrailerMuted(true)",
+                null,
+            )
+        } else {
+            startUnmuted = true
+        }
     }
+    val html = remember(videoId, startUnmuted) { youtubeEmbedHtml(videoId, startUnmuted) }
     DisposableEffect(videoId) {
         onDispose {
             webView?.apply {
@@ -80,44 +97,48 @@ private fun YoutubeEmbedTrailer(
             webView = null
         }
     }
-    AndroidView(
-        factory = { ctx ->
-            WebView(ctx).apply {
-                settings.javaScriptEnabled = true
-                settings.domStorageEnabled = true
-                settings.mediaPlaybackRequiresUserGesture = false
-                settings.loadWithOverviewMode = true
-                settings.useWideViewPort = true
-                setBackgroundColor(AndroidColor.TRANSPARENT)
-                // Sin foco ni clicks de D-pad: fondo decorativo como en la web.
-                isFocusable = false
-                isFocusableInTouchMode = false
-                isClickable = false
-                webViewClient = object : WebViewClient() {
-                    override fun shouldOverrideUrlLoading(
-                        view: WebView?,
-                        request: WebResourceRequest?,
-                    ): Boolean = true
+    // key(): al cambiar a/desde sin-mute se recrea el WebView (embed fresco
+    // con el mute inicial que toca); el DisposableEffect destruye el anterior.
+    key(videoId, startUnmuted) {
+        AndroidView(
+            factory = { ctx ->
+                WebView(ctx).apply {
+                    settings.javaScriptEnabled = true
+                    settings.domStorageEnabled = true
+                    settings.mediaPlaybackRequiresUserGesture = false
+                    settings.loadWithOverviewMode = true
+                    settings.useWideViewPort = true
+                    setBackgroundColor(AndroidColor.TRANSPARENT)
+                    // Sin foco ni clicks (D-pad y táctil): fondo decorativo.
+                    isFocusable = false
+                    isFocusableInTouchMode = false
+                    isClickable = false
+                    webViewClient = object : WebViewClient() {
+                        override fun shouldOverrideUrlLoading(
+                            view: WebView?,
+                            request: WebResourceRequest?,
+                        ): Boolean = true
+                    }
+                    layoutParams = ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                    )
+                    loadDataWithBaseURL(
+                        "https://www.youtube-nocookie.com",
+                        html,
+                        "text/html",
+                        "UTF-8",
+                        null,
+                    )
+                    webView = this
                 }
-                layoutParams = ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                )
-                loadDataWithBaseURL(
-                    "https://www.youtube-nocookie.com",
-                    html,
-                    "text/html",
-                    "UTF-8",
-                    null,
-                )
-                webView = this
-            }
-        },
-        modifier = modifier,
-    )
+            },
+            modifier = modifier,
+        )
+    }
 }
 
-private fun youtubeEmbedHtml(videoId: String): String = """
+private fun youtubeEmbedHtml(videoId: String, startUnmuted: Boolean = false): String = """
     <!DOCTYPE html>
     <html><head><meta name="viewport" content="width=device-width, initial-scale=1.0">
     <style>html,body{margin:0;padding:0;background:transparent;overflow:hidden}
@@ -125,7 +146,7 @@ private fun youtubeEmbedHtml(videoId: String): String = """
     </head><body>
     <div id="p"></div>
     <script>
-    var ytPlayer=null;var wantMute=true;
+    var ytPlayer=null;var wantMute=${if (startUnmuted) "false" else "true"};
     function onYouTubeIframeAPIReady(){
       ytPlayer=new YT.Player('p',{width:'100%',height:'100%',videoId:'$videoId',
         playerVars:{autoplay:1,controls:0,rel:0,playsinline:1,modestbranding:1,
