@@ -166,7 +166,8 @@ class DownloadRepositoryImpl @Inject constructor(
     }
 
     /**
-     * Cuota consistente: usados = suma de sizeBytes reales de descargas DONE;
+     * Cuota consistente: usados = suma del tamaño real de cada descarga DONE
+     * (sizeBytes persistido o, si quedó en 0, el índice de Media3);
      * libres = remanente de la cuota (nunca espacio del dispositivo). La
      * lógica de límite (checkQuota) no cambia: bloquea al superar la cuota.
      */
@@ -177,7 +178,9 @@ class DownloadRepositoryImpl @Inject constructor(
             DownloadPrefs.DEFAULT_QUOTA_BYTES
         }
         val used = try {
-            dao.downloadedBytes()
+            dao.doneDownloads().sumOf { row ->
+                if (row.sizeBytes > 0) row.sizeBytes else downloadDiskBytes(row.key)
+            }
         } catch (_: Exception) {
             0L
         }

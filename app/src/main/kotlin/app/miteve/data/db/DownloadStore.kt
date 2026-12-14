@@ -52,6 +52,9 @@ interface DownloadDao {
     @Query("SELECT COALESCE(SUM(sizeBytes), 0) FROM downloads WHERE state = 'DONE'")
     suspend fun downloadedBytes(): Long
 
+    @Query("SELECT * FROM downloads WHERE state = 'DONE'")
+    suspend fun doneDownloads(): List<DownloadEntity>
+
     @Query("DELETE FROM downloads WHERE download_key = :dlKey")
     suspend fun deleteByKey(dlKey: String)
 }
