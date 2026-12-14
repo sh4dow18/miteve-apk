@@ -52,11 +52,9 @@ import androidx.tv.material3.FilterChip
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Text
-import androidx.compose.material3.LinearProgressIndicator as PhoneProgress
 import app.miteve.core.ui.components.MiteveLoadingTv
 import app.miteve.core.ui.theme.BackgroundDark
 import app.miteve.core.ui.theme.Gray400
-import app.miteve.core.ui.theme.MiteveRed
 import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.theme.SurfaceVariantDark
 import app.miteve.core.ui.theme.TvDimens
@@ -292,8 +290,8 @@ private fun DownloadCardTv(
                 contentDescription = item.title,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
-                    .width(64.dp)
-                    .aspectRatio(2f / 3f)
+                    .width(112.dp)
+                    .aspectRatio(16f / 9f)
                     .clip(RoundedCornerShape(8.dp)),
             )
             Column(
@@ -331,15 +329,6 @@ private fun DownloadCardTv(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (item.state != "DONE") {
-                    PhoneProgress(
-                        progress = { item.progress / 100f },
-                        color = MiteveRed,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 4.dp),
-                    )
-                }
             }
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,

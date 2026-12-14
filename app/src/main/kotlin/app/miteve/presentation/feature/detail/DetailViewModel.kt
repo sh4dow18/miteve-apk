@@ -231,7 +231,7 @@ class DetailViewModel @Inject constructor(
                     val r = enqueueEpisode(
                         content.id,
                         content.title,
-                        content.displayArtwork,
+                        ep?.cover?.ifBlank { content.displayArtwork } ?: content.displayArtwork,
                         "",
                         season,
                         episode,
