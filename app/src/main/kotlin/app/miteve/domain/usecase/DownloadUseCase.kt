@@ -80,3 +80,9 @@ class SetDownloadQuotaUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(bytes: Long) = repository.setQuotaBytes(bytes)
 }
+
+class GetDownloadDiskBytesUseCase @Inject constructor(
+    private val repository: DownloadRepository,
+) {
+    suspend operator fun invoke(key: String): Long = repository.downloadDiskBytes(key)
+}

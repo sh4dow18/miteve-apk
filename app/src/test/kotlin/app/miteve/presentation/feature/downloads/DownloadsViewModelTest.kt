@@ -2,6 +2,7 @@ package app.miteve.presentation.feature.downloads
 
 import app.cash.turbine.test
 import app.miteve.domain.model.Download
+import app.miteve.domain.usecase.GetDownloadDiskBytesUseCase
 import app.miteve.domain.usecase.GetDownloadStorageUseCase
 import app.miteve.domain.usecase.ObserveDownloadsUseCase
 import app.miteve.domain.usecase.PauseDownloadUseCase
@@ -41,6 +42,7 @@ class DownloadsViewModelTest {
         ResumeDownloadUseCase(dl),
         GetDownloadStorageUseCase(dl),
         SetDownloadQuotaUseCase(dl),
+        GetDownloadDiskBytesUseCase(dl),
     )
 
     @Test

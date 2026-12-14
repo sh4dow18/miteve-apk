@@ -34,6 +34,12 @@ sealed interface PlayerUiState {
          * cargada al abrir el player; sin llamada extra al dominio).
          */
         val episodeTitle: String = "",
+        /**
+         * Modo offline: el MediaItem se armó con uri+streamKeys del
+         * DownloadRequest (solo la calidad descargada). Con una sola calidad
+         * en disco no hay nada que cambiar: el botón de calidad se oculta.
+         */
+        val isOffline: Boolean = false,
     ) : PlayerUiState
 
     data class Error(val message: String) : PlayerUiState

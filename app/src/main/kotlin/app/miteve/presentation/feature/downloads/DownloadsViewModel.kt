@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.miteve.domain.model.Download
 import app.miteve.domain.model.DownloadStorage
+import app.miteve.domain.usecase.GetDownloadDiskBytesUseCase
 import app.miteve.domain.usecase.GetDownloadStorageUseCase
 import app.miteve.domain.usecase.ObserveDownloadsUseCase
 import app.miteve.domain.usecase.PauseDownloadUseCase
@@ -50,6 +51,7 @@ class DownloadsViewModel @Inject constructor(
     private val resume: ResumeDownloadUseCase,
     private val getStorage: GetDownloadStorageUseCase,
     private val setQuota: SetDownloadQuotaUseCase,
+    private val diskBytes: GetDownloadDiskBytesUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(DownloadsUiState(isLoading = true))
     val uiState: StateFlow<DownloadsUiState> = _uiState.asStateFlow()
@@ -58,7 +60,21 @@ class DownloadsViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 observe().collect { list ->
-                    _uiState.update { it.copy(isLoading = false, items = list) }
+                    // Respaldo de tamaño: DONE con sizeBytes 0 (descargas
+                    // antiguas) se completan desde el índice de Media3.
+                    val enriched = list.map { dl ->
+                        if (dl.state == "DONE" && dl.sizeBytes <= 0) {
+                            val bytes = try {
+                                diskBytes(dl.key)
+                            } catch (_: Exception) {
+                                0L
+                            }
+                            if (bytes > 0) dl.copy(sizeBytes = bytes) else dl
+                        } else {
+                            dl
+                        }
+                    }
+                    _uiState.update { it.copy(isLoading = false, items = enriched) }
                     refreshStorage()
                 }
             } catch (_: Exception) {

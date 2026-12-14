@@ -574,12 +574,16 @@ private fun PlayerTvReady(
                                 )
                             },
                         )
-                        TvPlayerIconButton(
-                            onClick = { qualityOpen = !qualityOpen },
-                            imageVector = Icons.Filled.Settings,
-                            contentDescription = "Calidad de video",
-                            focusRequester = gearFocus,
-                        )
+                        // En modo offline (una sola calidad en disco) no hay nada
+                        // que cambiar: se oculta el engranaje de calidad.
+                        if (!state.isOffline) {
+                            TvPlayerIconButton(
+                                onClick = { qualityOpen = !qualityOpen },
+                                imageVector = Icons.Filled.Settings,
+                                contentDescription = "Calidad de video",
+                                focusRequester = gearFocus,
+                            )
+                        }
                     }
                 }
                 }

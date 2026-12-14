@@ -40,5 +40,7 @@ interface DownloadRepository {
 
     suspend fun storageInfo(): DownloadStorage
 
+    suspend fun downloadDiskBytes(key: String): Long
+
     suspend fun setQuotaBytes(bytes: Long)
 }

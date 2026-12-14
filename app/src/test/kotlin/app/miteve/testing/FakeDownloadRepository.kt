@@ -59,7 +59,9 @@ class FakeDownloadRepository : DownloadRepository {
     override suspend fun findLocal(contentId: String, season: Int, episode: Int): Download? = null
 
     override suspend fun storageInfo(): DownloadStorage =
-        DownloadStorage(usedBytes = usedBytes, quotaBytes = quotaBytes, freeBytes = 8L * 1024 * 1024 * 1024)
+        DownloadStorage(usedBytes = usedBytes, quotaBytes = quotaBytes, freeBytes = (quotaBytes - usedBytes).coerceAtLeast(0))
+
+    override suspend fun downloadDiskBytes(key: String): Long = 0L
 
     override suspend fun setQuotaBytes(bytes: Long) {
         quotaBytes = bytes

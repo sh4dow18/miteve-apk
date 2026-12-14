@@ -289,6 +289,7 @@ class PlayerViewModel @Inject constructor(
                         subtitlesEnabled = initialSubs,
                         autoSkip = prefs.autoSkip,
                         episodeTitle = epTitle,
+                        isOffline = offlineItem != null,
                     )
                 }
                 is ApiResult.Error -> {

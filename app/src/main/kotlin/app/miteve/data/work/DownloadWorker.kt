@@ -98,7 +98,10 @@ class DownloadWorker @AssistedInject constructor(
             }
             when (download?.state) {
                 Download.STATE_COMPLETED -> {
-                    val size = download.contentLength.coerceAtLeast(0)
+                    // Tamaño real en disco: bytes descargados (contentLength en
+                    // DASH puede ser desconocido y persistiría 0 B).
+                    val size = download.bytesDownloaded.takeIf { it > 0 }
+                        ?: download.contentLength.coerceAtLeast(0)
                     dao.markDone(key, url, size)
                     setProgress(workDataOf(PROGRESS to 100))
                     return Result.success()

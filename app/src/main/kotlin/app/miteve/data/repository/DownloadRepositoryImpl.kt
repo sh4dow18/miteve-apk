@@ -140,8 +140,7 @@ class DownloadRepositoryImpl @Inject constructor(
         enqueueWork(key, row.remoteUrl, row.quality)
     }
 
-    override suspend fun findLocal(contentId: String, season: Int, episode: Int): Download? {
-        val key = if (season > 0 && episode > 0) {
+    override suspend fun findLocal(contentId: String, season: Int, episode: Int): Download? {        val key = if (season > 0 && episode > 0) {
             buildDownloadKey(contentId, season, episode)
         } else {
             buildDownloadKey(contentId)
@@ -166,6 +165,11 @@ class DownloadRepositoryImpl @Inject constructor(
         }
     }
 
+    /**
+     * Cuota consistente: usados = suma de sizeBytes reales de descargas DONE;
+     * libres = remanente de la cuota (nunca espacio del dispositivo). La
+     * lógica de límite (checkQuota) no cambia: bloquea al superar la cuota.
+     */
     override suspend fun storageInfo(): DownloadStorage {
         val quota = try {
             prefs.quotaBytesFlow().first()
@@ -180,8 +184,18 @@ class DownloadRepositoryImpl @Inject constructor(
         return DownloadStorage(
             usedBytes = used,
             quotaBytes = quota,
-            freeBytes = holder.freeBytes(),
+            freeBytes = (quota - used).coerceAtLeast(0),
         )
+    }
+
+    /**
+     * Bytes en disco según el índice de Media3 (cache real). Respaldo para
+     * cards DONE cuyo sizeBytes persistido es 0.
+     */
+    override suspend fun downloadDiskBytes(key: String): Long = try {
+        holder.manager.downloadIndex.getDownload(key)?.bytesDownloaded?.coerceAtLeast(0) ?: 0L
+    } catch (_: Exception) {
+        0L
     }
 
     override suspend fun setQuotaBytes(bytes: Long) {

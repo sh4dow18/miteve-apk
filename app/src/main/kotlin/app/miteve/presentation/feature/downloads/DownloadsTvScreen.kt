@@ -267,6 +267,11 @@ private fun QuotaLineTv(
     }
 }
 
+/**
+ * Card compacta web: cover 16:9, título, línea T1·E2·nombre o Película,
+ * descripción, tamaño real en disco ('Calculando…' si DONE aún sin
+ * tamaño) y fila de botones circulares. Fila transparente no focuseable.
+ */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun DownloadCardTv(
@@ -345,7 +350,7 @@ private fun DownloadCardTv(
                     } else if (item.state != "DONE") {
                         "${item.state} ${item.progress}%"
                     } else {
-                        ""
+                        "Calculando…"
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = Gray400,
