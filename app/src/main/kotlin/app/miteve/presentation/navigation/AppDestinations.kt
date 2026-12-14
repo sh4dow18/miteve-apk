@@ -8,10 +8,10 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -158,12 +158,37 @@ val SUGGEST_DESTINATION = AppDestination(
     requiresAuth = true,
 )
 
-val ADMIN_DESTINATION = AppDestination(
-    route = ROUTE_ADMIN,
-    label = "Admin",
-    icon = Icons.Filled.Settings,
-    requiresAuth = true,
-    requiresAdmin = true,
+val MORE_DESTINATION = AppDestination(
+    route = "more",
+    label = "Más",
+    icon = Icons.Filled.MoreVert,
+    showInBottomBar = true,
+)
+
+/** Rutas que viven en la hoja "+Más" (el tab Más se marca activo en ellas). */
+val MORE_SHEET_ROUTES = setOf(
+    ROUTE_DOWNLOADS,
+    ROUTE_PROFILE,
+    ROUTE_PROFILE_DETAIL,
+    ROUTE_SUGGEST,
+    ROUTE_FAQ,
+    ROUTE_APP_INFO,
+    ROUTE_BUG,
+)
+
+/** Ítems de la hoja "+Más": destinos ya definidos y navegables. */
+val MORE_SHEET_DESTINATIONS = listOf(
+    AppDestination(
+        route = ROUTE_DOWNLOADS,
+        label = "Descargas",
+        icon = Icons.Filled.Download,
+        requiresAuth = true,
+    ),
+    PROFILE_DESTINATION,
+    SUGGEST_DESTINATION,
+    FAQ_DESTINATION,
+    INFO_DESTINATION,
+    BUG_DESTINATION,
 )
 
 val LOGIN_DESTINATION = AppDestination(
@@ -173,6 +198,6 @@ val LOGIN_DESTINATION = AppDestination(
     showInBottomBar = false,
 )
 
-val AUTH_REQUIRED = setOf(ROUTE_DOWNLOADS, ROUTE_PROFILE, ROUTE_PROFILE_DETAIL, ROUTE_ADMIN, ROUTE_BUG, ROUTE_SUGGEST, ROUTE_BROWSE)
+val AUTH_REQUIRED = setOf(ROUTE_DOWNLOADS, ROUTE_PROFILE, ROUTE_PROFILE_DETAIL, ROUTE_BUG, ROUTE_SUGGEST, ROUTE_BROWSE)
 val ADMIN_REQUIRED = setOf(ROUTE_ADMIN)
 val FULLSCREEN_ROUTES = setOf(ROUTE_PLAYER, ROUTE_DETAIL)

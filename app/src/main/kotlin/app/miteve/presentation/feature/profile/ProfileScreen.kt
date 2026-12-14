@@ -41,7 +41,6 @@ import app.miteve.core.ui.theme.MiteveMobileTypography
 import app.miteve.core.ui.theme.MiteveTheme
 import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.theme.SurfaceVariantDark
-import app.miteve.presentation.navigation.ROUTE_ADMIN
 import app.miteve.presentation.navigation.ROUTE_APP_INFO
 import app.miteve.presentation.navigation.ROUTE_BUG
 import app.miteve.presentation.navigation.ROUTE_FAQ
@@ -139,15 +138,6 @@ private fun ProfileContent(
                     MiteveSecondaryButton(
                         text = "Ver historial",
                         onClick = { onOpen(profileDetailRoute(it.id)) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 8.dp),
-                    )
-                }
-                if (state.session.isAdmin) {
-                    MiteveSecondaryButton(
-                        text = "Administración",
-                        onClick = { onOpen(ROUTE_ADMIN) },
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 8.dp),

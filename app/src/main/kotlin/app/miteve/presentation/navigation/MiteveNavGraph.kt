@@ -13,8 +13,6 @@ import androidx.navigation.navDeepLink
 import app.miteve.core.ui.components.MiteveLoading
 import app.miteve.core.ui.components.MiteveLoadingTv
 import app.miteve.domain.session.Session
-import app.miteve.presentation.feature.admin.AdminScreen
-import app.miteve.presentation.feature.admin.AdminTvScreen
 import app.miteve.presentation.feature.appinfo.AppInfoScreen
 import app.miteve.presentation.feature.appinfo.AppInfoTvScreen
 import app.miteve.presentation.feature.bugreport.BugScreen
@@ -341,20 +339,6 @@ fun MiteveNavGraph(
                 ProfileDetailTvScreen(onNavigate = navController::navigate)
             } else {
                 ProfileDetailScreen(onNavigate = navController::navigate)
-            }
-        }
-        guardedComposable(
-            route = ROUTE_ADMIN,
-            isTv = isTv,
-            navController = navController,
-            session = session,
-            sessionReady = sessionReady,
-            onGuardDenied = onGuardDenied,
-        ) {
-            if (isTv) {
-                AdminTvScreen(onNavigate = navController::navigate)
-            } else {
-                AdminScreen(onNavigate = navController::navigate)
             }
         }
         composable(

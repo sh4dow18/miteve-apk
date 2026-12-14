@@ -20,10 +20,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import app.miteve.presentation.components.MiteveBottomBar
+import app.miteve.presentation.components.MiteveMoreSheet
 import app.miteve.presentation.components.MiteveRailTv
 import app.miteve.presentation.feature.maintenance.MaintenanceViewModel
 import app.miteve.presentation.feature.profiles.ProfilesViewModel
 import app.miteve.presentation.navigation.BOTTOM_BAR_DESTINATIONS
+import app.miteve.presentation.navigation.MORE_SHEET_ROUTES
 import app.miteve.presentation.navigation.MiteveNavGraph
 import app.miteve.presentation.navigation.ROUTE_DETAIL
 import app.miteve.presentation.navigation.ROUTE_LOGIN
@@ -89,6 +91,21 @@ fun MiteveApp(
     }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    var showMoreSheet by remember { mutableStateOf(false) }
+    // Bottom bar: 4 frecuentes + "+Más" (Descargas, Cuenta, Sugerir, FAQ,
+    // Info y Reportar bug viven en la hoja). TV usa el rail, intacto.
+    val barDestinations = BOTTOM_BAR_DESTINATIONS.take(4)
+    val moreSelected = currentRoute in MORE_SHEET_ROUTES ||
+        currentRoute?.startsWith("profile/") == true
+    val navigateFromBar: (String) -> Unit = { route ->
+        navController.navigate(route) {
+            popUpTo(navController.graph.startDestinationId) {
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
     val isFullscreen = currentRoute == ROUTE_PLAYER ||
         currentRoute == ROUTE_DETAIL ||
         currentRoute == ROUTE_LOGIN ||
@@ -102,17 +119,17 @@ fun MiteveApp(
         bottomBar = {
             if (!isTv && !isFullscreen) {
                 MiteveBottomBar(
-                    destinations = BOTTOM_BAR_DESTINATIONS,
+                    destinations = barDestinations,
                     currentRoute = currentRoute,
-                    onNavigate = { route ->
-                        navController.navigate(route) {
-                            popUpTo(navController.graph.startDestinationId) {
-                                saveState = true
-                            }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    },
+                    onNavigate = navigateFromBar,
+                    moreSelected = moreSelected,
+                    onMore = { showMoreSheet = true },
+                )
+            }
+            if (!isTv && showMoreSheet) {
+                MiteveMoreSheet(
+                    onNavigate = navigateFromBar,
+                    onDismiss = { showMoreSheet = false },
                 )
             }
         },
