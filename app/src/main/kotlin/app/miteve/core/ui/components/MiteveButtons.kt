@@ -16,10 +16,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -29,9 +32,9 @@ import app.miteve.core.ui.theme.MiteveRed
 import app.miteve.core.ui.theme.OnBackgroundDark
 
 /**
- * Botones táctiles reutilizables, espejo pressed del patrón TV (Fase 1):
- * primario rojo [MiteveRed]→blanco invertido en pressed, secundario gris
- * [GrayOverlay] con el mismo swap. Sin escala, sin lavados.
+ * Botones táctiles reutilizables, espejo del patrón TV (Fase 1 + Fase A):
+ * primario rojo [MiteveRed]→blanco invertido en pressed/foco, secundario
+ * gris [GrayOverlay] con el mismo swap. Sin escala, sin lavados.
  * ContentPadding h=32 v=8, altura mínima táctil 44dp (`compact = true`:
  * h=20 v=6, 40dp, texto bodyMedium para filas de una línea como el hero).
  */
@@ -77,7 +80,7 @@ fun MiteveSecondaryButton(
     )
 }
 
-/** Botón circular solo-icono (mute, play compacto): mismo swap pressed. */
+/** Botón circular solo-icono (mute, play compacto): mismo swap en pressed/foco. */
 @Composable
 fun MiteveCircleIconButton(
     icon: ImageVector,
@@ -89,21 +92,24 @@ fun MiteveCircleIconButton(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
+    var focused by remember { mutableStateOf(false) }
+    val active = pressed || focused
     val idleContainer = if (primary) GrayOverlay else BackgroundDark.copy(alpha = 0.4f)
     Button(
         onClick = onClick,
         enabled = enabled,
         interactionSource = interactionSource,
         colors = ButtonDefaults.buttonColors(
-            containerColor = if (pressed) OnBackgroundDark else idleContainer,
-            contentColor = if (pressed) BackgroundDark else OnBackgroundDark,
+            containerColor = if (active) OnBackgroundDark else idleContainer,
+            contentColor = if (active) BackgroundDark else OnBackgroundDark,
             disabledContainerColor = idleContainer.copy(alpha = 0.4f),
             disabledContentColor = OnBackgroundDark.copy(alpha = 0.6f),
         ),
         contentPadding = PaddingValues(0.dp),
         modifier = modifier
             .size(48.dp)
-            .clip(CircleShape),
+            .clip(CircleShape)
+            .onFocusChanged { focused = it.isFocused },
     ) {
         Icon(
             imageVector = icon,
@@ -126,13 +132,15 @@ private fun MiteveButtonBase(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
+    var focused by remember { mutableStateOf(false) }
+    val active = pressed || focused
     Button(
         onClick = onClick,
         enabled = enabled,
         interactionSource = interactionSource,
         colors = ButtonDefaults.buttonColors(
-            containerColor = if (pressed) OnBackgroundDark else idleContainer,
-            contentColor = if (pressed) BackgroundDark else idleContent,
+            containerColor = if (active) OnBackgroundDark else idleContainer,
+            contentColor = if (active) BackgroundDark else idleContent,
             disabledContainerColor = idleContainer.copy(alpha = 0.4f),
             disabledContentColor = idleContent.copy(alpha = 0.6f),
         ),
@@ -141,7 +149,9 @@ private fun MiteveButtonBase(
         } else {
             PaddingValues(horizontal = 32.dp, vertical = 8.dp)
         },
-        modifier = modifier.heightIn(min = if (compact) 40.dp else 44.dp),
+        modifier = modifier
+            .heightIn(min = if (compact) 40.dp else 44.dp)
+            .onFocusChanged { focused = it.isFocused },
     ) {
         if (leadingIcon != null) {
             Icon(

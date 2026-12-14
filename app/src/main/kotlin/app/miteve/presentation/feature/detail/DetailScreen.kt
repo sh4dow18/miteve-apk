@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -36,6 +37,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,6 +55,7 @@ import app.miteve.core.ui.components.MiteveLoading
 import app.miteve.core.ui.components.MitevePrimaryButton
 import app.miteve.core.ui.components.MiteveSecondaryButton
 import app.miteve.core.ui.components.MiteveSelectChip
+import app.miteve.core.ui.components.MiteveStars
 import app.miteve.core.ui.theme.Gray400
 import app.miteve.core.ui.theme.MiteveMobileTypography
 import app.miteve.core.ui.theme.MiteveTheme
@@ -65,6 +68,7 @@ import app.miteve.presentation.components.HeroSectionMobile
 import app.miteve.presentation.navigation.detailRoute
 import app.miteve.presentation.navigation.playerRoute
 import coil.compose.AsyncImage
+import kotlinx.coroutines.launch
 
 @Composable
 fun DetailScreen(
@@ -123,7 +127,24 @@ private fun DetailContent(
             onRetry = { onIntent(DetailIntent.Retry) },
         )
         else -> Box(modifier = Modifier.fillMaxSize()) {
+            val listState = rememberLazyListState()
+            val scope = rememberCoroutineScope()
+            val detail = state.content
+            // Índice del item "comments-title": header + tagline? + genres? +
+            // note? + (seasons-title + selector + bulk + episodios) + similar.
+            var commentsIndex = 1
+            if (!detail.tagline.isNullOrBlank()) commentsIndex++
+            if (detail.genres.isNotEmpty()) commentsIndex++
+            if (!detail.note.isNullOrBlank() && !detail.comingSoon) commentsIndex++
+            if (state.seasons.isNotEmpty()) {
+                commentsIndex += 3
+                commentsIndex += state.currentSeason?.episodes.orEmpty().size
+            }
+            if (state.similar.isNotEmpty()) {
+                commentsIndex += 1
+            }
             LazyColumn(
+                state = listState,
                 modifier = Modifier.fillMaxSize(),
             ) {
                 item(key = "header") {
@@ -152,7 +173,11 @@ private fun DetailContent(
                             onDetail = {},
                             playLabel = state.playLabel,
                             showInfoButton = false,
-                        ) {
+                            commentsLabel = "Comentarios (${state.comments.size})",
+                            onCommentsClick = {
+                                scope.launch { listState.animateScrollToItem(commentsIndex) }
+                            },
+                            extraActions = {
                             if (state.continueWatchingId != null) {
                                 MiteveSecondaryButton(
                                     text = if (state.removingCw) "Quitando…" else "Quitar de Continuar viendo",
@@ -172,8 +197,9 @@ private fun DetailContent(
                                     leadingIcon = Icons.Filled.CloudDownload,
                                 )
                             }
-                        }
-                        MiteveCircleIconButton(
+                        },
+                    )
+                    MiteveCircleIconButton(
                             icon = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Volver",
                             onClick = onBack,
@@ -334,6 +360,33 @@ private fun DetailContent(
                             items = state.similar,
                             onItemClick = { onIntent(DetailIntent.OpenDetail(it)) },
                         )
+                    }
+                }
+                item(key = "comments-title") {
+                    Text(
+                        text = "Comentarios (${state.comments.size})",
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                }
+                if (state.comments.isEmpty()) {
+                    item(key = "comments-empty") {
+                        Text(
+                            text = "Aún no hay comentarios. Sé el primero desde la web.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Gray400,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        )
+                    }
+                } else {
+                    items(state.comments, key = { it.id }) { comment ->
+                        Column(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        ) {
+                            Text(text = comment.profileName, style = MaterialTheme.typography.titleSmall)
+                            MiteveStars(rating = comment.rating.toFloat(), showValue = false)
+                            Text(text = comment.message, style = MaterialTheme.typography.bodyMedium)
+                        }
                     }
                 }
             }

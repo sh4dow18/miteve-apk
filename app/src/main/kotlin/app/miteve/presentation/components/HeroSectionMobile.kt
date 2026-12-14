@@ -2,6 +2,7 @@ package app.miteve.presentation.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,7 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -34,6 +35,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -74,6 +76,8 @@ fun HeroSectionMobile(
     playLabel: String = "Reproducir",
     showInfoButton: Boolean = true,
     extraActions: (@Composable RowScope.() -> Unit)? = null,
+    commentsLabel: String? = null,
+    onCommentsClick: (() -> Unit)? = null,
 ) {
     val art = content.background.ifBlank { content.displayArtwork }
     val trailer = content.trailer
@@ -81,7 +85,8 @@ fun HeroSectionMobile(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(400.dp)
+            .heightIn(min = 400.dp)
+            .clipToBounds()
             .background(SurfaceVariantDark),
     ) {
         if (art.isBlank() && trailer.isBlank()) {
@@ -216,6 +221,16 @@ fun HeroSectionMobile(
                         style = MaterialTheme.typography.bodySmall,
                         color = OnBackgroundDark,
                         modifier = Modifier.padding(start = 8.dp),
+                    )
+                }
+                if (commentsLabel != null && onCommentsClick != null) {
+                    Text(
+                        text = commentsLabel,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Gray400,
+                        modifier = Modifier
+                            .padding(start = 8.dp)
+                            .clickable(onClick = onCommentsClick),
                     )
                 }
             }
