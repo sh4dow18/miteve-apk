@@ -2,6 +2,7 @@ package app.miteve.testing
 
 import app.miteve.core.result.ApiResult
 import app.miteve.domain.model.Profile
+import app.miteve.domain.model.ProfilePrefs
 import app.miteve.domain.repository.AuthRepository
 
 class FakeAuthRepository(
@@ -29,5 +30,16 @@ class FakeAuthRepository(
     override suspend fun updateProfile(id: Long, name: String): ApiResult<Unit> {
         lastRename = id to name
         return if (fail || name.isBlank()) ApiResult.Error("error") else ApiResult.Success(Unit)
+    }
+
+    var serverPrefs: ProfilePrefs? = null
+    var lastPush: Pair<String, ProfilePrefs>? = null
+
+    override suspend fun serverProfilePrefs(profileId: String): ApiResult<ProfilePrefs> =
+        if (fail) ApiResult.Error("error") else ApiResult.Success(serverPrefs ?: ProfilePrefs())
+
+    override suspend fun pushProfilePrefs(profileId: String, prefs: ProfilePrefs): ApiResult<Unit> {
+        lastPush = profileId to prefs
+        return if (fail) ApiResult.Error("error") else ApiResult.Success(Unit)
     }
 }

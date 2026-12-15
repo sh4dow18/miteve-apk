@@ -67,7 +67,7 @@ class ProfileViewModelTest {
             repo,
             LogoutUseCase(repo, FakeAuthRepository()),
             GetProfilePrefsUseCase(repo),
-            SaveProfilePrefsUseCase(repo),
+            SaveProfilePrefsUseCase(repo, FakeAuthRepository()),
         )
         vm.onIntent(ProfileIntent.Switch)
     }
@@ -79,7 +79,7 @@ class ProfileViewModelTest {
             repo,
             LogoutUseCase(repo, FakeAuthRepository()),
             GetProfilePrefsUseCase(repo),
-            SaveProfilePrefsUseCase(repo),
+            SaveProfilePrefsUseCase(repo, FakeAuthRepository()),
         )
         var navigated = false
         vm.onLogout = { navigated = true }
@@ -96,7 +96,7 @@ class ProfileViewModelTest {
             repo,
             LogoutUseCase(repo, FakeAuthRepository()),
             GetProfilePrefsUseCase(repo),
-            SaveProfilePrefsUseCase(repo),
+            SaveProfilePrefsUseCase(repo, FakeAuthRepository()),
         )
         vm.onIntent(ProfileIntent.Analytics(false))
         dispatcher.scheduler.advanceUntilIdle()
@@ -110,7 +110,7 @@ class ProfileViewModelTest {
             repo,
             LogoutUseCase(repo, FakeAuthRepository()),
             GetProfilePrefsUseCase(repo),
-            SaveProfilePrefsUseCase(repo),
+            SaveProfilePrefsUseCase(repo, FakeAuthRepository()),
         )
         vm.onIntent(ProfileIntent.TogglePref(PrefField.AUTO_SKIP))
         dispatcher.scheduler.advanceUntilIdle()

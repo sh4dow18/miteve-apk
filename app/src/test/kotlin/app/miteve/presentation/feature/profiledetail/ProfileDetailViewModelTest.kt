@@ -45,7 +45,7 @@ private fun buildVm(
     UpdateProfileNameUseCase(auth),
     FakeSessionDetail(),
     GetProfilePrefsUseCase(FakeSessionDetail()),
-    SaveProfilePrefsUseCase(FakeSessionDetail()),
+    SaveProfilePrefsUseCase(FakeSessionDetail(), auth),
     SavedStateHandle(mapOf("profileId" to profileId)),
 )
 

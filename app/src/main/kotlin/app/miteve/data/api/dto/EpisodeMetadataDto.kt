@@ -6,6 +6,8 @@ data class EpisodeMetadataDto(
     val episodeNumber: Int = 0,
     val beginIntro: Long? = null,
     val endIntro: Long? = null,
+    val beginSummary: Long? = null,
+    val endSummary: Long? = null,
     val beginCredits: Long? = null,
 )
 

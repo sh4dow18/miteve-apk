@@ -10,6 +10,7 @@ import app.miteve.data.api.dto.ProfileDto
 import app.miteve.data.api.dto.RegisterRequest
 import app.miteve.data.store.TokenStore
 import app.miteve.domain.model.Profile
+import app.miteve.domain.model.ProfilePrefs
 import app.miteve.domain.repository.AuthRepository
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
@@ -107,6 +108,43 @@ class AuthRepositoryImpl @Inject constructor(
 
     override suspend fun logout() {
         tokenStore.clear()
+    }
+
+    override suspend fun serverProfilePrefs(profileId: String): ApiResult<ProfilePrefs> = try {
+        val id = profileId.toLongOrNull() ?: return ApiResult.Error("Perfil inválido")
+        val dto = api.profileById(id)
+        ApiResult.Success(
+            ProfilePrefs(
+                autoSkip = dto.autoSkip ?: false,
+                lowQualitySd = dto.lowQuality ?: false,
+                subtitlesOff = dto.disableSubtitles ?: false,
+                adultProfile = dto.adultProfile ?: false,
+                personalizedRecs = dto.allowPersonalizedRecommendations ?: true,
+            ),
+        )
+    } catch (throwable: Throwable) {
+        ApiResult.Error(errorHandler.userMessage(throwable), throwable)
+    }
+
+    override suspend fun pushProfilePrefs(profileId: String, prefs: ProfilePrefs): ApiResult<Unit> = try {
+        val id = profileId.toLongOrNull() ?: return ApiResult.Error("Perfil inválido")
+        val response = api.updateProfilePrefs(
+            id,
+            mapOf(
+                "autoSkip" to prefs.autoSkip,
+                "lowQuality" to prefs.lowQualitySd,
+                "disableSubtitles" to prefs.subtitlesOff,
+                "adultProfile" to prefs.adultProfile,
+                "allowPersonalizedRecommendations" to prefs.personalizedRecs,
+            ),
+        )
+        if (!response.isSuccessful) {
+            ApiResult.Error("No se pudieron guardar las preferencias")
+        } else {
+            ApiResult.Success(Unit)
+        }
+    } catch (throwable: Throwable) {
+        ApiResult.Error(errorHandler.userMessage(throwable), throwable)
     }
 
     private suspend fun currentToken(): String? = tokenStore.tokenFlow().first()

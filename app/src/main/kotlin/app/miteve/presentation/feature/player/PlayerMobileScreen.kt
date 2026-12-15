@@ -5,44 +5,52 @@ import android.content.pm.ActivityInfo
 import android.os.SystemClock
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.ClosedCaption
-import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -51,12 +59,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -64,10 +84,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import app.miteve.core.ui.components.MiteveResolutionPill
 import app.miteve.core.ui.components.MiteveSecondaryButton
-import app.miteve.core.ui.components.MiteveSelectChip
 import app.miteve.core.ui.components.MobileResolution
 import app.miteve.core.ui.theme.AccentRed
 import app.miteve.core.ui.theme.BackgroundDark
@@ -75,9 +95,10 @@ import app.miteve.core.ui.theme.Gray400
 import app.miteve.core.ui.theme.MiteveDimens
 import app.miteve.core.ui.theme.MiteveTheme
 import app.miteve.core.ui.theme.OnBackgroundDark
-import app.miteve.core.ui.theme.White90
+import app.miteve.core.ui.theme.PrimaryBlue
 import app.miteve.domain.model.Content
 import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 
 private const val SEEK_MS = 10_000L
 private const val HIDE_DELAY_MS = 4_000L
@@ -130,8 +151,8 @@ fun PlayerEntryPoint(
 
 /**
  * Player móvil espejo del TV con estética táctil: video a pantalla completa
- * con controles propios (top-bar con volver + píldora de resolución real +
- * título, transporte con play/∓10s/CC/ajustes, seekbar roja), spinner solo
+ * con controles propios (top-bar con volver + píldora inline + título,
+ * seekbar roja con tiempos encima del transporte play/∓10s/volumen/CC/ajustes), spinner solo
  * en carga/seek/stall (no en cada fetch DASH), omitir intro/créditos con
  * autoskip del perfil, y `Seeked` explícito al seekear. PiP intacto.
  */
@@ -141,13 +162,39 @@ fun PlayerMobileScreen(
     onIntent: (PlayerIntent) -> Unit,
     onBack: () -> Unit = {},
 ) {
+    // Landscape durante todo el player (carga incluida); portrait al salir.
+    // (El efecto vivía en Ready: al recargar, Loading desmontaba el player
+    // y la pantalla parpadeaba a vertical.)
+    val context = LocalContext.current
+    DisposableEffect(Unit) {
+        val activity = context as? Activity
+        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        onDispose {
+            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        }
+    }
+    // Recarga in-place: conserva el último Ready para no salir del player.
+    var lastReady by remember { mutableStateOf<PlayerUiState.Ready?>(null) }
     when (state) {
-        is PlayerUiState.Loading -> LoadingBox()
+        is PlayerUiState.Loading -> {
+            val ready = lastReady
+            if (ready == null) {
+                LoadingBox()
+            } else {
+                PlayerMobileReady(
+                    state = ready,
+                    onIntent = onIntent,
+                    onBack = onBack,
+                    reloading = true,
+                )
+            }
+        }
         is PlayerUiState.Error -> PlayerError(
             message = state.message,
             onRetry = { onIntent(PlayerIntent.Retry) },
         )
         is PlayerUiState.Ready -> {
+            lastReady = state
             PlayerMobileReady(
                 state = state,
                 onIntent = onIntent,
@@ -162,6 +209,7 @@ private fun PlayerMobileReady(
     state: PlayerUiState.Ready,
     onIntent: (PlayerIntent) -> Unit,
     onBack: () -> Unit,
+    reloading: Boolean = false,
 ) {
     val player = state.player
     var posMs by remember(player) { mutableStateOf(player?.currentPosition ?: 0L) }
@@ -178,20 +226,10 @@ private fun PlayerMobileReady(
     var showQuality by remember { mutableStateOf(false) }
     var scrubMs by remember(player) { mutableStateOf<Long?>(null) }
     var showSkip by remember(state.skipIntro) { mutableStateOf(false) }
+    var showRecap by remember(state.skipRecap) { mutableStateOf(false) }
     var showCredits by remember(state.skipCredits) { mutableStateOf(false) }
     var muted by rememberSaveable { mutableStateOf(false) }
-    var bufferedPct by remember(player) { mutableStateOf(player?.bufferedPercentage ?: 0) }
-    // Orientación móvil: portrait en toda la app salvo el player, que fuerza
-    // landscape al entrar y restaura portrait al salir (solo móvil; el
-    // manifiesto ya fija portrait en MobileActivity).
-    val context = LocalContext.current
-    DisposableEffect(Unit) {
-        val activity = context as? Activity
-        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-        onDispose {
-            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-        }
-    }
+    // (Orientación: efecto a nivel de PlayerMobileScreen.)
     DisposableEffect(player) {
         val listener = object : Player.Listener {
             override fun onVideoSizeChanged(videoSize: VideoSize) {
@@ -218,7 +256,6 @@ private fun PlayerMobileReady(
             if (p != null) {
                 posMs = p.currentPosition
                 durMs = p.duration.takeIf { it > 0 } ?: 0L
-                bufferedPct = p.bufferedPercentage
                 p.videoFormat?.height?.takeIf { it > 0 }?.let { videoH = it }
                 val emptyBuffer = p.playbackState == Player.STATE_BUFFERING &&
                     p.bufferedPercentage <= 0
@@ -244,6 +281,21 @@ private fun PlayerMobileReady(
                 showSkip = inRange && !state.autoSkip
                 if (inRange && state.autoSkip) {
                     onIntent(PlayerIntent.SkipIntro)
+                }
+                delay(500)
+            }
+        }
+    }
+    state.skipRecap?.let { range ->
+        LaunchedEffect(range, player) {
+            while (true) {
+                val pos = player?.currentPosition ?: 0
+                val inRange = pos in range.first * 1000..range.second * 1000
+                // Igual que el intro: con autoskip salta solo (web también
+                // auto-salta intros y resúmenes), si no muestra el botón.
+                showRecap = inRange && !state.autoSkip
+                if (inRange && state.autoSkip) {
+                    onIntent(PlayerIntent.SkipRecap)
                 }
                 delay(500)
             }
@@ -276,6 +328,21 @@ private fun PlayerMobileReady(
         posMs = p.currentPosition
         onIntent(PlayerIntent.Seeked)
     }
+    fun previewScrub(xPx: Float, wPx: Float) {
+        if (durMs > 0 && wPx > 0) {
+            scrubMs = ((xPx / wPx) * durMs).toLong().coerceIn(0, durMs)
+        }
+    }
+    fun commitScrub() {
+        val target = scrubMs
+        scrubMs = null
+        if (target != null && durMs > 0) {
+            seeking = true
+            player?.seekTo(target.coerceIn(0, durMs))
+            posMs = target
+            onIntent(PlayerIntent.Seeked)
+        }
+    }
 
     val shownPosMs = scrubMs ?: posMs
     val overlayAlpha = if (controlsVisible) 1f else 0f
@@ -296,6 +363,8 @@ private fun PlayerMobileReady(
                 PlayerView(context).apply {
                     this.player = state.player
                     useController = false
+                    // Llena siempre la altura (recorta laterales si el aspecto difiere).
+                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                 }
             },
             update = { view ->
@@ -309,20 +378,13 @@ private fun PlayerMobileReady(
             modifier = Modifier.fillMaxSize(),
         )
         if (!state.ended) {
-            // ── TOP BAR con scrim: volver + título + píldora de resolución ──
+            // ── TOP BAR sin scrim, pegada arriba: volver + píldora + título ──
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(
-                        Brush.verticalGradient(
-                            0f to BackgroundDark.copy(alpha = 0.85f),
-                            1f to Color.Transparent,
-                        ),
-                    )
-                    .statusBarsPadding()
                     .padding(
                         horizontal = MiteveDimens.ScreenPaddingPhone,
-                        vertical = 12.dp,
+                        vertical = 8.dp,
                     )
                     .alpha(overlayAlpha),
                 verticalAlignment = Alignment.CenterVertically,
@@ -334,40 +396,43 @@ private fun PlayerMobileReady(
                         tint = OnBackgroundDark,
                     )
                 }
-                Column(
+                Row(
                     modifier = Modifier
                         .weight(1f)
                         .padding(horizontal = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = state.content.title,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = OnBackgroundDark,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                    )
-                    if (state.season > 0) {
-                        val epTitle = state.episodeTitle.takeIf { it.isNotBlank() }
+                    MiteveResolutionPill(resolution = state.mobileResolution(videoH))
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        modifier = Modifier.padding(start = 8.dp),
+                    ) {
                         Text(
-                            text = if (epTitle != null) {
-                                "T${state.season} E${state.episode} · $epTitle"
-                            } else {
-                                "T${state.season} E${state.episode}"
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Gray400,
+                            text = state.content.title,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = OnBackgroundDark,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            textAlign = TextAlign.Center,
+                            textAlign = TextAlign.End,
                         )
+                        // Serie: temporada + episodio + nombre debajo (ref web).
+                        if (state.season > 0 && state.episode > 0 && state.episodeTitle.isNotBlank()) {
+                            Text(
+                                text = "T${state.season}E${state.episode} «${state.episodeTitle}»",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontStyle = FontStyle.Italic,
+                                color = OnBackgroundDark.copy(alpha = 0.8f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.End,
+                            )
+                        }
                     }
                 }
-                MiteveResolutionPill(resolution = state.mobileResolution(videoH))
             }
             // ── SKIP anclado a la derecha sobre la seekbar, fuera del auto-hide ──
-            if (showSkip || showCredits) {
+            if (showSkip || showRecap || showCredits) {
                 Row(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -387,6 +452,15 @@ private fun PlayerMobileReady(
                             },
                         )
                     }
+                    if (showRecap) {
+                        MiteveSecondaryButton(
+                            text = "Omitir resumen",
+                            onClick = {
+                                seeking = true
+                                onIntent(PlayerIntent.SkipRecap)
+                            },
+                        )
+                    }
                     if (showCredits && state.nextEpisode != null) {
                         MiteveSecondaryButton(
                             text = "Siguiente episodio",
@@ -403,24 +477,177 @@ private fun PlayerMobileReady(
                     }
                 }
             }
-            // ── BOTTOM: transporte + seekbar con buffer/preview + tiempos ──
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .background(
-                        Brush.verticalGradient(
-                            0f to Color.Transparent,
-                            1f to BackgroundDark.copy(alpha = 0.95f),
+            // ── BOTTOM pegado abajo: degradado + controles solo si visibles ──
+            if (controlsVisible) {
+                // Cerrar el panel de calidad tocando fuera de él.
+                if (showQuality) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clickable(
+                                indication = null,
+                                interactionSource = remember { MutableInteractionSource() },
+                            ) { showQuality = false },
+                    )
+                }
+                }
+                // Velo a pantalla completa: sin corte visual abajo.
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                0f to Color.Transparent,
+                                1f to BackgroundDark.copy(alpha = 0.95f),
+                            ),
                         ),
+                )
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .padding(
+                            horizontal = MiteveDimens.ScreenPaddingPhone,
+                            vertical = 8.dp,
+                        ),
+                ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    // Ancho real de la pista para clavar burbuja y cabezal.
+                    BoxWithConstraints(
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        val density = LocalDensity.current
+                        val trackWpx = with(density) { maxWidth.toPx() }
+                        val dotRpx = with(density) { 5.dp.toPx() }
+                        val frac = if (durMs > 0) {
+                            ((scrubMs ?: shownPosMs).toFloat() / durMs).coerceIn(0f, 1f)
+                        } else {
+                            0f
+                        }
+                        val thumbXpx = dotRpx + frac * (trackWpx - 2 * dotRpx)
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            // Burbuja de tiempo sobre el cabezal durante el scrub.
+                            if (scrubMs != null) {
+                                var bubbleWpx by remember { mutableIntStateOf(0) }
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(28.dp),
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier
+                                            .onSizeChanged { bubbleWpx = it.width }
+                                            .offset {
+                                                IntOffset(
+                                                    (thumbXpx - bubbleWpx / 2).coerceIn(
+                                                        0f,
+                                                        (trackWpx - bubbleWpx).coerceAtLeast(0f),
+                                                    ).roundToInt(),
+                                                    0,
+                                                )
+                                            }
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(Color.Black)
+                                            .border(
+                                                1.dp,
+                                                Color(0xFF3D3D3D),
+                                                RoundedCornerShape(8.dp),
+                                            )
+                                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.PlayArrow,
+                                            contentDescription = null,
+                                            tint = Color.White,
+                                            modifier = Modifier.size(14.dp),
+                                        )
+                                        Text(
+                                            text = fmtClock(scrubMs!!),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = Color.White,
+                                            maxLines = 1,
+                                            modifier = Modifier.padding(start = 6.dp),
+                                        )
+                                    }
+                                }
+                            }
+                            // Pista fina + cabezal + línea vertical, dibujo exacto.
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .pointerInput(durMs) {
+                                        detectTapGestures(
+                                            onPress = { offset ->
+                                                previewScrub(offset.x, size.width.toFloat())
+                                                tryAwaitRelease()
+                                                commitScrub()
+                                            },
+                                        )
+                                    }
+                                    .pointerInput(durMs) {
+                                        detectHorizontalDragGestures(
+                                            onDragStart = { offset ->
+                                                previewScrub(offset.x, size.width.toFloat())
+                                            },
+                                            onHorizontalDrag = { change, _ ->
+                                                change.consume()
+                                                previewScrub(change.position.x, size.width.toFloat())
+                                            },
+                                            onDragEnd = { commitScrub() },
+                                            onDragCancel = { scrubMs = null },
+                                        )
+                                    }
+                                    .drawBehind {
+                                        val w = size.width
+                                        val cy = size.height / 2
+                                        val track = 5.dp.toPx()
+                                        drawLine(
+                                            color = Color(0xFF3D3D3D),
+                                            start = Offset(0f, cy),
+                                            end = Offset(w, cy),
+                                            strokeWidth = track,
+                                            cap = StrokeCap.Round,
+                                        )
+                                        drawLine(
+                                            color = Color.Red,
+                                            start = Offset(0f, cy),
+                                            end = Offset(thumbXpx, cy),
+                                            strokeWidth = track,
+                                            cap = StrokeCap.Round,
+                                        )
+                                        drawCircle(
+                                            color = Color.White,
+                                            radius = dotRpx,
+                                            center = Offset(thumbXpx, cy),
+                                        )
+                                    },
+                            )
+                        }
+                    }
+                    Text(
+                        text = buildAnnotatedString {
+                            withStyle(style = SpanStyle(color = Gray400)) {
+                                append(fmtClock(shownPosMs))
+                            }
+                            withStyle(style = SpanStyle(color = Gray400)) {
+                                append(" / ")
+                            }
+                            withStyle(style = SpanStyle(color = OnBackgroundDark)) {
+                                append(fmtClock(durMs))
+                            }
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        modifier = Modifier.padding(start = 8.dp),
                     )
-                    .navigationBarsPadding()
-                    .padding(
-                        horizontal = MiteveDimens.ScreenPaddingPhone,
-                        vertical = 12.dp,
-                    )
-                    .alpha(overlayAlpha),
-            ) {
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -453,16 +680,6 @@ private fun PlayerMobileReady(
                             tint = OnBackgroundDark,
                         )
                     }
-                    if (state.nextEpisode != null) {
-                        IconButton(onClick = { onIntent(PlayerIntent.PlayNext) }) {
-                            Icon(
-                                imageVector = Icons.Filled.FastForward,
-                                contentDescription = "Siguiente episodio",
-                                tint = OnBackgroundDark,
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.weight(1f))
                     IconButton(
                         onClick = {
                             val p = player ?: return@IconButton
@@ -480,128 +697,75 @@ private fun PlayerMobileReady(
                             tint = OnBackgroundDark,
                         )
                     }
-                    IconButton(onClick = { onIntent(PlayerIntent.ToggleSubtitles) }) {
-                        CcIcon(
-                            enabled = state.subtitlesEnabled,
-                            tint = if (state.subtitlesEnabled) OnBackgroundDark else Gray400,
-                        )
-                    }
-                    if (!state.isOffline) {
-                        IconButton(onClick = { showQuality = true }) {
+                    Spacer(modifier = Modifier.weight(1f))
+                    // Serie: salto manual al siguiente capítulo, junto a subtítulos.
+                    if (state.nextEpisode != null) {
+                        IconButton(onClick = { onIntent(PlayerIntent.PlayNext) }) {
                             Icon(
-                                imageVector = Icons.Filled.Settings,
-                                contentDescription = "Calidad de video",
+                                imageVector = Icons.Filled.FastForward,
+                                contentDescription = "Siguiente episodio",
                                 tint = OnBackgroundDark,
                             )
                         }
                     }
-                }
-                // Burbuja de preview estilo TV ("▶ mm:ss") al hacer scrub.
-                if (scrubMs != null) {
-                    Row(modifier = Modifier.fillMaxWidth()) {
-                        val weight = if (durMs > 0) {
-                            (scrubMs!!.toFloat() / durMs).coerceIn(0f, 1f)
-                        } else {
-                            0f
-                        }
-                        if (weight > 0f) {
-                            Spacer(modifier = Modifier.weight(weight))
-                        }
+                    IconButton(onClick = { onIntent(PlayerIntent.ToggleSubtitles) }) {
+                        CcIcon(
+                            enabled = state.subtitlesEnabled,
+                            tint = if (state.subtitlesEnabled) OnBackgroundDark else Gray400,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
+                    if (!state.isOffline) {
+                        // Engrane como los demás; fondo blanco solo con el panel abierto.
                         Box(
+                            contentAlignment = Alignment.Center,
                             modifier = Modifier
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(BackgroundDark.copy(alpha = 0.9f))
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                                .size(48.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (showQuality) {
+                                        OnBackgroundDark
+                                    } else {
+                                        Color.Transparent
+                                    },
+                                )
+                                .clickable { showQuality = !showQuality },
                         ) {
-                            Text(
-                                text = "▶ ${fmtTime(scrubMs!!)}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = OnBackgroundDark,
-                                maxLines = 1,
+                            Icon(
+                                imageVector = Icons.Filled.Settings,
+                                contentDescription = "Calidad de video",
+                                tint = if (showQuality) {
+                                    BackgroundDark
+                                } else {
+                                    OnBackgroundDark
+                                },
+                                modifier = Modifier.size(24.dp),
                             )
-                        }
-                        if (weight < 1f) {
-                            Spacer(modifier = Modifier.weight(1f - weight))
                         }
                     }
                 }
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp),
-                ) {
-                    // Pista base + buffer (equivalente táctil de la seekbar TV).
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(4.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background(OnBackgroundDark.copy(alpha = 0.15f)),
-                    )
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(bufferedPct.coerceIn(0, 100) / 100f)
-                            .height(4.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background(OnBackgroundDark.copy(alpha = 0.25f))
-                            .align(Alignment.CenterStart),
-                    )
-                    Slider(
-                        value = if (durMs > 0) {
-                            (shownPosMs.toFloat() / durMs).coerceIn(0f, 1f)
-                        } else {
-                            0f
-                        },
-                        onValueChange = { fraction ->
-                            if (durMs > 0) {
-                                scrubMs = (fraction * durMs).toLong()
-                            }
-                        },
-                        onValueChangeFinished = {
-                            val target = scrubMs
-                            scrubMs = null
-                            if (target != null && durMs > 0) {
-                                seeking = true
-                                player?.seekTo(target.coerceIn(0, durMs))
-                                posMs = target
-                                onIntent(PlayerIntent.Seeked)
-                            }
-                        },
-                        colors = SliderDefaults.colors(
-                            thumbColor = OnBackgroundDark,
-                            activeTrackColor = AccentRed,
-                            inactiveTrackColor = Color.Transparent,
-                        ),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(top = 4.dp),
-                ) {
-                    Text(
-                        text = fmtTime(shownPosMs),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = White90,
-                    )
-                    Text(
-                        text = state.content.title,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = White90,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = 16.dp),
-                    )
-                    Text(
-                        text = fmtTime(durMs),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Gray400,
-                    )
-                }
+            }
+            // Panel flotante sobre el seeker, con animación de apertura/cierre.
+            AnimatedVisibility(
+                visible = showQuality,
+                enter = fadeIn() + expandVertically(expandFrom = Alignment.Bottom),
+                exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Bottom),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(
+                        end = MiteveDimens.ScreenPaddingPhone,
+                        bottom = 64.dp,
+                    ),
+            ) {
+                QualityPanelMobile(
+                    quality = state.quality,
+                    player = player,
+                    renderedHeight = videoH,
+                    onSelect = {
+                        onIntent(PlayerIntent.SelectQuality(it))
+                        showQuality = false
+                    },
+                )
             }
             if (waiting) {
                 CircularProgressIndicator(
@@ -619,18 +783,20 @@ private fun PlayerMobileReady(
                 onBack = onBack,
             )
         }
-        if (showQuality) {
-            QualityDialogMobile(
-                quality = state.quality,
-                player = player,
-                onSelect = {
-                    onIntent(PlayerIntent.SelectQuality(it))
-                    showQuality = false
-                },
-                onToggleSubtitles = { onIntent(PlayerIntent.ToggleSubtitles) },
-                subtitlesEnabled = state.subtitlesEnabled,
-                onDismiss = { showQuality = false },
-            )
+        if (reloading) {
+            // Velo de recarga: tapa el player viejo, sin interacción.
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(BackgroundDark.copy(alpha = 0.6f))
+                    .clickable(
+                        indication = null,
+                        interactionSource = remember { MutableInteractionSource() },
+                    ) { },
+                contentAlignment = Alignment.Center,
+            ) {
+                CircularProgressIndicator(color = OnBackgroundDark)
+            }
         }
     }
 }
@@ -671,57 +837,101 @@ private fun PlayerUiState.Ready.mobileResolution(renderedHeight: Int): MobileRes
     else -> MobileResolution.AUTO
 }
 
+/** Panel CALIDAD DE VIDEO flotante (paridad TV/web): Automático + niveles con bitrate. */
 @Composable
-private fun QualityDialogMobile(
+private fun QualityPanelMobile(
     quality: QualityOption,
     player: ExoPlayer?,
+    renderedHeight: Int,
     onSelect: (QualityOption) -> Unit,
-    onToggleSubtitles: () -> Unit,
-    subtitlesEnabled: Boolean,
-    onDismiss: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(text = "Calidad y subtítulos") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                QualityOption.entries.forEach { option ->
-                    MiteveSelectChip(
-                        selected = option == quality,
-                        onClick = { onSelect(option) },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(
-                            text = option.label + if (option == quality) " ✓" else "",
-                            modifier = Modifier.weight(1f),
-                        )
-                        mobileOptionBitrate(player, option)?.let { bitrate ->
-                            Text(
-                                text = bitrate,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Gray400,
-                            )
-                        }
-                    }
-                }
-                androidx.compose.material3.TextButton(onClick = onToggleSubtitles) {
-                    Text(
-                        text = if (subtitlesEnabled) {
-                            "Subtítulos: activados ✓"
-                        } else {
-                            "Subtítulos: desactivados"
-                        },
-                    )
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            androidx.compose.material3.TextButton(onClick = onDismiss) {
-                Text(text = "Cerrar")
-            }
-        },
-    )
+    val autoLabel = when (renderedHeight) {
+        in 1080..Int.MAX_VALUE -> "FHD"
+        in 720..1079 -> "HD"
+        in 1..719 -> "SD"
+        else -> "Auto"
+    }
+    Column(
+        modifier = Modifier
+            .width(300.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .border(1.dp, Gray400.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
+            .background(BackgroundDark.copy(alpha = 0.95f))
+            .padding(vertical = 8.dp),
+    ) {
+        Text(
+            text = "CALIDAD DE VIDEO",
+            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+            color = Gray400,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+        )
+        QualityRowMobile(
+            label = "Automático",
+            right = autoLabel,
+            rightBlue = true,
+            active = quality == QualityOption.AUTO,
+            onClick = { onSelect(QualityOption.AUTO) },
+        )
+        QualityRowMobile(
+            label = "SD (360p)",
+            right = mobileOptionBitrate(player, QualityOption.SD) ?: "",
+            active = quality == QualityOption.SD,
+            onClick = { onSelect(QualityOption.SD) },
+        )
+        QualityRowMobile(
+            label = "Full HD (1080p)",
+            right = mobileOptionBitrate(player, QualityOption.HD) ?: "",
+            active = quality == QualityOption.HD,
+            onClick = { onSelect(QualityOption.HD) },
+        )
+    }
+}
+
+@Composable
+private fun QualityRowMobile(
+    label: String,
+    right: String,
+    active: Boolean,
+    onClick: () -> Unit,
+    rightBlue: Boolean = false,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                if (active) {
+                    OnBackgroundDark.copy(alpha = 0.08f)
+                } else {
+                    Color.Transparent
+                },
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+    ) {
+        Text(
+            text = if (active) "●" else "○",
+            color = if (active) AccentRed else Gray400,
+            modifier = Modifier.padding(end = 12.dp),
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+            ),
+            color = OnBackgroundDark,
+            modifier = Modifier.weight(1f),
+        )
+        if (right.isNotBlank()) {
+            Text(
+                text = right,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (rightBlue) PrimaryBlue else Gray400,
+            )
+        }
+    }
 }
 
 /**
@@ -818,16 +1028,9 @@ private fun EndTimeOverlay(
     }
 }
 
-private fun fmtTime(ms: Long): String {
+private fun fmtClock(ms: Long): String {
     val total = (ms / 1000).coerceAtLeast(0)
-    val h = total / 3600
-    val m = (total % 3600) / 60
-    val s = total % 60
-    return if (h > 0) {
-        "%d:%02d:%02d".format(h, m, s)
-    } else {
-        "%02d:%02d".format(m, s)
-    }
+    return "%02d:%02d:%02d".format(total / 3600, (total % 3600) / 60, total % 60)
 }
 
 @Preview(showBackground = true)

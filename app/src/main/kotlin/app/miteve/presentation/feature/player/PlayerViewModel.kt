@@ -27,6 +27,7 @@ import app.miteve.domain.usecase.GetContentUseCase
 import app.miteve.domain.usecase.GetEpisodeMetadataUseCase
 import app.miteve.domain.usecase.GetNextEpisodeUseCase
 import app.miteve.domain.usecase.GetSeasonsUseCase
+import app.miteve.domain.usecase.GetServerProfilePrefsUseCase
 import app.miteve.domain.usecase.UpdateContinueWatchingTimeUseCase
 import app.vercel.miteve.twa.BuildConfig
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -65,6 +66,7 @@ class PlayerViewModel @Inject constructor(
     private val updateContinueWatchingTime: UpdateContinueWatchingTimeUseCase,
     private val findLocal: FindLocalDownloadUseCase,
     private val sessionRepository: SessionRepository,
+    private val getServerPrefs: GetServerProfilePrefsUseCase,
     private val errorHandler: ErrorHandler,
     private val downloadHolder: DownloadManagerHolder,
     private val pipState: PlayerPipState,
@@ -74,11 +76,13 @@ class PlayerViewModel @Inject constructor(
     private val contentId: String = checkNotNull(savedStateHandle["contentId"]) {
         "PlayerViewModel requires contentId"
     }
-    private val seasonArg: Int = (savedStateHandle.get<String>("season")?.toIntOrNull())
+    // Capítulo activo: arranca de los args de la ruta; el siguiente capítulo
+    // recarga en el mismo player mutando estas vars (sin salir del player).
+    private var activeSeason: Int = (savedStateHandle.get<String>("season")?.toIntOrNull())
         ?: (savedStateHandle.get<Int>("season") ?: 0)
-    private val episodeArg: Int = (savedStateHandle.get<String>("episode")?.toIntOrNull())
+    private var activeEpisode: Int = (savedStateHandle.get<String>("episode")?.toIntOrNull())
         ?: (savedStateHandle.get<Int>("episode") ?: 0)
-    private val startTimeArg: Long = (savedStateHandle.get<String>("time")?.toLongOrNull())
+    private var activeStartTime: Long = (savedStateHandle.get<String>("time")?.toLongOrNull())
         ?: (savedStateHandle.get<Long>("time") ?: 0L)
     /**
      * Modo offline de la web (`offline=true` en la ruta, solo Descargas):
@@ -155,6 +159,7 @@ class PlayerViewModel @Inject constructor(
                 load()
             }
             is PlayerIntent.SkipIntro -> skipIntro()
+            is PlayerIntent.SkipRecap -> skipRecap()
             is PlayerIntent.SkipCredits -> markEnded()
             is PlayerIntent.OnEnded -> markEnded()
             is PlayerIntent.PlayNext -> playNext()
@@ -197,19 +202,8 @@ class PlayerViewModel @Inject constructor(
         pendingFullHdOverride = false
         viewModelScope.launch {
             _uiState.value = PlayerUiState.Loading
-            // Preferencias del perfil actual: calidad/subtítulos iniciales.
-            val profileKey = try {
-                sessionRepository.session.first().profile?.id
-            } catch (_: Exception) {
-                null
-            }
-            val prefs = profileKey?.let {
-                try {
-                    sessionRepository.profilePrefs(it).first()
-                } catch (_: Exception) {
-                    null
-                }
-            } ?: app.miteve.domain.model.ProfilePrefs()
+            // Preferencias del perfil actual: calidad/subtítulos/auto-skip iniciales.
+            val prefs = readPrefs()
             val initialQuality = if (prefs.lowQualitySd) QualityOption.SD else QualityOption.AUTO
             val initialSubs = !prefs.subtitlesOff
             when (val result = getContent(contentId)) {
@@ -217,12 +211,13 @@ class PlayerViewModel @Inject constructor(
                     var epId: String? = null
                     var epTitle: String = ""
                     var skipIntro: Pair<Long, Long>? = null
+                    var skipRecap: Pair<Long, Long>? = null
                     var skipCredits: Long? = null
                     var nextEp: app.miteve.domain.model.NextEpisode? = null
-                    if (seasonArg > 0 && episodeArg > 0) {
+                    if (activeSeason > 0 && activeEpisode > 0) {
                         val seasons = (getSeasons(contentId) as? ApiResult.Success)?.data.orEmpty()
-                        val ep = seasons.find { it.seasonNumber == seasonArg }
-                            ?.episodes?.find { it.episodeNumber == episodeArg }
+                        val ep = seasons.find { it.seasonNumber == activeSeason }
+                            ?.episodes?.find { it.episodeNumber == activeEpisode }
                         epId = ep?.id
                         epTitle = ep?.title.orEmpty()
                         if (epId != null) {
@@ -230,13 +225,16 @@ class PlayerViewModel @Inject constructor(
                             if (meta?.beginIntro != null && meta.endIntro != null) {
                                 skipIntro = meta.beginIntro to meta.endIntro
                             }
+                            if (meta?.beginSummary != null && meta.endSummary != null) {
+                                skipRecap = meta.beginSummary to meta.endSummary
+                            }
                             skipCredits = meta?.beginCredits
                             nextEp = (getNextEpisode(epId) as? ApiResult.Success)?.data
                         }
                     }
                     episodeId = epId
                     val local = try {
-                        findLocal(contentId, seasonArg, episodeArg)
+                        findLocal(contentId, activeSeason, activeEpisode)
                     } catch (_: Exception) {
                         null
                     }
@@ -269,12 +267,12 @@ class PlayerViewModel @Inject constructor(
                     val url = when {
                         local != null && local.localUri.isNotBlank() -> local.localUri
                         result.data.playbackUrl.isNotBlank() -> result.data.playbackUrl
-                        else -> streamUrl(contentId, seasonArg, episodeArg)
+                        else -> streamUrl(contentId, activeSeason, activeEpisode)
                     }
                     exoPlayer.setMediaItem(offlineItem ?: MediaItem.fromUri(url))
                     exoPlayer.prepare()
-                    if (startTimeArg > 0) {
-                        exoPlayer.seekTo(startTimeArg * 1000)
+                    if (activeStartTime > 0) {
+                        exoPlayer.seekTo(activeStartTime * 1000)
                     }
                     exoPlayer.play()
                     attachEndedListener(exoPlayer)
@@ -291,10 +289,11 @@ class PlayerViewModel @Inject constructor(
                         content = result.data,
                         isPlaying = true,
                         player = exoPlayer,
-                        season = seasonArg,
-                        episode = episodeArg,
-                        startTimeSeconds = startTimeArg,
+                        season = activeSeason,
+                        episode = activeEpisode,
+                        startTimeSeconds = activeStartTime,
                         skipIntro = skipIntro,
+                        skipRecap = skipRecap,
                         skipCredits = skipCredits,
                         nextEpisode = nextEp,
                         quality = initialQuality,
@@ -315,6 +314,38 @@ class PlayerViewModel @Inject constructor(
     }
 
     /**
+     * Lee las preferencias del perfil actual. El servidor es la fuente de la
+     * verdad (igual que la web: GET /profiles/{id}); si hay red, sincroniza
+     * y cachea en local; si no, usa el caché local. Si no hay perfil o falla
+     * la lectura, devuelve los valores por defecto.
+     */
+    private suspend fun readPrefs(): app.miteve.domain.model.ProfilePrefs {
+        val profileKey = try {
+            sessionRepository.session.first().profile?.id
+        } catch (_: Exception) {
+            null
+        } ?: return app.miteve.domain.model.ProfilePrefs()
+        return try {
+            when (val server = getServerPrefs(profileKey)) {
+                is ApiResult.Success -> {
+                    try {
+                        sessionRepository.saveProfilePrefs(profileKey, server.data)
+                    } catch (_: Exception) {
+                    }
+                    server.data
+                }
+                else -> sessionRepository.profilePrefs(profileKey).first()
+            }
+        } catch (_: Exception) {
+            try {
+                sessionRepository.profilePrefs(profileKey).first()
+            } catch (_: Exception) {
+                app.miteve.domain.model.ProfilePrefs()
+            }
+        }
+    }
+
+    /**
      * Player 100% offline (web: `offline=true`): solo usa el MediaItem con
      * uri+streamKeys del DownloadRequest de Media3 sobre el mismo SimpleCache
      * del DownloadManager. Sin manifiesto remoto, sin calidades (una sola en
@@ -325,7 +356,7 @@ class PlayerViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.value = PlayerUiState.Loading
             val dl = try {
-                findLocal(contentId, seasonArg, episodeArg)
+                findLocal(contentId, activeSeason, activeEpisode)
             } catch (_: Exception) {
                 null
             }
@@ -352,6 +383,12 @@ class PlayerViewModel @Inject constructor(
             exoPlayer.play()
             attachEndedListener(exoPlayer)
             pipState.syncPlaying(true)
+            // Prefs también en offline: subtítulos y auto-skip (web también
+            // respeta disableSubtitles/autoSkip; calidad única en disco).
+            val prefs = readPrefs()
+            val initialSubs = !prefs.subtitlesOff
+            pendingInitial = QualityOption.AUTO to initialSubs
+            applyPendingInitial()
             _uiState.value = PlayerUiState.Ready(
                 content = app.miteve.domain.model.Content(
                     id = contentId,
@@ -360,10 +397,13 @@ class PlayerViewModel @Inject constructor(
                 ),
                 isPlaying = true,
                 player = exoPlayer,
-                season = seasonArg,
-                episode = episodeArg,
+                season = activeSeason,
+                episode = activeEpisode,
                 startTimeSeconds = 0,
                 episodeTitle = dl.episodeTitle,
+                quality = QualityOption.AUTO,
+                subtitlesEnabled = initialSubs,
+                autoSkip = prefs.autoSkip,
                 isOffline = true,
             )
         }
@@ -558,6 +598,17 @@ class PlayerViewModel @Inject constructor(
         saveNow(end * 1000)
     }
 
+    private fun skipRecap() {
+        val current = player ?: return
+        val state = _uiState.value
+        if (state !is PlayerUiState.Ready) {
+            return
+        }
+        val end = state.skipRecap?.second ?: return
+        current.seekTo(end * 1000)
+        saveNow(end * 1000)
+    }
+
     private fun markEnded() {
         val state = _uiState.value
         if (state is PlayerUiState.Ready && !state.ended) {
@@ -602,18 +653,26 @@ class PlayerViewModel @Inject constructor(
             val current = _uiState.value
             if (current is PlayerUiState.Ready && current.ended && current.nextEpisode != null) {
                 _uiState.value = current.copy(autoplayIn = null)
-                _events.emit(PlayerEvent.Next(current.nextEpisode.seasonNumber, current.nextEpisode.episodeNumber))
+                playNext()
             }
         }
     }
 
+    /**
+     * Siguiente capítulo sin salir del player: guarda la posición actual,
+     * cambia el capítulo activo y recarga el mismo player desde el segundo 0
+     * (los auto-skips se aplican solos si el perfil los tiene puestos).
+     */
     private fun playNext() {
         val state = _uiState.value as? PlayerUiState.Ready ?: return
         val next = state.nextEpisode ?: return
         cancelAutoplay()
-        viewModelScope.launch {
-            _events.emit(PlayerEvent.Next(next.seasonNumber, next.episodeNumber))
-        }
+        saveNow(player?.currentPosition ?: 0L)
+        resetContinueWatching()
+        activeSeason = next.seasonNumber
+        activeEpisode = next.episodeNumber
+        activeStartTime = 0
+        load()
     }
 
     private fun cancelAutoplay() {

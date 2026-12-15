@@ -40,4 +40,10 @@ interface AuthApi {
         @Path("id") id: Long,
         @Body body: Map<String, String>,
     ): Response<Unit>
+
+    @PUT("profiles/{id}")
+    suspend fun updateProfilePrefs(
+        @Path("id") id: Long,
+        @Body body: Map<String, Boolean>,
+    ): Response<Unit>
 }

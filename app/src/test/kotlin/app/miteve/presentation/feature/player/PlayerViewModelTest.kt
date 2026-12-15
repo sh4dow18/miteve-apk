@@ -17,7 +17,9 @@ import app.miteve.domain.usecase.CreateContinueWatchingUseCase
 import app.miteve.domain.usecase.GetEpisodeMetadataUseCase
 import app.miteve.domain.usecase.GetNextEpisodeUseCase
 import app.miteve.domain.usecase.GetSeasonsUseCase
+import app.miteve.domain.usecase.GetServerProfilePrefsUseCase
 import app.miteve.domain.usecase.UpdateContinueWatchingTimeUseCase
+import app.miteve.testing.FakeAuthRepository
 import app.miteve.testing.FakeContentRepository
 import app.miteve.testing.FakeDownloadRepository
 import kotlinx.coroutines.Dispatchers
@@ -90,6 +92,7 @@ class PlayerViewModelTest {
         UpdateContinueWatchingTimeUseCase(repo),
         FindLocalDownloadUseCase(FakeDownloadRepository()),
         FakeSessionPlayer(),
+        GetServerProfilePrefsUseCase(FakeAuthRepository()),
         ErrorHandler(),
         DownloadManagerHolder(context),
         PlayerPipState(),
@@ -109,22 +112,22 @@ class PlayerViewModelTest {
     }
 
     @Test
-    fun `fin con siguiente inicia autoplay y emite Next`() = runTest(dispatcher) {
+    fun `fin con siguiente inicia autoplay y recarga en el mismo player`() = runTest(dispatcher) {
         val vm = buildVm()
         dispatcher.scheduler.advanceUntilIdle()
-        vm.events.test {
-            vm.onIntent(PlayerIntent.OnEnded)
-            dispatcher.scheduler.advanceTimeBy(1)
-            val mid = vm.uiState.value as PlayerUiState.Ready
-            assertEquals(true, mid.ended)
-            assertEquals(PlayerViewModel.AUTOPLAY_SECONDS, mid.autoplayIn)
-            dispatcher.scheduler.advanceTimeBy(9_000)
-            assertEquals(1, (vm.uiState.value as PlayerUiState.Ready).autoplayIn)
-            dispatcher.scheduler.advanceTimeBy(1_001)
-            val event = awaitItem()
-            assertEquals(PlayerEvent.Next(1, 2), event)
-            cancelAndIgnoreRemainingEvents()
-        }
+        vm.onIntent(PlayerIntent.OnEnded)
+        dispatcher.scheduler.advanceTimeBy(1)
+        val mid = vm.uiState.value as PlayerUiState.Ready
+        assertEquals(true, mid.ended)
+        assertEquals(PlayerViewModel.AUTOPLAY_SECONDS, mid.autoplayIn)
+        dispatcher.scheduler.advanceTimeBy(9_000)
+        assertEquals(1, (vm.uiState.value as PlayerUiState.Ready).autoplayIn)
+        dispatcher.scheduler.advanceTimeBy(1_001)
+        dispatcher.scheduler.advanceUntilIdle()
+        val reloaded = vm.uiState.value as PlayerUiState.Ready
+        assertEquals(1, reloaded.season)
+        assertEquals(2, reloaded.episode)
+        assertEquals(0L, reloaded.startTimeSeconds)
     }
 
     @Test
@@ -142,15 +145,15 @@ class PlayerViewModelTest {
     }
 
     @Test
-    fun `PlayNext emite Next inmediato sin esperar`() = runTest(dispatcher) {
+    fun `PlayNext recarga el siguiente capitulo sin salir del player`() = runTest(dispatcher) {
         val vm = buildVm()
         dispatcher.scheduler.advanceUntilIdle()
-        vm.events.test {
-            vm.onIntent(PlayerIntent.PlayNext)
-            dispatcher.scheduler.advanceUntilIdle()
-            assertEquals(PlayerEvent.Next(1, 2), awaitItem())
-            cancelAndIgnoreRemainingEvents()
-        }
+        vm.onIntent(PlayerIntent.PlayNext)
+        dispatcher.scheduler.advanceUntilIdle()
+        val state = vm.uiState.value as PlayerUiState.Ready
+        assertEquals(1, state.season)
+        assertEquals(2, state.episode)
+        assertEquals(0L, state.startTimeSeconds)
     }
 
     @Test

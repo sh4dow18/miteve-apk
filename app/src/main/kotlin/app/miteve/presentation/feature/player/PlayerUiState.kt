@@ -21,6 +21,7 @@ sealed interface PlayerUiState {
         val episode: Int = 0,
         val startTimeSeconds: Long = 0,
         val skipIntro: Pair<Long, Long>? = null,
+        val skipRecap: Pair<Long, Long>? = null,
         val skipCredits: Long? = null,
         val ended: Boolean = false,
         val nextEpisode: NextEpisode? = null,
@@ -54,6 +55,8 @@ sealed interface PlayerIntent {
     data object Retry : PlayerIntent
 
     data object SkipIntro : PlayerIntent
+
+    data object SkipRecap : PlayerIntent
 
     data object SkipCredits : PlayerIntent
 

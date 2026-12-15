@@ -29,6 +29,12 @@ data class ProfileDto(
     val id: JsonElement? = null,
     val name: String = "",
     val avatar: String? = null,
+    /** Preferencias espejo web (GET /profiles/{id}); null si el backend no las manda. */
+    val autoSkip: Boolean? = null,
+    val lowQuality: Boolean? = null,
+    val disableSubtitles: Boolean? = null,
+    val adultProfile: Boolean? = null,
+    val allowPersonalizedRecommendations: Boolean? = null,
 ) {
     val stringId: String
         get() = id?.takeUnless { it.isJsonNull }?.let {

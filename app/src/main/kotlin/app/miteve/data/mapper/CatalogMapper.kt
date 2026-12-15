@@ -78,6 +78,8 @@ fun EpisodeMetadataDto.toDomain(): EpisodeMetadata = EpisodeMetadata(
     episodeId = id,
     beginIntro = beginIntro,
     endIntro = endIntro,
+    beginSummary = beginSummary,
+    endSummary = endSummary,
     beginCredits = beginCredits,
 )
 
