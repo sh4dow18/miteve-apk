@@ -17,14 +17,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
@@ -50,6 +49,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -65,6 +66,7 @@ import app.miteve.core.ui.components.MiteveSelectChip
 import app.miteve.core.ui.theme.BackgroundDark
 import app.miteve.core.ui.theme.Gray300
 import app.miteve.core.ui.theme.Gray400
+import app.miteve.core.ui.theme.GrayOverlay
 import app.miteve.core.ui.theme.MiteveMobileTypography
 import app.miteve.core.ui.theme.MiteveTheme
 import app.miteve.core.ui.theme.OnBackgroundDark
@@ -442,30 +444,37 @@ private fun DetailContent(
                     .align(Alignment.BottomCenter)
                     .padding(16.dp),
             )
-            // Diálogo táctil de calidad: usa el qualityPicker + confirmQuality
-            // del VM (la descarga antes era directa en SD).
+            // Diálogo táctil de calidad: calidades lado a lado y Cancelar
+            // debajo (grilla 2x2 con la segunda fila de un solo botón).
             if (state.qualityPicker != null) {
                 AlertDialog(
                     onDismissRequest = { onIntent(DetailIntent.DismissQuality) },
                     title = { Text(text = "Calidad de descarga") },
                     text = {
-                        Text(text = "¿En qué calidad la descargamos?")
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(text = "¿En qué calidad la descargamos?")
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                MitevePrimaryButton(
+                                    text = "Full HD 1080p",
+                                    onClick = { onIntent(DetailIntent.ConfirmQuality(DOWNLOAD_QUALITY_FULL_HD)) },
+                                    compact = true,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                MiteveSecondaryButton(
+                                    text = "SD",
+                                    onClick = { onIntent(DetailIntent.ConfirmQuality(DOWNLOAD_QUALITY_SD)) },
+                                    compact = true,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                        }
                     },
                     confirmButton = {
-                        MitevePrimaryButton(
-                            text = "Full HD 1080p",
-                            onClick = { onIntent(DetailIntent.ConfirmQuality(DOWNLOAD_QUALITY_FULL_HD)) },
-                        )
-                    },
-                    dismissButton = {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            MiteveSecondaryButton(
-                                text = "SD",
-                                onClick = { onIntent(DetailIntent.ConfirmQuality(DOWNLOAD_QUALITY_SD)) },
-                            )
-                            TextButton(onClick = { onIntent(DetailIntent.DismissQuality) }) {
-                                Text(text = "Cancelar")
-                            }
+                        TextButton(
+                            onClick = { onIntent(DetailIntent.DismissQuality) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(text = "Cancelar")
                         }
                     },
                 )
@@ -475,9 +484,9 @@ private fun DetailContent(
 }
 
 /**
- * Descarga por episodio en táctil: icono según estado + porcentaje en curso,
- * espejo del control compacto de TV (DetailTvDownloadControl) y del texto
- * "Descargando X%" de las películas.
+ * Descarga por episodio en táctil: icono según estado; en curso el
+ * porcentaje va DENTRO del botón circular (pausa/reanuda con tap),
+ * espejo del texto "Descargando X%" de las películas. Sin botón X.
  */
 @Composable
 private fun EpisodeDownloadButton(
@@ -500,13 +509,13 @@ private fun EpisodeDownloadButton(
                 contentDescription = "Quitar descarga",
                 onClick = onRemove,
             )
-            "DOWNLOADING", "QUEUED" -> MiteveCircleIconButton(
-                icon = Icons.Filled.Pause,
+            "DOWNLOADING", "QUEUED" -> EpisodeProgressButton(
+                progress = progress,
                 contentDescription = "Pausar descarga",
                 onClick = onPause,
             )
-            "PAUSED" -> MiteveCircleIconButton(
-                icon = Icons.Filled.PlayArrow,
+            "PAUSED" -> EpisodeProgressButton(
+                progress = progress,
                 contentDescription = "Reanudar descarga",
                 onClick = onResume,
             )
@@ -521,22 +530,43 @@ private fun EpisodeDownloadButton(
                 onClick = onDownload,
             )
         }
-        if (state == "DOWNLOADING" || state == "QUEUED" || state == "PAUSED") {
-            Text(
-                text = "$progress%",
-                style = MaterialTheme.typography.bodySmall,
-                color = Gray400,
-                maxLines = 1,
-            )
-        }
-        if (state == "DOWNLOADING" || state == "QUEUED" || state == "PAUSED" || state == "FAILED") {
-            MiteveCircleIconButton(
-                icon = Icons.Filled.Close,
-                contentDescription = "Cancelar descarga",
-                onClick = onRemove,
-                primary = false,
-            )
-        }
+    }
+}
+
+/**
+ * Botón circular de 48dp con el % dentro, mismo swap de colores en
+ * pressed/foco que [MiteveCircleIconButton] (gris→blanco invertido).
+ */
+@Composable
+private fun EpisodeProgressButton(
+    progress: Int,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    var focused by remember { mutableStateOf(false) }
+    val active = pressed || focused
+    Button(
+        onClick = onClick,
+        interactionSource = interactionSource,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (active) OnBackgroundDark else GrayOverlay,
+            contentColor = if (active) BackgroundDark else OnBackgroundDark,
+        ),
+        contentPadding = PaddingValues(0.dp),
+        modifier = modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .onFocusChanged { focused = it.isFocused }
+            .semantics { this.contentDescription = contentDescription },
+    ) {
+        Text(
+            text = "$progress%",
+            style = MaterialTheme.typography.bodySmall,
+            maxLines = 1,
+        )
     }
 }
 
