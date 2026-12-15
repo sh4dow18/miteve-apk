@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -191,6 +192,13 @@ private fun DetailContent(
                                     onClick = dlOnClick,
                                     leadingIcon = Icons.Filled.CloudDownload,
                                 )
+                                if (dlState == "DOWNLOADING" || dlState == "QUEUED") {
+                                    TextButton(
+                                        onClick = { dl?.let { onIntent(DetailIntent.RemoveDownload(it.key)) } },
+                                    ) {
+                                        Text(text = "Cancelar")
+                                    }
+                                }
                             }
                         },
                     )
@@ -488,6 +496,14 @@ private fun EpisodeDownloadButton(
                 style = MaterialTheme.typography.bodySmall,
                 color = Gray400,
                 maxLines = 1,
+            )
+        }
+        if (state == "DOWNLOADING" || state == "QUEUED" || state == "PAUSED" || state == "FAILED") {
+            MiteveCircleIconButton(
+                icon = Icons.Filled.Close,
+                contentDescription = "Cancelar descarga",
+                onClick = onRemove,
+                primary = false,
             )
         }
     }

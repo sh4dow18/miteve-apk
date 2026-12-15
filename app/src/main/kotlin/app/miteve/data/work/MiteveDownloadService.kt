@@ -3,16 +3,21 @@ package app.miteve.data.work
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadManager
-import androidx.media3.exoplayer.scheduler.Requirements
 import androidx.media3.exoplayer.scheduler.Scheduler
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.core.app.NotificationCompat
-import androidx.media3.exoplayer.offline.DownloadNotificationHelper
 import androidx.media3.exoplayer.offline.DownloadService
+import app.miteve.core.device.isTvDevice
 import app.miteve.data.download.DownloadManagerHolder
+import app.miteve.data.download.DownloadTitleRegistry
+import app.miteve.presentation.MobileActivity
+import app.miteve.presentation.TvActivity
 import app.vercel.miteve.twa.R
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -28,11 +33,9 @@ class MiteveDownloadService : DownloadService(
 ) {
     @Inject
     lateinit var holder: DownloadManagerHolder
-    private lateinit var helper: DownloadNotificationHelper
 
     override fun onCreate() {
         super.onCreate()
-        helper = DownloadNotificationHelper(this, "miteve_downloads")
         createChannel()
     }
 
@@ -53,12 +56,62 @@ class MiteveDownloadService : DownloadService(
     override fun getForegroundNotification(
         downloads: MutableList<Download>,
         notMetRequirements: Int,
-    ): Notification = helper.buildProgressNotification(
-        this,
-        R.drawable.ic_notification_icon,
-        null,
-        null,
-        downloads,
-        notMetRequirements,
-    )
+    ): Notification {
+        val first = downloads.firstOrNull()
+        val key = first?.request?.id
+        val title = key?.let { DownloadTitleRegistry.titleOf(it) }
+            ?: getString(R.string.app_name)
+        // Mismo cálculo que el worker: bytes conocidos o percentDownloaded;
+        // sin longitud se clava en el fallback (5%).
+        val pct = when {
+            first != null && first.contentLength > 0 ->
+                ((first.bytesDownloaded * 100) / first.contentLength).toInt()
+
+            first != null && first.percentDownloaded >= 0 ->
+                first.percentDownloaded.toInt()
+
+            else -> 5
+        }.coerceIn(0, 100)
+        val activityClass = if (isTvDevice(this)) {
+            TvActivity::class.java
+        } else {
+            MobileActivity::class.java
+        }
+        // Intent explícito a la actividad en primer plano según el
+        // dispositivo (evita el selector con las dos activities) + deep link
+        // a la página de Descargas.
+        val contentIntent = PendingIntent.getActivity(
+            this,
+            0,
+            Intent(Intent.ACTION_VIEW, Uri.parse("miteve://downloads"))
+                .setClass(this, activityClass),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        fun actionIntent(action: String): PendingIntent = PendingIntent.getBroadcast(
+            this,
+            (key ?: action).hashCode() + action.length,
+            Intent(action).setClass(this, DownloadActionReceiver::class.java)
+                .putExtra(DownloadActionReceiver.EXTRA_KEY, key),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        return NotificationCompat.Builder(this, "miteve_downloads")
+            .setSmallIcon(R.drawable.ic_notification_icon)
+            .setContentTitle(getString(R.string.app_name))
+            .setContentText("$pct% · $title")
+            .setContentIntent(contentIntent)
+            .setProgress(100, pct, false)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .addAction(
+                android.R.drawable.ic_media_pause,
+                "Pausar",
+                actionIntent(DownloadActionReceiver.ACTION_PAUSE),
+            )
+            .addAction(
+                android.R.drawable.ic_menu_close_clear_cancel,
+                "Cancelar",
+                actionIntent(DownloadActionReceiver.ACTION_CANCEL),
+            )
+            .build()
+    }
 }

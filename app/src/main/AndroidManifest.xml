@@ -69,6 +69,15 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
+        <receiver
+            android:name="app.miteve.data.work.DownloadActionReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="app.miteve.action.PAUSE_DOWNLOAD" />
+                <action android:name="app.miteve.action.CANCEL_DOWNLOAD" />
+            </intent-filter>
+        </receiver>
+
         <!-- Firebase desactivado por defecto: se enciende en runtime según opt-in. -->
         <meta-data
             android:name="firebase_crashlytics_collection_enabled"

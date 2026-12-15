@@ -3,6 +3,7 @@ package app.miteve.presentation.navigation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavDeepLink
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -306,6 +307,7 @@ fun MiteveNavGraph(
             session = session,
             sessionReady = sessionReady,
             onGuardDenied = onGuardDenied,
+            deepLinks = listOf(navDeepLink { uriPattern = "miteve://downloads" }),
         ) {
             if (isTv) {
                 DownloadsTvScreen(onNavigate = navController::navigate)
@@ -391,9 +393,10 @@ private fun NavGraphBuilder.guardedComposable(
     session: Session,
     sessionReady: Boolean,
     onGuardDenied: (String) -> Unit,
+    deepLinks: List<NavDeepLink> = emptyList(),
     content: @Composable () -> Unit,
 ) {
-    composable(route) {
+    composable(route, deepLinks = deepLinks) {
         if (!sessionReady) {
             if (isTv) {
                 MiteveLoadingTv()

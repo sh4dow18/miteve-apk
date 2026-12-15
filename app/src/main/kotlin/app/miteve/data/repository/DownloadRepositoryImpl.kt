@@ -12,6 +12,7 @@ import app.miteve.data.db.DownloadDao
 import app.miteve.data.db.DownloadEntity
 import app.miteve.data.db.buildDownloadKey
 import app.miteve.data.download.DownloadManagerHolder
+import app.miteve.data.download.DownloadTitleRegistry
 import app.miteve.data.mapper.toDomain
 import app.miteve.data.store.DownloadPrefs
 import app.miteve.data.work.DownloadWorker
@@ -59,6 +60,7 @@ class DownloadRepositoryImpl @Inject constructor(
                 downloadedAt = System.currentTimeMillis(),
             ),
         )
+        DownloadTitleRegistry.put(key, title)
         enqueueWork(key, url, quality)
         return ApiResult.Success(Unit)
     }
@@ -94,6 +96,7 @@ class DownloadRepositoryImpl @Inject constructor(
                 downloadedAt = System.currentTimeMillis(),
             ),
         )
+        DownloadTitleRegistry.put(key, title)
         enqueueWork(key, url, quality)
         return ApiResult.Success(Unit)
     }
@@ -116,6 +119,7 @@ class DownloadRepositoryImpl @Inject constructor(
         }
         dao.deleteByKey(key)
         workManager.cancelUniqueWork(key)
+        DownloadTitleRegistry.remove(key)
     }
 
     override suspend fun pause(key: String) {
