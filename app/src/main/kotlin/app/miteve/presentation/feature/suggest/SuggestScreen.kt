@@ -17,7 +17,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -29,7 +28,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.miteve.core.ui.components.MiteveEmpty
 import app.miteve.core.ui.components.MiteveError
 import app.miteve.core.ui.components.MiteveLoading
-import app.miteve.core.ui.components.MitevePrimaryButton
 import app.miteve.core.ui.components.MiteveSelectChip
 import app.miteve.core.ui.theme.AccentRed
 import app.miteve.core.ui.theme.Gray400
@@ -43,8 +41,7 @@ import app.miteve.presentation.navigation.browseRoute
 
 /**
  * Espejo táctil de SuggestTvScreen: título + tabs Películas/Series con
- * icono, buscador TMDB con debounce (VM), sliders por género y sugerencia
- * manual (la TV no la tiene).
+ * icono, buscador TMDB con debounce (VM) y sliders por género.
  */
 @Composable
 fun SuggestScreen(
@@ -206,54 +203,6 @@ private fun SuggestContent(
                         },
                     )
                 }
-            }
-        }
-        item {
-            Text(
-                text = "Sugerencia manual",
-                style = MaterialTheme.typography.titleLarge,
-                color = OnBackgroundDark,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
-            )
-        }
-        item {
-            if (state.sent) {
-                Text(
-                    text = "¡Sugerencia enviada! Gracias.",
-                    color = OnBackgroundDark,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
-                )
-                TextButton(
-                    onClick = { onIntent(SuggestIntent.Reset) },
-                    modifier = Modifier.padding(start = 8.dp, end = 16.dp),
-                ) {
-                    Text(text = "Enviar otra")
-                }
-            } else {
-                OutlinedTextField(
-                    value = state.message,
-                    onValueChange = { onIntent(SuggestIntent.Message(it.take(2000))) },
-                    label = { Text(text = "Ej: Me gustaría ver Dune Parte 2...") },
-                    minLines = 4,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, top = 8.dp),
-                )
-                state.error?.let {
-                    Text(
-                        text = it,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp),
-                    )
-                }
-                MitevePrimaryButton(
-                    text = if (state.sending) "Enviando…" else "Enviar sugerencia",
-                    onClick = { onIntent(SuggestIntent.Submit) },
-                    enabled = !state.sending && state.message.trim().length >= 10,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, top = 8.dp),
-                )
             }
         }
     }
