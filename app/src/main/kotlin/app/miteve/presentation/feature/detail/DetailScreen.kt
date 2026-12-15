@@ -65,7 +65,7 @@ import app.miteve.domain.model.Content
 import app.miteve.domain.model.DOWNLOAD_QUALITY_FULL_HD
 import app.miteve.domain.model.DOWNLOAD_QUALITY_SD
 import app.miteve.presentation.components.ContentRow
-import app.miteve.presentation.components.HeroSectionMobile
+import app.miteve.presentation.components.HeroSection
 import app.miteve.presentation.navigation.detailRoute
 import app.miteve.presentation.navigation.playerRoute
 import coil.compose.AsyncImage
@@ -133,9 +133,11 @@ private fun DetailContent(
             val listState = rememberLazyListState()
             val scope = rememberCoroutineScope()
             val detail = state.content
-            // Índice del item "comments-title": header + tagline? + genres? +
-            // note? + (seasons-title + selector + bulk + episodios) + similar.
-            var commentsIndex = 1
+            // Índice del item "comments-title": header + hero-actions +
+            // [continue-watching?] + tagline? + genres? + note? +
+            // (seasons-title + selector + bulk + episodios) + similar?.
+            var commentsIndex = 2
+            if (state.continueWatchingId != null) commentsIndex++
             if (!detail.tagline.isNullOrBlank()) commentsIndex++
             if (detail.genres.isNotEmpty()) commentsIndex++
             if (!detail.note.isNullOrBlank() && !detail.comingSoon) commentsIndex++
@@ -151,6 +153,26 @@ private fun DetailContent(
                 modifier = Modifier.fillMaxSize(),
             ) {
                 item(key = "header") {
+                    val content = state.content
+                    Box {
+                        HeroSection(
+                            content = content,
+                            onPlay = { onIntent(DetailIntent.Play(state.content.id)) },
+                            onDetail = {},
+                        )
+                        MiteveCircleIconButton(
+                            icon = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Volver",
+                            onClick = onBack,
+                            primary = false,
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .statusBarsPadding()
+                                .padding(8.dp),
+                        )
+                    }
+                }
+                item(key = "hero-actions") {
                     val content = state.content
                     val movieKey = buildDownloadKey(content.id)
                     val dl = state.downloads.find { it.key == movieKey }
@@ -169,28 +191,29 @@ private fun DetailContent(
                         "PAUSED" -> ({ dl?.let { onIntent(DetailIntent.ResumeDownload(it.key)) } })
                         else -> ({ onIntent(DetailIntent.AskQualityMovie) })
                     }
-                    Box {
-                        HeroSectionMobile(
-                            content = content,
-                            onPlay = { onIntent(DetailIntent.Play(state.content.id)) },
-                            onDetail = {},
-                            playLabel = state.playLabel,
-                            showInfoButton = false,
-                            commentsLabel = "Comentarios (${state.comments.size})",
-                            onCommentsClick = {
-                                scope.launch { listState.animateScrollToItem(commentsIndex) }
-                            },
-                            extraActions = {
-                            MiteveSecondaryButton(
-                                text = if (state.isFavorite) "★ Favorito" else "☆ Favorito",
-                                onClick = { onIntent(DetailIntent.ToggleFavorite) },
-                            )
-                            // Espejo TV: descarga en el hero solo para películas.
-                            if (!content.comingSoon && content.type == "movie") {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        MiteveSecondaryButton(
+                            text = if (state.isFavorite) "★ Favorito" else "☆ Favorito",
+                            onClick = { onIntent(DetailIntent.ToggleFavorite) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        // Espejo TV: descarga en el hero solo para películas.
+                        if (!content.comingSoon && content.type == "movie") {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
                                 MiteveSecondaryButton(
                                     text = dlText,
                                     onClick = dlOnClick,
                                     leadingIcon = Icons.Filled.CloudDownload,
+                                    modifier = Modifier.weight(1f),
                                 )
                                 if (dlState == "DOWNLOADING" || dlState == "QUEUED") {
                                     TextButton(
@@ -200,18 +223,12 @@ private fun DetailContent(
                                     }
                                 }
                             }
-                        },
-                    )
-                    MiteveCircleIconButton(
-                            icon = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Volver",
-                            onClick = onBack,
-                            primary = false,
-                            modifier = Modifier
-                                .align(Alignment.TopStart)
-                                .statusBarsPadding()
-                                .padding(8.dp),
-                        )
+                        }
+                        TextButton(
+                            onClick = { scope.launch { listState.animateScrollToItem(commentsIndex) } },
+                        ) {
+                            Text(text = "Comentarios (${state.comments.size})")
+                        }
                     }
                 }
                 if (state.continueWatchingId != null) {

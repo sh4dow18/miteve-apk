@@ -31,7 +31,7 @@ import app.miteve.core.ui.theme.MiteveTheme
 import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.domain.model.Content
 import app.miteve.presentation.components.ContentRow
-import app.miteve.presentation.components.HeroSectionMobile
+import app.miteve.presentation.components.HeroSection
 import app.miteve.presentation.components.TopTenCard
 import app.miteve.presentation.navigation.continueWatchingRoute
 import app.miteve.presentation.navigation.detailRoute
@@ -105,7 +105,7 @@ private fun HomeContent(
         ) {
             state.hero?.let { hero ->
                 item(key = "hero") {
-                    HeroSectionMobile(
+                    HeroSection(
                         content = hero,
                         onPlay = { onPlay(hero.id) },
                         onDetail = { onOpenDetail(hero.id) },
