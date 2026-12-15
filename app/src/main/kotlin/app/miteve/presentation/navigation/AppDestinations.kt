@@ -148,18 +148,6 @@ val MORE_SHEET_ROUTES = setOf(
     ROUTE_SUGGEST,
 )
 
-/** Ítems de la hoja "+Más": destinos ya definidos y navegables. */
-val MORE_SHEET_DESTINATIONS = listOf(
-    AppDestination(
-        route = ROUTE_DOWNLOADS,
-        label = "Descargas",
-        icon = Icons.Filled.Download,
-        requiresAuth = true,
-    ),
-    PROFILE_DESTINATION,
-    SUGGEST_DESTINATION,
-)
-
 val LOGIN_DESTINATION = AppDestination(
     route = ROUTE_LOGIN,
     label = "Login",

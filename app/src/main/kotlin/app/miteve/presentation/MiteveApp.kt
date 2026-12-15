@@ -92,8 +92,8 @@ fun MiteveApp(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     var showMoreSheet by remember { mutableStateOf(false) }
-    // Bottom bar: 4 frecuentes + "+Más" (Descargas, Cuenta, Sugerir, FAQ,
-    // Info y Reportar bug viven en la hoja). TV usa el rail, intacto.
+    // Bottom bar: 4 frecuentes + "+Más" (Sugerir, Descargas, Perfil y Cuenta
+    // viven en la hoja). TV usa el rail, intacto.
     val barDestinations = BOTTOM_BAR_DESTINATIONS.take(4)
     val moreSelected = currentRoute in MORE_SHEET_ROUTES ||
         currentRoute?.startsWith("profile/") == true
@@ -141,6 +141,7 @@ fun MiteveApp(
                 MiteveMoreSheet(
                     onNavigate = navigateFromBar,
                     onDismiss = { showMoreSheet = false },
+                    profileId = sessionState.session.profile?.id,
                 )
             }
         },

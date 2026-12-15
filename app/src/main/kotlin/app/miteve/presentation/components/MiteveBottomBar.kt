@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -27,7 +30,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.miteve.presentation.navigation.AppDestination
 import app.miteve.presentation.navigation.MORE_DESTINATION
-import app.miteve.presentation.navigation.MORE_SHEET_DESTINATIONS
+import app.miteve.presentation.navigation.PROFILE_DESTINATION
+import app.miteve.presentation.navigation.ROUTE_DOWNLOADS
+import app.miteve.presentation.navigation.SUGGEST_DESTINATION
+import app.miteve.presentation.navigation.profileDetailRoute
 
 /**
  * Bottom bar móvil: 4 frecuentes + quinto tab "+Más" que abre la hoja
@@ -70,17 +76,39 @@ fun MiteveBottomBar(
 }
 
 /**
- * Hoja inferior "+Más": Descargas, Cuenta, Sugerir, FAQ, Info y Reportar
- * bug (rutas ya definidas, con sus guards de sesión intactos).
+ * Hoja inferior "+Más": Sugerir, Descargas, Perfil (historial, si hay perfil
+ * activo) y Cuenta, en ese orden. Guards de sesión intactos en el nav graph.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MiteveMoreSheet(
     onNavigate: (String) -> Unit,
     onDismiss: () -> Unit,
+    profileId: String? = null,
     modifier: Modifier = Modifier,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val destinations = buildList {
+        add(SUGGEST_DESTINATION)
+        add(
+            AppDestination(
+                route = ROUTE_DOWNLOADS,
+                label = "Descargas",
+                icon = Icons.Filled.Download,
+                requiresAuth = true,
+            ),
+        )
+        if (profileId != null) {
+            add(
+                AppDestination(
+                    route = profileDetailRoute(profileId),
+                    label = "Perfil",
+                    icon = Icons.Filled.History,
+                ),
+            )
+        }
+        add(PROFILE_DESTINATION)
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -94,7 +122,7 @@ fun MiteveMoreSheet(
         LazyColumn(
             modifier = Modifier.fillMaxWidth(),
         ) {
-            items(MORE_SHEET_DESTINATIONS, key = { it.route }) { destination ->
+            items(destinations, key = { it.route }) { destination ->
                 MoreSheetRow(
                     destination = destination,
                     onClick = {

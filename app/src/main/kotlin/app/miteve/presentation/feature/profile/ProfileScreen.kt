@@ -14,10 +14,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -42,15 +40,12 @@ import app.miteve.core.ui.theme.MiteveTheme
 import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.theme.SurfaceVariantDark
 import app.miteve.presentation.navigation.ROUTE_HOME
-import app.miteve.presentation.navigation.ROUTE_SUGGEST
 import app.miteve.presentation.navigation.ROUTE_SWITCH
-import app.miteve.presentation.navigation.profileDetailRoute
 import coil.compose.AsyncImage
 
 /**
  * Cuenta táctil espejo de ProfileTvScreen: héroe con avatar + badge y
  * tarjeta ACCIONES (Cambiar perfil, Cerrar sesión) con botones Fase 1.
- * El resto (historial, admin, analítica, enlaces) queda como estaba.
  */
 @Composable
 fun ProfileScreen(
@@ -71,7 +66,6 @@ fun ProfileScreen(
         ProfileContent(
             state = state,
             onIntent = viewModel::onIntent,
-            onOpen = onNavigate,
         )
     }
 }
@@ -80,7 +74,6 @@ fun ProfileScreen(
 private fun ProfileContent(
     state: ProfileUiState,
     onIntent: (ProfileIntent) -> Unit,
-    onOpen: (String) -> Unit = {},
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -121,43 +114,6 @@ private fun ProfileContent(
                         .fillMaxWidth()
                         .padding(top = 8.dp),
                 )
-            }
-        }
-        item(key = "rest") {
-            Column(modifier = Modifier.padding(16.dp)) {
-                val profile = state.session.profile
-                Text(
-                    text = if (state.session.isAdmin) "Administrador" else "Usuario",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Gray400,
-                )
-                profile?.let {
-                    MiteveSecondaryButton(
-                        text = "Ver historial",
-                        onClick = { onOpen(profileDetailRoute(it.id)) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 8.dp),
-                    )
-                }
-                Text(
-                    text = "Ayuda",
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(top = 24.dp),
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Checkbox(
-                        checked = state.analyticsEnabled,
-                        onCheckedChange = { onIntent(ProfileIntent.Analytics(it)) },
-                    )
-                    Text(text = "Compartir datos de diagnóstico", style = MaterialTheme.typography.bodyMedium)
-                }
-                TextButton(onClick = { onOpen(ROUTE_SUGGEST) }, modifier = Modifier.fillMaxWidth()) {
-                    Text(text = "Sugerir contenido")
-                }
             }
         }
     }
