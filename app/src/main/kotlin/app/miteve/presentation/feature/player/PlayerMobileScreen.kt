@@ -16,8 +16,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -184,32 +182,22 @@ fun PlayerMobileScreen(
     }
     // Recarga in-place: conserva el último Ready para no salir del player.
     var lastReady by remember { mutableStateOf<PlayerUiState.Ready?>(null) }
-    when (state) {
-        is PlayerUiState.Loading -> {
-            val ready = lastReady
-            if (ready == null) {
-                LoadingBox()
-            } else {
-                PlayerMobileReady(
-                    state = ready,
-                    onIntent = onIntent,
-                    onBack = onBack,
-                    reloading = true,
-                )
-            }
-        }
-        is PlayerUiState.Error -> PlayerError(
+    if (state is PlayerUiState.Ready) {
+        lastReady = state
+    }
+    val effective = (state as? PlayerUiState.Ready) ?: lastReady
+    when {
+        effective == null -> LoadingBox()
+        state is PlayerUiState.Error -> PlayerError(
             message = state.message,
             onRetry = { onIntent(PlayerIntent.Retry) },
         )
-        is PlayerUiState.Ready -> {
-            lastReady = state
-            PlayerMobileReady(
-                state = state,
-                onIntent = onIntent,
-                onBack = onBack,
-            )
-        }
+        else -> PlayerMobileReady(
+            state = effective,
+            onIntent = onIntent,
+            onBack = onBack,
+            reloading = state is PlayerUiState.Loading,
+        )
     }
 }
 
@@ -222,24 +210,42 @@ private fun PlayerMobileReady(
 ) {
     val player = state.player
     val context = LocalContext.current
-    var posMs by remember(player) { mutableStateOf(player?.currentPosition ?: 0L) }
-    var durMs by remember(player) { mutableStateOf(player?.duration?.takeIf { it > 0 } ?: 0L) }
-    var videoH by remember(player) { mutableStateOf(player?.videoFormat?.height ?: 0) }
+    var posMs by remember(player, state.content.id, state.season, state.episode) {
+        mutableStateOf(player?.currentPosition ?: 0L)
+    }
+    var durMs by remember(player, state.content.id, state.season, state.episode) {
+        mutableStateOf(player?.duration?.takeIf { it > 0 } ?: 0L)
+    }
+    var videoH by remember(player, state.content.id, state.season, state.episode) {
+        mutableStateOf(player?.videoFormat?.height ?: 0)
+    }
     // Ruedita SOLO en: carga inicial, seek/skip explícito y stall real.
     // `isLoading` de ExoPlayer es true en cada fetch de segmentos DASH.
-    var seeking by remember(player) { mutableStateOf(true) }
-    var waiting by remember(player) { mutableStateOf(true) }
-    var stallSince by remember(player) { mutableStateOf(0L) }
-    var stalled by remember(player) { mutableStateOf(false) }
+    var seeking by remember(player, state.content.id, state.season, state.episode) {
+        mutableStateOf(true)
+    }
+    var waiting by remember(player, state.content.id, state.season, state.episode) {
+        mutableStateOf(true)
+    }
+    var stallSince by remember(player, state.content.id, state.season, state.episode) {
+        mutableStateOf(0L)
+    }
+    var stalled by remember(player, state.content.id, state.season, state.episode) {
+        mutableStateOf(false)
+    }
     var controlsVisible by remember { mutableStateOf(true) }
     var interaction by remember { mutableStateOf(0) }
     var showQuality by remember { mutableStateOf(false) }
-    var scrubMs by remember(player) { mutableStateOf<Long?>(null) }
+    var scrubMs by remember(player, state.content.id, state.season, state.episode) {
+        mutableStateOf<Long?>(null)
+    }
     var showSkip by remember(state.skipIntro) { mutableStateOf(false) }
     var showRecap by remember(state.skipRecap) { mutableStateOf(false) }
     var showCredits by remember(state.skipCredits) { mutableStateOf(false) }
     // Texto del cue actual para subtítulos propios (ver abajo).
-    var cueText by remember(player) { mutableStateOf<String?>(null) }
+    var cueText by remember(player, state.content.id, state.season, state.episode) {
+        mutableStateOf<String?>(null)
+    }
     val cueHandler = remember { Handler(Looper.getMainLooper()) }
     var muted by rememberSaveable { mutableStateOf(false) }
     // (Orientación: efecto a nivel de PlayerMobileScreen.)
@@ -339,6 +345,11 @@ private fun PlayerMobileReady(
         delay(HIDE_DELAY_MS)
         controlsVisible = false
     }
+    // Cambio de episodio: controles visibles y timer de auto-ocultar reiniciado.
+    LaunchedEffect(state.content.id, state.season, state.episode) {
+        controlsVisible = true
+        interaction++
+    }
 
     fun seekBy(deltaMs: Long) {
         val p = player ?: return
@@ -408,9 +419,11 @@ private fun PlayerMobileReady(
             // ── TOP BAR sin scrim, pegada arriba: volver + píldora + título ──
             AnimatedVisibility(
                 visible = controlsVisible,
-                enter = fadeIn() + slideInVertically { -it },
-                exit = fadeOut() + slideOutVertically { -it },
-                modifier = Modifier.fillMaxWidth(),
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth(),
             ) {
             Row(
                 modifier = Modifier
@@ -464,52 +477,6 @@ private fun PlayerMobileReady(
                 }
             }
             }
-            // ── SKIP anclado a la derecha sobre la seekbar, fuera del auto-hide ──
-            if (showSkip || showRecap || showCredits) {
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .padding(
-                            horizontal = MiteveDimens.ScreenPaddingPhone,
-                            vertical = 8.dp,
-                        ),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    if (showSkip) {
-                        MiteveSecondaryButton(
-                            text = "Omitir intro",
-                            onClick = {
-                                seeking = true
-                                onIntent(PlayerIntent.SkipIntro)
-                            },
-                        )
-                    }
-                    if (showRecap) {
-                        MiteveSecondaryButton(
-                            text = "Omitir resumen",
-                            onClick = {
-                                seeking = true
-                                onIntent(PlayerIntent.SkipRecap)
-                            },
-                        )
-                    }
-                    if (showCredits && state.nextEpisode != null) {
-                        MiteveSecondaryButton(
-                            text = "Siguiente episodio",
-                            onClick = { onIntent(PlayerIntent.PlayNext) },
-                        )
-                    } else if (showCredits) {
-                        MiteveSecondaryButton(
-                            text = "Saltar créditos",
-                            onClick = {
-                                seeking = true
-                                onIntent(PlayerIntent.SkipCredits)
-                            },
-                        )
-                    }
-                }
-            }
             // ── BOTTOM animado: velo + controles con entrada/salida ──
             // Cerrar el panel de calidad tocando fuera de él.
             if (showQuality) {
@@ -541,8 +508,8 @@ private fun PlayerMobileReady(
             }
             AnimatedVisibility(
                 visible = controlsVisible,
-                enter = fadeIn() + slideInVertically { it },
-                exit = fadeOut() + slideOutVertically { it },
+                enter = fadeIn(),
+                exit = fadeOut(),
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth(),
@@ -555,6 +522,46 @@ private fun PlayerMobileReady(
                             vertical = 8.dp,
                         ),
                 ) {
+                // ── SKIP anclado a la derecha sobre la seekbar ──
+                if (showSkip || showRecap || showCredits) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                    ) {
+                        if (showSkip) {
+                            MiteveSecondaryButton(
+                                text = "Omitir intro",
+                                onClick = {
+                                    seeking = true
+                                    onIntent(PlayerIntent.SkipIntro)
+                                },
+                            )
+                        }
+                        if (showRecap) {
+                            MiteveSecondaryButton(
+                                text = "Omitir resumen",
+                                onClick = {
+                                    seeking = true
+                                    onIntent(PlayerIntent.SkipRecap)
+                                },
+                            )
+                        }
+                        if (showCredits && state.nextEpisode != null) {
+                            MiteveSecondaryButton(
+                                text = "Siguiente episodio",
+                                onClick = { onIntent(PlayerIntent.PlayNext) },
+                            )
+                        } else if (showCredits) {
+                            MiteveSecondaryButton(
+                                text = "Saltar créditos",
+                                onClick = {
+                                    seeking = true
+                                    onIntent(PlayerIntent.SkipCredits)
+                                },
+                            )
+                        }
+                    }
+                }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth(),
@@ -811,6 +818,7 @@ private fun PlayerMobileReady(
                     }
                 }
             }
+            } // fin AnimatedVisibility controles
             // Panel flotante sobre el seeker, con animación de apertura/cierre.
             AnimatedVisibility(
                 visible = showQuality && controlsVisible,
@@ -833,7 +841,6 @@ private fun PlayerMobileReady(
                     },
                 )
             }
-            } // if (controlsVisible)
             // Subtítulos por encima del overlay (visibles con o sin controles).
             cueText?.let { cues ->
                 Box(
