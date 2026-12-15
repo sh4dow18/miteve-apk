@@ -46,6 +46,7 @@ fun HeroSection(
     onPlay: () -> Unit,
     onDetail: () -> Unit,
     modifier: Modifier = Modifier,
+    showActions: Boolean = true,
 ) {
     val art = content.background.ifBlank { content.displayArtwork }
     // Autoplay siempre silenciado al inicio; el tap del botón es el gesto
@@ -142,9 +143,11 @@ fun HeroSection(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 16.dp),
         )
-        Row(
-            modifier = Modifier.padding(16.dp),
-        ) {
+        // El detalle monta su propia grilla 2x2 (ver DetailScreen hero-actions).
+        if (showActions) {
+            Row(
+                modifier = Modifier.padding(16.dp),
+            ) {
             Button(
                 onClick = onPlay,
                 enabled = !content.comingSoon,
@@ -164,6 +167,7 @@ fun HeroSection(
                 modifier = Modifier.onFocusChanged { infoFocused = it.isFocused },
             ) {
                 Text(text = "Más información")
+            }
             }
         }
     }

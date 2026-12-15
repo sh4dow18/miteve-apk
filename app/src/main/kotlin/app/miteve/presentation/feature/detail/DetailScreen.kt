@@ -1,13 +1,17 @@
 package app.miteve.presentation.feature.detail
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -19,12 +23,15 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -41,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -54,9 +62,12 @@ import app.miteve.core.ui.components.MiteveLoading
 import app.miteve.core.ui.components.MitevePrimaryButton
 import app.miteve.core.ui.components.MiteveSecondaryButton
 import app.miteve.core.ui.components.MiteveSelectChip
+import app.miteve.core.ui.theme.BackgroundDark
+import app.miteve.core.ui.theme.Gray300
 import app.miteve.core.ui.theme.Gray400
 import app.miteve.core.ui.theme.MiteveMobileTypography
 import app.miteve.core.ui.theme.MiteveTheme
+import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.data.db.buildDownloadKey
 import app.miteve.domain.model.Content
 import app.miteve.domain.model.DOWNLOAD_QUALITY_FULL_HD
@@ -127,6 +138,12 @@ private fun DetailContent(
         )
         else -> Box(modifier = Modifier.fillMaxSize()) {
             val listState = rememberLazyListState()
+            // "Más información" de la grilla: gris claro + letras negras en
+            // reposo y en foco (mismo patrón que HeroSection).
+            val infoInteraction = remember { MutableInteractionSource() }
+            val infoPressed by infoInteraction.collectIsPressedAsState()
+            var infoFocused by remember { mutableStateOf(false) }
+            val infoActive = infoPressed || infoFocused
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
@@ -138,6 +155,7 @@ private fun DetailContent(
                             content = content,
                             onPlay = { onIntent(DetailIntent.Play(state.content.id)) },
                             onDetail = {},
+                            showActions = false,
                         )
                         MiteveCircleIconButton(
                             icon = Icons.AutoMirrored.Filled.ArrowBack,
@@ -175,22 +193,72 @@ private fun DetailContent(
                             .padding(horizontal = 16.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        MiteveSecondaryButton(
-                            text = if (state.isFavorite) "★ Favorito" else "☆ Favorito",
-                            onClick = { onIntent(DetailIntent.ToggleFavorite) },
+                        // Grilla 2x2 del hero: dos filas de dos, mismo ancho
+                        // por columna; cada botón lleva su icono heredando el
+                        // color del botón en reposo y en foco.
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.fillMaxWidth(),
-                        )
-                        // Espejo TV: descarga en el hero solo para películas.
-                        if (!content.comingSoon && content.type == "movie") {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Button(
+                                onClick = { onIntent(DetailIntent.Play(state.content.id)) },
+                                enabled = !content.comingSoon,
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                modifier = Modifier.weight(1f),
                             ) {
+                                Icon(
+                                    imageVector = Icons.Filled.PlayArrow,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                                Text(
+                                    text = if (content.comingSoon) "Próximamente" else "Reproducir",
+                                    modifier = Modifier.padding(start = 8.dp),
+                                )
+                            }
+                            Button(
+                                onClick = {},
+                                interactionSource = infoInteraction,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (infoActive) OnBackgroundDark else Gray300,
+                                    contentColor = BackgroundDark,
+                                    disabledContainerColor = Gray300.copy(alpha = 0.4f),
+                                    disabledContentColor = BackgroundDark.copy(alpha = 0.6f),
+                                ),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .onFocusChanged { infoFocused = it.isFocused },
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Info,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                                Text(
+                                    text = "Más información",
+                                    modifier = Modifier.padding(start = 8.dp),
+                                )
+                            }
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            MiteveSecondaryButton(
+                                text = if (state.isFavorite) "★ Favorito" else "☆ Favorito",
+                                onClick = { onIntent(DetailIntent.ToggleFavorite) },
+                                compact = true,
+                                modifier = Modifier.weight(1f),
+                            )
+                            // Espejo TV: descarga en el hero solo para películas.
+                            if (!content.comingSoon && content.type == "movie") {
                                 MiteveSecondaryButton(
                                     text = dlText,
                                     onClick = dlOnClick,
                                     leadingIcon = Icons.Filled.CloudDownload,
+                                    compact = true,
                                     modifier = Modifier.weight(1f),
                                 )
                                 if (dlState == "DOWNLOADING" || dlState == "QUEUED") {
