@@ -74,7 +74,6 @@ import androidx.tv.material3.OutlinedButtonDefaults
 import androidx.tv.material3.Text
 import app.miteve.core.ui.components.MiteveErrorTv
 import app.miteve.core.ui.components.MiteveLoadingTv
-import app.miteve.core.ui.components.MiteveStars
 import app.miteve.core.ui.theme.AccentRed
 import app.miteve.core.ui.theme.BackgroundDark
 import app.miteve.core.ui.theme.Gray400
@@ -359,31 +358,6 @@ private fun DetailTvContent(
                         items = state.similar,
                         onItemClick = { onIntent(DetailIntent.OpenDetail(it)) },
                         modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal),
-                    )
-                }
-            }
-            item(key = "comments-title") {
-                Text(
-                    text = "Comentarios (${state.comments.size})",
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.padding(
-                        horizontal = TvDimens.safeAreaHorizontal,
-                        vertical = TvDimens.sectionTitleVertical,
-                    ),
-                )
-            }
-            items(state.comments, key = { it.id }) { comment ->
-                Column(
-                    modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal, vertical = 8.dp),
-                ) {
-                    Text(
-                        text = comment.profileName,
-                        style = MaterialTheme.typography.titleSmall,
-                    )
-                    MiteveStars(rating = comment.rating.toFloat(), showValue = false)
-                    Text(
-                        text = comment.message,
-                        style = MaterialTheme.typography.bodyMedium,
                     )
                 }
             }
