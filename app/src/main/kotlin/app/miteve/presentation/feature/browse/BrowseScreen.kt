@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -237,7 +236,6 @@ private fun BrowseHero(
                     primary = false,
                     modifier = Modifier
                         .align(Alignment.TopStart)
-                        .statusBarsPadding()
                         .padding(8.dp),
                 )
                 if (detail.trailerKey.isNotBlank()) {
@@ -252,7 +250,6 @@ private fun BrowseHero(
                         primary = false,
                         modifier = Modifier
                             .align(Alignment.TopEnd)
-                            .statusBarsPadding()
                             .padding(8.dp),
                     )
                 }
