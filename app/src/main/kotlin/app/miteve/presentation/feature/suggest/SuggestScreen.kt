@@ -95,6 +95,7 @@ private fun SuggestContent(
                         Icon(
                             imageVector = Icons.Filled.Movie,
                             contentDescription = null,
+                            tint = if (state.movie) OnBackgroundDark else Gray400,
                             modifier = Modifier.size(16.dp),
                         )
                         Text(
@@ -109,6 +110,7 @@ private fun SuggestContent(
                         Icon(
                             imageVector = Icons.Filled.Tv,
                             contentDescription = null,
+                            tint = if (!state.movie) OnBackgroundDark else Gray400,
                             modifier = Modifier.size(16.dp),
                         )
                         Text(
