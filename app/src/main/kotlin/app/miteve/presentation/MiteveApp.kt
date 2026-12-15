@@ -113,11 +113,22 @@ fun MiteveApp(
         currentRoute == ROUTE_SWITCH ||
         currentRoute == ROUTE_MAINTENANCE ||
         currentRoute == ROUTE_NOT_FOUND
+    // Nav global móvil: visible en todo el contenido (detalle, browse,
+    // género, buscar, sugerir, descargas, perfiles, cuenta); oculta solo en
+    // el player y en flujos pre-sesión/sistema (login, registro, switch,
+    // maintenance, not-found: sin sesión los tabs rebotan en guards y esas
+    // pantallas tienen su propio flujo). TV intacta: usa isFullscreen.
+    val hideBottomBar = currentRoute == ROUTE_PLAYER ||
+        currentRoute == ROUTE_LOGIN ||
+        currentRoute == ROUTE_REGISTER ||
+        currentRoute == ROUTE_SWITCH ||
+        currentRoute == ROUTE_MAINTENANCE ||
+        currentRoute == ROUTE_NOT_FOUND
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
-            if (!isTv && !isFullscreen) {
+            if (!isTv && !hideBottomBar) {
                 MiteveBottomBar(
                     destinations = barDestinations,
                     currentRoute = currentRoute,
