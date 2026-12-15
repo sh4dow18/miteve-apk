@@ -71,15 +71,15 @@ private fun SuggestContent(
     onBrowse: (TmdbTitle) -> Unit,
 ) {
     LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
+        modifier = Modifier.fillMaxSize(),
     ) {
         item {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, top = 16.dp),
             ) {
                 Text(
                     text = "Solicitar Contenido",
@@ -122,7 +122,7 @@ private fun SuggestContent(
                 text = "Explora lo más popular por género. Toca para ver el detalle y solicitarlo.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = Gray400,
-                modifier = Modifier.padding(top = 4.dp),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp),
             )
         }
         item {
@@ -145,7 +145,7 @@ private fun SuggestContent(
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 12.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = 12.dp),
             )
         }
         if (state.query.trim().length >= 3) {
@@ -211,7 +211,7 @@ private fun SuggestContent(
                 text = "Sugerencia manual",
                 style = MaterialTheme.typography.titleLarge,
                 color = OnBackgroundDark,
-                modifier = Modifier.padding(top = 16.dp),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
             )
         }
         item {
@@ -219,9 +219,12 @@ private fun SuggestContent(
                 Text(
                     text = "¡Sugerencia enviada! Gracias.",
                     color = OnBackgroundDark,
-                    modifier = Modifier.padding(top = 8.dp),
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
                 )
-                TextButton(onClick = { onIntent(SuggestIntent.Reset) }) {
+                TextButton(
+                    onClick = { onIntent(SuggestIntent.Reset) },
+                    modifier = Modifier.padding(start = 8.dp, end = 16.dp),
+                ) {
                     Text(text = "Enviar otra")
                 }
             } else {
@@ -232,10 +235,14 @@ private fun SuggestContent(
                     minLines = 4,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 8.dp),
+                        .padding(start = 16.dp, end = 16.dp, top = 8.dp),
                 )
                 state.error?.let {
-                    Text(text = it, color = MaterialTheme.colorScheme.error)
+                    Text(
+                        text = it,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp),
+                    )
                 }
                 MitevePrimaryButton(
                     text = if (state.sending) "Enviando…" else "Enviar sugerencia",
@@ -243,7 +250,7 @@ private fun SuggestContent(
                     enabled = !state.sending && state.message.trim().length >= 10,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 8.dp),
+                        .padding(start = 16.dp, end = 16.dp, top = 8.dp),
                 )
             }
         }

@@ -178,13 +178,6 @@ private fun DetailContent(
                                 scope.launch { listState.animateScrollToItem(commentsIndex) }
                             },
                             extraActions = {
-                            if (state.continueWatchingId != null) {
-                                MiteveSecondaryButton(
-                                    text = if (state.removingCw) "Quitando…" else "Quitar de Continuar viendo",
-                                    onClick = { onIntent(DetailIntent.RemoveContinueWatching) },
-                                    enabled = !state.removingCw,
-                                )
-                            }
                             MiteveSecondaryButton(
                                 text = if (state.isFavorite) "★ Favorito" else "☆ Favorito",
                                 onClick = { onIntent(DetailIntent.ToggleFavorite) },
@@ -208,6 +201,18 @@ private fun DetailContent(
                                 .align(Alignment.TopStart)
                                 .statusBarsPadding()
                                 .padding(8.dp),
+                        )
+                    }
+                }
+                if (state.continueWatchingId != null) {
+                    item(key = "continue-watching") {
+                        MiteveSecondaryButton(
+                            text = if (state.removingCw) "Quitando…" else "Quitar de Continuar viendo",
+                            onClick = { onIntent(DetailIntent.RemoveContinueWatching) },
+                            enabled = !state.removingCw,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
                         )
                     }
                 }
@@ -248,7 +253,7 @@ private fun DetailContent(
                         Text(
                             text = "Episodios",
                             style = MaterialTheme.typography.titleLarge,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
                         )
                     }
                     item(key = "seasons-selector") {
