@@ -140,8 +140,6 @@ fun HeroSection(
         Text(
             text = content.description,
             style = MaterialTheme.typography.bodyMedium,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 16.dp),
         )
         // El detalle monta su propia grilla 2x2 (ver DetailScreen hero-actions).
