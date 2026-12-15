@@ -1,6 +1,7 @@
 package app.miteve.presentation.feature.player
 
 import android.content.Context
+import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -420,12 +421,36 @@ class PlayerViewModel @Inject constructor(
             }
             override fun onTracksChanged(tracks: Tracks) {
                 // Manifiesto recién resuelto: aplicar el override pendiente
-                // (SD o Full HD) si lo hay.
+                // (SD o Full HD) si lo hay, y la pista de subtítulos si van
+                // activos y aún no hay ninguna seleccionada.
                 if (pendingSdOverride) {
                     applySdLowestTrack()
                 }
                 if (pendingFullHdOverride) {
                     applyFullHdHighestTrack()
+                }
+                ensureSubtitleTrackSelected()
+                // Diagnóstico: volcar pistas para saber si el manifiesto
+                // trae texto y en qué formato/idioma.
+                try {
+                    val sb = StringBuilder("tracks resolved: ")
+                    for (g in 0 until tracks.groups.size) {
+                        val group = tracks.groups[g]
+                        sb.append("[type=").append(group.type)
+                            .append(" selected=").append(group.isSelected)
+                            .append(" len=").append(group.length)
+                        for (i in 0 until group.length) {
+                            val f = group.getTrackFormat(i)
+                            sb.append(" {lang=").append(f.language)
+                                .append(" mime=").append(f.sampleMimeType)
+                                .append(" codecs=").append(f.codecs)
+                                .append(" selFlags=").append(f.selectionFlags)
+                                .append('}')
+                        }
+                        sb.append("] ")
+                    }
+                    Log.d("PlayerSubs", sb.toString())
+                } catch (_: Exception) {
                 }
             }
 
@@ -737,18 +762,94 @@ class PlayerViewModel @Inject constructor(
             }
         }
         selector.setParameters(params.build())
+        applySubtitleTrack(subtitlesEnabled)
     }
 
     /**
      * Aplica solo el flag de subtítulos: las ramas con `return` anticipado
      * eluden el `setParameters(params.build())` final y lo perderían.
+     * Al activar, además selecciona pista de texto explícita (español >
+     * default > primera): el auto-select de ExoPlayer no elige ninguna si
+     * el manifiesto no la marca por defecto, y por eso no se veía nada.
      */
     private fun applySubtitleTrack(subtitlesEnabled: Boolean) {
         val selector = trackSelector ?: return
+        if (!subtitlesEnabled) {
+            selector.setParameters(
+                selector.buildUponParameters()
+                    .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+                    .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+                    .build(),
+            )
+            return
+        }
         selector.setParameters(
             selector.buildUponParameters()
-                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !subtitlesEnabled)
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
                 .build(),
+        )
+        ensureSubtitleTrackSelected()
+    }
+
+    /**
+     * Garantiza una pista de texto seleccionada cuando los subtítulos están
+     * activos y el manifiesto aún no tenía ninguna elegida. No-op si ya hay
+     * selección o si están desactivados.
+     */
+    private fun ensureSubtitleTrackSelected() {
+        val ready = _uiState.value as? PlayerUiState.Ready ?: return
+        if (!ready.subtitlesEnabled) {
+            return
+        }
+        val selector = trackSelector ?: return
+        val groups = player?.currentTracks?.groups ?: return
+        for (g in 0 until groups.size) {
+            val group = groups[g]
+            if (group.type == C.TRACK_TYPE_TEXT && group.isSelected) {
+                return
+            }
+        }
+        var fallbackGroup: TrackGroup? = null
+        var fallbackTrack = -1
+        var defaultGroup: TrackGroup? = null
+        var defaultTrack = -1
+        var esGroup: TrackGroup? = null
+        var esTrack = -1
+        for (g in 0 until groups.size) {
+            val group = groups[g]
+            if (group.type != C.TRACK_TYPE_TEXT) {
+                continue
+            }
+            for (i in 0 until group.length) {
+                val format = group.getTrackFormat(i)
+                if (fallbackTrack < 0) {
+                    fallbackGroup = group.mediaTrackGroup
+                    fallbackTrack = i
+                }
+                if (defaultTrack < 0 && (format.selectionFlags and C.SELECTION_FLAG_DEFAULT) != 0) {
+                    defaultGroup = group.mediaTrackGroup
+                    defaultTrack = i
+                }
+                val lang = format.language
+                if (esTrack < 0 && lang != null &&
+                    (lang == "es" || lang.startsWith("es-") || lang.startsWith("es_"))
+                ) {
+                    esGroup = group.mediaTrackGroup
+                    esTrack = i
+                }
+            }
+        }
+        val selGroup = esGroup ?: defaultGroup ?: fallbackGroup ?: return
+        val selTrack = if (selGroup === esGroup) {
+            esTrack
+        } else if (selGroup === defaultGroup) {
+            defaultTrack
+        } else {
+            fallbackTrack
+        }
+        selector.setParameters(
+            selector.buildUponParameters()
+                .setOverrideForType(TrackSelectionOverride(selGroup, selTrack)),
         )
     }
 

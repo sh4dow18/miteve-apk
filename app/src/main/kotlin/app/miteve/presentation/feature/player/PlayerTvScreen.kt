@@ -1,6 +1,10 @@
 package app.miteve.presentation.feature.player
 
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
+import android.view.View
+import androidx.media3.common.text.CueGroup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
@@ -175,10 +179,20 @@ private fun PlayerTvReady(
     // el seek real solo ocurre en CENTER o al soltar el foco. Mientras hay
     // preview, barra y tiempos reflejan la previa; al confirmar, seek.
     var scrubPreviewMs by remember(player) { mutableStateOf<Long?>(null) }
+    // Texto del cue actual para subtítulos propios (ver abajo).
+    var cueText by remember(player) { mutableStateOf<String?>(null) }
+    val cueHandler = remember { Handler(Looper.getMainLooper()) }
     DisposableEffect(player) {
         val listener = object : Player.Listener {
             override fun onVideoSizeChanged(videoSize: VideoSize) {
                 videoH = videoSize.height
+            }
+
+            override fun onCues(cueGroup: CueGroup) {
+                val text = cueGroup.cues.mapNotNull { it.text?.toString() }
+                    .takeLast(2).joinToString("\n").trim()
+                    .takeIf { it.isNotEmpty() }
+                cueHandler.post { cueText = text }
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
@@ -338,6 +352,9 @@ private fun PlayerTvReady(
                     // Controles propios estilo web: sin controlador nativo
                     // (sin volumen/PiP/fullscreen nativos).
                     useController = false
+                    // Subtítulos propios en Compose por encima del overlay:
+                    // el SubtitleView nativo queda tapado por el velo.
+                    subtitleView?.visibility = View.GONE
                 }
             },
             update = { view ->
@@ -627,6 +644,30 @@ private fun PlayerTvReady(
                         }
                     }
                 }
+                }
+            }
+            // Subtítulos por encima del overlay (visibles con o sin controles).
+            cueText?.let { cues ->
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .padding(horizontal = 48.dp)
+                        .padding(bottom = if (controlsVisible) 150.dp else 24.dp),
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
+                    Text(
+                        text = cues,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = Color.White,
+                        textAlign = TextAlign.Center,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(BackgroundDark.copy(alpha = 0.6f))
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
                 }
             }
             if (waiting) {

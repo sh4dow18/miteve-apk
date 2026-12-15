@@ -2,7 +2,11 @@ package app.miteve.presentation.feature.player
 
 import android.app.Activity
 import android.content.pm.ActivityInfo
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
+import android.view.View
+import androidx.media3.common.text.CueGroup
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedVisibility
@@ -228,12 +232,22 @@ private fun PlayerMobileReady(
     var showSkip by remember(state.skipIntro) { mutableStateOf(false) }
     var showRecap by remember(state.skipRecap) { mutableStateOf(false) }
     var showCredits by remember(state.skipCredits) { mutableStateOf(false) }
+    // Texto del cue actual para subtítulos propios (ver abajo).
+    var cueText by remember(player) { mutableStateOf<String?>(null) }
+    val cueHandler = remember { Handler(Looper.getMainLooper()) }
     var muted by rememberSaveable { mutableStateOf(false) }
     // (Orientación: efecto a nivel de PlayerMobileScreen.)
     DisposableEffect(player) {
         val listener = object : Player.Listener {
             override fun onVideoSizeChanged(videoSize: VideoSize) {
                 videoH = videoSize.height
+            }
+
+            override fun onCues(cueGroup: CueGroup) {
+                val text = cueGroup.cues.mapNotNull { it.text?.toString() }
+                    .takeLast(2).joinToString("\n").trim()
+                    .takeIf { it.isNotEmpty() }
+                cueHandler.post { cueText = text }
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
@@ -365,6 +379,9 @@ private fun PlayerMobileReady(
                     useController = false
                     // Llena siempre la altura (recorta laterales si el aspecto difiere).
                     resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                    // Subtítulos propios en Compose por encima del overlay:
+                    // el SubtitleView nativo queda tapado por el velo.
+                    subtitleView?.visibility = View.GONE
                 }
             },
             update = { view ->
@@ -489,7 +506,6 @@ private fun PlayerMobileReady(
                                 interactionSource = remember { MutableInteractionSource() },
                             ) { showQuality = false },
                     )
-                }
                 }
                 // Velo a pantalla completa: sin corte visual abajo.
                 Box(
@@ -766,6 +782,31 @@ private fun PlayerMobileReady(
                         showQuality = false
                     },
                 )
+            }
+            } // if (controlsVisible)
+            // Subtítulos por encima del overlay (visibles con o sin controles).
+            cueText?.let { cues ->
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .padding(horizontal = 32.dp)
+                        .padding(bottom = if (controlsVisible) 132.dp else 16.dp),
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
+                    Text(
+                        text = cues,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = Color.White,
+                        textAlign = TextAlign.Center,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(BackgroundDark.copy(alpha = 0.6f))
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                }
             }
             if (waiting) {
                 CircularProgressIndicator(
