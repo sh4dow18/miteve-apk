@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -167,8 +166,7 @@ private fun DetailContent(
                             primary = false,
                             modifier = Modifier
                                 .align(Alignment.TopStart)
-                                .statusBarsPadding()
-                                .padding(start = 4.dp),
+                                .padding(start = 4.dp, top = 8.dp),
                         )
                     }
                 }
