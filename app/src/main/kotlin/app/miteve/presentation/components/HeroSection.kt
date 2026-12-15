@@ -104,7 +104,7 @@ fun HeroSection(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .statusBarsPadding()
-                        .padding(top = 8.dp, end = 16.dp),
+                        .padding(top = 12.dp, end = 16.dp),
                 )
             }
         }

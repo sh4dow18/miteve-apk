@@ -168,7 +168,7 @@ private fun DetailContent(
                             modifier = Modifier
                                 .align(Alignment.TopStart)
                                 .statusBarsPadding()
-                                .padding(start = 4.dp),
+                                .padding(start = 4.dp, top = 12.dp),
                         )
                     }
                 }

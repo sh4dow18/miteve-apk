@@ -24,22 +24,16 @@ import androidx.media3.ui.PlayerView
 
 /**
  * Tráiler espejo de la web: los ids crudos de YouTube van en un WebView con el
- * embed `youtube-nocookie` (autoplay silenciado, sin controles, en loop); las
- * URLs http(s) directas siguen en ExoPlayer; en vacío no renderiza nada. El
- * WebView no es enfocable ni clicable (bloqueador como la web) y nunca abre
- * el navegador externo. El mute/unmute de héroes y detalle se aplica por JS API.
- *
- * Autoplay real como la web (click forzado al montar + fin simulado): tras
- * onReady se fuerza `playVideo()` y si el player queda CUED se reintenta en
- * onStateChange. Sin gesto del usuario YouTube no permite sonido: el tráiler
- * siempre arranca muteado. Desmutear por JS (`setTrailerMuted(false)`) queda
- * bloqueado por la política de autoplay (sin gesto *dentro* del documento);
- * por eso al pedir audio (tap del botón de volumen = gesto del usuario) se
- * recarga el embed ya sin mute, para que arranque con sonido. Silenciar sí
- * funciona por JS y no recarga.
- *
- * El WebView no es enfocable ni clicable: fondo decorativo como en la web,
- * en móvil y TV (el tap del botón nativo de volumen va fuera del WebView).
+ * embed `youtube-nocookie/.../embed/ID` (autoplay silenciado, sin controles, en
+ * loop); las URLs http(s) directas no-YouTube siguen en ExoPlayer; en vacío no
+ * renderiza nada. El WebView no es enfocable ni clicable, consume todos los
+ * toques y el iframe lleva `pointer-events:none`: fondo decorativo como en la
+ * web, en móvil y TV (el tap del botón nativo de volumen va fuera del WebView
+ * y nunca pausa el tráiler). El mute/unmute de héroes y detalle se aplica por
+ * JS API; al pedir audio (tap del botón = gesto del usuario) se recarga el
+ * embed ya sin mute para que arranque con sonido (la política de autoplay
+ * bloquea el sonido sin gesto dentro del documento). Silenciar sí funciona
+ * por JS y no recarga.
  */
 @Composable
 fun TvTrailerPlayer(
@@ -50,16 +44,56 @@ fun TvTrailerPlayer(
     if (url.isBlank()) {
         return
     }
+    // YouTube (id crudo o cualquier URL watch/embed/shorts/youtu.be) siempre
+    // al embed sin controles; solo el http(s) directo no-YouTube va a Exo.
+    val youTubeId = extractYoutubeId(url)
+    if (youTubeId.isNotBlank()) {
+        YoutubeEmbedTrailer(
+            videoId = youTubeId,
+            muted = muted,
+            modifier = modifier,
+        )
+        return
+    }
     if (url.startsWith("http://") || url.startsWith("https://")) {
         ExoDirectTrailer(url = url, muted = muted, modifier = modifier)
         return
     }
     YoutubeEmbedTrailer(
-        videoId = url.trim().substringBefore("&").substringBefore("?"),
+        videoId = url.trim().substringBefore("&").substringBefore("?").takeIf { it.length == YOUTUBE_ID_LENGTH }.orEmpty(),
         muted = muted,
         modifier = modifier,
     )
 }
+
+/**
+ * Extrae el id de 11 caracteres de un id crudo o de cualquier variante de
+ * URL de YouTube (watch?v=, youtu.be/, /embed/, /shorts/, /live/, /v/).
+ * Devuelve "" si no hay id válido (entonces no es YouTube).
+ */
+fun extractYoutubeId(raw: String): String {
+    val text = raw.trim()
+    if (text.isBlank()) {
+        return ""
+    }
+    if (!text.contains("://") && !text.contains("/") && !text.contains("?") && !text.contains("=")) {
+        return text.substringBefore("&").takeIf { it.length == YOUTUBE_ID_LENGTH } ?: ""
+    }
+    val watchId = WATCH_ID_REGEX.find(text)?.groupValues?.getOrNull(1).orEmpty()
+    if (watchId.isNotBlank()) {
+        return watchId
+    }
+    val pathId = PATH_ID_REGEX.find(text)?.groupValues?.getOrNull(1).orEmpty()
+        .substringBefore("?").substringBefore("&").substringBefore("/")
+    if (pathId.length == YOUTUBE_ID_LENGTH) {
+        return pathId
+    }
+    return ""
+}
+
+private const val YOUTUBE_ID_LENGTH = 11
+private val WATCH_ID_REGEX = Regex("[?&]v=([A-Za-z0-9_-]{11})")
+private val PATH_ID_REGEX = Regex("(?:youtu\\.be/|/embed/|/shorts/|/live/|/v/)([A-Za-z0-9_-]{11})")
 
 @Composable
 private fun YoutubeEmbedTrailer(
@@ -110,9 +144,13 @@ private fun YoutubeEmbedTrailer(
                     settings.useWideViewPort = true
                     setBackgroundColor(AndroidColor.TRANSPARENT)
                     // Sin foco ni clicks (D-pad y táctil): fondo decorativo.
+                    // isClickable=false no basta: el WebView entrega los toques
+                    // al player HTML (pausa con tap). Se consumen todos aquí.
                     isFocusable = false
                     isFocusableInTouchMode = false
                     isClickable = false
+                    isLongClickable = false
+                    setOnTouchListener { _, _ -> true }
                     webViewClient = object : WebViewClient() {
                         override fun shouldOverrideUrlLoading(
                             view: WebView?,
@@ -138,32 +176,27 @@ private fun YoutubeEmbedTrailer(
     }
 }
 
-private fun youtubeEmbedHtml(videoId: String, startUnmuted: Boolean = false): String = """
+private fun youtubeEmbedHtml(videoId: String, startUnmuted: Boolean = false): String {
+    // mute=1 en la propia URL: el autoplay silenciado arranca solo sin gesto.
+    // controls=0 + disablekb + fs=0 + pointer-events:none + toques consumidos
+    // en el WebView: ningún tap llega al player (no hay pausa ni controles).
+    val muteParam = if (startUnmuted) "0" else "1"
+    return """
     <!DOCTYPE html>
     <html><head><meta name="viewport" content="width=device-width, initial-scale=1.0">
     <style>html,body{margin:0;padding:0;background:transparent;overflow:hidden}
-    iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0}</style>
+    iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0;pointer-events:none}</style>
     </head><body>
-    <div id="p"></div>
+    <iframe id="yt" src="https://www.youtube-nocookie.com/embed/$videoId?autoplay=1&mute=$muteParam&controls=0&rel=0&modestbranding=1&loop=1&playlist=$videoId&playsinline=1&fs=0&iv_load_policy=3&disablekb=1&enablejsapi=1"
+      allow="autoplay; encrypted-media" title="trailer"></iframe>
     <script>
-    var ytPlayer=null;var wantMute=${if (startUnmuted) "false" else "true"};
-    function onYouTubeIframeAPIReady(){
-      ytPlayer=new YT.Player('p',{width:'100%',height:'100%',videoId:'$videoId',
-        playerVars:{autoplay:1,controls:0,rel:0,playsinline:1,modestbranding:1,
-          loop:1,playlist:'$videoId',fs:0,iv_load_policy:3,disablekb:1},
-        events:{onReady:function(){if(wantMute){ytPlayer.mute();}else{ytPlayer.unMute();}
-            try{ytPlayer.playVideo();}catch(e){}},
-          onStateChange:function(e){if(e&&e.data===5){
-            try{ytPlayer.playVideo();}catch(_){}}}}});
-    }
-    function setTrailerMuted(m){wantMute=m;
-      if(ytPlayer&&ytPlayer.mute){if(m){ytPlayer.mute();}else{ytPlayer.unMute();}}}
-    var tag=document.createElement('script');
-    tag.src="https://www.youtube.com/iframe_api";
-    document.getElementsByTagName('script')[0].parentNode.insertBefore(tag,
-      document.getElementsByTagName('script')[0]);
+    function setTrailerMuted(m){var f=document.getElementById('yt');
+      if(!f||!f.contentWindow||!f.contentWindow.postMessage){return;}
+      try{f.contentWindow.postMessage(JSON.stringify({event:'command',
+        func:m?'mute':'unMute',args:[]}),'*');}catch(e){}}
     </script></body></html>
-""".trimIndent()
+    """.trimIndent()
+}
 
 /**
  * Fallback para URLs http(s) directas: ExoPlayer silenciado en loop, sin
@@ -204,6 +237,11 @@ private fun ExoDirectTrailer(
             PlayerView(ctx).apply {
                 this.player = player
                 useController = false
+                // Sin interacción: fondo decorativo, igual que el WebView.
+                isFocusable = false
+                isFocusableInTouchMode = false
+                isClickable = false
+                isLongClickable = false
                 setShutterBackgroundColor(AndroidColor.TRANSPARENT)
                 layoutParams = ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
