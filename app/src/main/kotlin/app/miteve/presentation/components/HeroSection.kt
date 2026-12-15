@@ -1,7 +1,10 @@
 package app.miteve.presentation.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -12,10 +15,13 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.miteve.core.ui.components.MiteveStars
+import app.miteve.core.ui.theme.BackgroundDark
 import app.miteve.domain.model.Content
 import coil.compose.AsyncImage
 
@@ -29,17 +35,34 @@ fun HeroSection(
     Column(
         modifier = modifier.fillMaxWidth(),
     ) {
-        AsyncImage(
-            model = content.background.ifBlank { content.displayArtwork },
-            contentDescription = content.title,
-            contentScale = ContentScale.Crop,
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(220.dp),
-        )
+        ) {
+            AsyncImage(
+                model = content.background.ifBlank { content.displayArtwork },
+                contentDescription = content.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+            // Degradado inferior estilo TV: funde el backdrop a BackgroundDark
+            // para que ninguna cara/objeto del arte toque los botones.
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.Transparent,
+                            0.55f to Color.Transparent,
+                            1f to BackgroundDark,
+                        ),
+                    ),
+            )
+        }
         Text(
             text = content.title,
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )
         Row(
@@ -53,7 +76,7 @@ fun HeroSection(
             )
             Text(
                 text = "${content.year}",
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.padding(start = 8.dp),
             )
         }
