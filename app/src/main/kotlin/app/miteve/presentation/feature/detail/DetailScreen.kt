@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,25 +25,29 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -79,6 +84,7 @@ import app.miteve.presentation.components.HeroSection
 import app.miteve.presentation.navigation.detailRoute
 import app.miteve.presentation.navigation.playerRoute
 import coil.compose.AsyncImage
+import kotlinx.coroutines.launch
 
 @Composable
 fun DetailScreen(
@@ -392,6 +398,7 @@ private fun DetailContent(
                                 ) {
                                     MitevePrimaryButton(
                                         text = "Ver E${episode.episodeNumber}",
+                                        compact = true,
                                         onClick = {
                                             onIntent(
                                                 DetailIntent.Play(
@@ -444,41 +451,70 @@ private fun DetailContent(
                     .align(Alignment.BottomCenter)
                     .padding(16.dp),
             )
-            // Diálogo táctil de calidad: calidades lado a lado y Cancelar
-            // debajo (grilla 2x2 con la segunda fila de un solo botón).
+            // Hoja inferior de calidad: entra/sale desde abajo con animación.
             if (state.qualityPicker != null) {
-                AlertDialog(
-                    onDismissRequest = { onIntent(DetailIntent.DismissQuality) },
-                    title = { Text(text = "Calidad de descarga") },
-                    text = {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(text = "¿En qué calidad la descargamos?")
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                MitevePrimaryButton(
-                                    text = "Full HD 1080p",
-                                    onClick = { onIntent(DetailIntent.ConfirmQuality(DOWNLOAD_QUALITY_FULL_HD)) },
-                                    compact = true,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                MiteveSecondaryButton(
-                                    text = "SD",
-                                    onClick = { onIntent(DetailIntent.ConfirmQuality(DOWNLOAD_QUALITY_SD)) },
-                                    compact = true,
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                        }
-                    },
-                    confirmButton = {
-                        TextButton(
-                            onClick = { onIntent(DetailIntent.DismissQuality) },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(text = "Cancelar")
-                        }
-                    },
+                QualitySheet(
+                    onFullHd = { onIntent(DetailIntent.ConfirmQuality(DOWNLOAD_QUALITY_FULL_HD)) },
+                    onSd = { onIntent(DetailIntent.ConfirmQuality(DOWNLOAD_QUALITY_SD)) },
+                    onDismiss = { onIntent(DetailIntent.DismissQuality) },
                 )
             }
+        }
+    }
+}
+
+/**
+ * Hoja inferior de calidad (patrón MiteveMoreSheet): entra desde abajo con
+ * animación y se oculta con animación al elegir calidad o cancelar.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun QualitySheet(
+    onFullHd: () -> Unit,
+    onSd: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    fun closeThen(action: () -> Unit) {
+        scope.launch { sheetState.hide() }.invokeOnCompletion { action() }
+    }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = "Calidad de descarga",
+                style = MaterialTheme.typography.titleLarge,
+            )
+            Text(text = "¿En qué calidad la descargamos?")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MitevePrimaryButton(
+                    text = "Full HD 1080p",
+                    onClick = { closeThen(onFullHd) },
+                    compact = true,
+                    modifier = Modifier.weight(1f),
+                )
+                MiteveSecondaryButton(
+                    text = "SD 480p",
+                    onClick = { closeThen(onSd) },
+                    compact = true,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            MiteveSecondaryButton(
+                text = "Cancelar",
+                onClick = { closeThen(onDismiss) },
+                compact = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }
@@ -534,7 +570,8 @@ private fun EpisodeDownloadButton(
 }
 
 /**
- * Botón circular de 48dp con el % dentro, mismo swap de colores en
+ * Botón pill con el icono de pausa y el % al lado DENTRO del mismo botón,
+ * letra titleLarge a la altura del icono; mismo swap de colores en
  * pressed/foco que [MiteveCircleIconButton] (gris→blanco invertido).
  */
 @Composable
@@ -555,17 +592,23 @@ private fun EpisodeProgressButton(
             containerColor = if (active) OnBackgroundDark else GrayOverlay,
             contentColor = if (active) BackgroundDark else OnBackgroundDark,
         ),
-        contentPadding = PaddingValues(0.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp),
         modifier = modifier
-            .size(48.dp)
+            .height(48.dp)
             .clip(CircleShape)
             .onFocusChanged { focused = it.isFocused }
             .semantics { this.contentDescription = contentDescription },
     ) {
+        Icon(
+            imageVector = Icons.Filled.Pause,
+            contentDescription = null,
+            modifier = Modifier.size(24.dp),
+        )
         Text(
             text = "$progress%",
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.titleLarge,
             maxLines = 1,
+            modifier = Modifier.padding(start = 8.dp),
         )
     }
 }
