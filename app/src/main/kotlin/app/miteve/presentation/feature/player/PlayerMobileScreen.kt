@@ -1,6 +1,8 @@
 package app.miteve.presentation.feature.player
 
 import android.app.Activity
+import android.app.PictureInPictureParams
+import android.util.Rational
 import android.content.pm.ActivityInfo
 import android.os.Handler
 import android.os.Looper
@@ -14,6 +16,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -35,6 +39,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
@@ -42,6 +47,7 @@ import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PictureInPicture
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.Settings
@@ -61,7 +67,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -216,6 +221,7 @@ private fun PlayerMobileReady(
     reloading: Boolean = false,
 ) {
     val player = state.player
+    val context = LocalContext.current
     var posMs by remember(player) { mutableStateOf(player?.currentPosition ?: 0L) }
     var durMs by remember(player) { mutableStateOf(player?.duration?.takeIf { it > 0 } ?: 0L) }
     var videoH by remember(player) { mutableStateOf(player?.videoFormat?.height ?: 0) }
@@ -359,7 +365,11 @@ private fun PlayerMobileReady(
     }
 
     val shownPosMs = scrubMs ?: posMs
-    val overlayAlpha = if (controlsVisible) 1f else 0f
+    // Los subtítulos bajan suave con los controles.
+    val subBottom by animateDpAsState(
+        targetValue = if (controlsVisible) 132.dp else 16.dp,
+        label = "subBottom",
+    )
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -396,14 +406,19 @@ private fun PlayerMobileReady(
         )
         if (!state.ended) {
             // ── TOP BAR sin scrim, pegada arriba: volver + píldora + título ──
+            AnimatedVisibility(
+                visible = controlsVisible,
+                enter = fadeIn() + slideInVertically { -it },
+                exit = fadeOut() + slideOutVertically { -it },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(
                         horizontal = MiteveDimens.ScreenPaddingPhone,
                         vertical = 8.dp,
-                    )
-                    .alpha(overlayAlpha),
+                    ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onBack) {
@@ -447,6 +462,7 @@ private fun PlayerMobileReady(
                         }
                     }
                 }
+            }
             }
             // ── SKIP anclado a la derecha sobre la seekbar, fuera del auto-hide ──
             if (showSkip || showRecap || showCredits) {
@@ -494,20 +510,24 @@ private fun PlayerMobileReady(
                     }
                 }
             }
-            // ── BOTTOM pegado abajo: degradado + controles solo si visibles ──
-            if (controlsVisible) {
-                // Cerrar el panel de calidad tocando fuera de él.
-                if (showQuality) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clickable(
-                                indication = null,
-                                interactionSource = remember { MutableInteractionSource() },
-                            ) { showQuality = false },
-                    )
-                }
-                // Velo a pantalla completa: sin corte visual abajo.
+            // ── BOTTOM animado: velo + controles con entrada/salida ──
+            // Cerrar el panel de calidad tocando fuera de él.
+            if (showQuality) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clickable(
+                            indication = null,
+                            interactionSource = remember { MutableInteractionSource() },
+                        ) { showQuality = false },
+                )
+            }
+            // Velo a pantalla completa: sin corte visual abajo.
+            AnimatedVisibility(
+                visible = controlsVisible,
+                enter = fadeIn(),
+                exit = fadeOut(),
+            ) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -518,9 +538,17 @@ private fun PlayerMobileReady(
                             ),
                         ),
                 )
+            }
+            AnimatedVisibility(
+                visible = controlsVisible,
+                enter = fadeIn() + slideInVertically { it },
+                exit = fadeOut() + slideOutVertically { it },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth(),
+            ) {
                 Column(
                     modifier = Modifier
-                        .align(Alignment.BottomCenter)
                         .fillMaxWidth()
                         .padding(
                             horizontal = MiteveDimens.ScreenPaddingPhone,
@@ -724,6 +752,28 @@ private fun PlayerMobileReady(
                             )
                         }
                     }
+                    // PiP manual entre siguiente capítulo y subtítulos.
+                    IconButton(
+                        onClick = {
+                            val act = context as? Activity
+                            if (state.isPlaying && act != null) {
+                                try {
+                                    act.enterPictureInPictureMode(
+                                        PictureInPictureParams.Builder()
+                                            .setAspectRatio(Rational(16, 9))
+                                            .build(),
+                                    )
+                                } catch (_: Exception) {
+                                }
+                            }
+                        },
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.PictureInPicture,
+                            contentDescription = "Picture in picture",
+                            tint = OnBackgroundDark,
+                        )
+                    }
                     IconButton(onClick = { onIntent(PlayerIntent.ToggleSubtitles) }) {
                         CcIcon(
                             enabled = state.subtitlesEnabled,
@@ -763,7 +813,7 @@ private fun PlayerMobileReady(
             }
             // Panel flotante sobre el seeker, con animación de apertura/cierre.
             AnimatedVisibility(
-                visible = showQuality,
+                visible = showQuality && controlsVisible,
                 enter = fadeIn() + expandVertically(expandFrom = Alignment.Bottom),
                 exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Bottom),
                 modifier = Modifier
@@ -791,7 +841,7 @@ private fun PlayerMobileReady(
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
                         .padding(horizontal = 32.dp)
-                        .padding(bottom = if (controlsVisible) 132.dp else 16.dp),
+                        .padding(bottom = subBottom),
                     contentAlignment = Alignment.BottomCenter,
                 ) {
                     Text(
