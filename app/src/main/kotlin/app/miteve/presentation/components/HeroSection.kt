@@ -1,6 +1,8 @@
 package app.miteve.presentation.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,20 +10,34 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.miteve.core.ui.components.MiteveCircleIconButton
 import app.miteve.core.ui.components.MiteveStars
 import app.miteve.core.ui.theme.BackgroundDark
+import app.miteve.core.ui.theme.Gray300
+import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.domain.model.Content
 import coil.compose.AsyncImage
 
@@ -32,6 +48,15 @@ fun HeroSection(
     onDetail: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val art = content.background.ifBlank { content.displayArtwork }
+    // Autoplay siempre silenciado al inicio; el tap del botón es el gesto
+    // del usuario que permite reactivar el audio (ver TvTrailerPlayer).
+    var muted by rememberSaveable { mutableStateOf(true) }
+    // "Más información": gris claro + letras negras en reposo y en foco.
+    val infoInteraction = remember { MutableInteractionSource() }
+    val infoPressed by infoInteraction.collectIsPressedAsState()
+    var infoFocused by remember { mutableStateOf(false) }
+    val infoActive = infoPressed || infoFocused
     Column(
         modifier = modifier.fillMaxWidth(),
     ) {
@@ -41,11 +66,18 @@ fun HeroSection(
                 .height(220.dp),
         ) {
             AsyncImage(
-                model = content.background.ifBlank { content.displayArtwork },
+                model = art,
                 contentDescription = content.title,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
+            if (content.trailer.isNotBlank()) {
+                TvTrailerPlayer(
+                    url = content.trailer,
+                    muted = muted,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
             // Degradado inferior estilo TV: funde el backdrop a BackgroundDark
             // para que ninguna cara/objeto del arte toque los botones.
             Box(
@@ -59,6 +91,22 @@ fun HeroSection(
                         ),
                     ),
             )
+            if (content.trailer.isNotBlank()) {
+                MiteveCircleIconButton(
+                    icon = if (muted) {
+                        Icons.AutoMirrored.Filled.VolumeOff
+                    } else {
+                        Icons.AutoMirrored.Filled.VolumeUp
+                    },
+                    contentDescription = if (muted) "Activar sonido" else "Silenciar",
+                    onClick = { muted = !muted },
+                    primary = false,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .statusBarsPadding()
+                        .padding(top = 8.dp, end = 16.dp),
+                )
+            }
         }
         Text(
             text = content.title,
@@ -106,8 +154,16 @@ fun HeroSection(
             ) {
                 Text(text = if (content.comingSoon) "Próximamente" else "Reproducir")
             }
-            OutlinedButton(
+            Button(
                 onClick = onDetail,
+                interactionSource = infoInteraction,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (infoActive) OnBackgroundDark else Gray300,
+                    contentColor = BackgroundDark,
+                    disabledContainerColor = Gray300.copy(alpha = 0.4f),
+                    disabledContentColor = BackgroundDark.copy(alpha = 0.6f),
+                ),
+                modifier = Modifier.onFocusChanged { infoFocused = it.isFocused },
             ) {
                 Text(text = "Más información")
             }
