@@ -495,7 +495,10 @@ private fun QualitySheet(
                 style = MaterialTheme.typography.titleLarge,
             )
             Text(text = "¿En qué calidad la descargamos?")
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
                 MitevePrimaryButton(
                     text = "Full HD 1080p",
                     onClick = { closeThen(onFullHd) },

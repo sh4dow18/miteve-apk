@@ -109,6 +109,10 @@ private fun HomeContent(
                         content = hero,
                         onPlay = { onPlay(hero.id) },
                         onDetail = { onOpenDetail(hero.id) },
+                        // Colchón bajo el hero: la primera fila solapa 32dp
+                        // hacia arriba; con estos 32dp el hueco visible
+                        // queda en 24dp como el resto de filas.
+                        modifier = Modifier.padding(bottom = 32.dp),
                     )
                 }
             }
