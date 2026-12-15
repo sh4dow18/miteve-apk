@@ -5,7 +5,7 @@ import javax.inject.Inject
 
 class ErrorHandler @Inject constructor() {
     fun userMessage(throwable: Throwable?): String = when (throwable) {
-        is IOException -> "No connection. Check your network and retry."
-        else -> throwable?.message?.takeIf { it.isNotBlank() } ?: "Something went wrong."
+        is IOException -> "Sin conexión. Revisa tu red e inténtalo de nuevo."
+        else -> "Algo salió mal. Inténtalo de nuevo."
     }
 }

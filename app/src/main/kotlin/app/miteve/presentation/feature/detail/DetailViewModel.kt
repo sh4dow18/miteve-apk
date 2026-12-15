@@ -78,6 +78,7 @@ class DetailViewModel @Inject constructor(
             }
             is DetailIntent.ConfirmQuality -> confirmQuality(intent.quality)
             is DetailIntent.DismissQuality -> _uiState.update { it.copy(qualityPicker = null) }
+            is DetailIntent.MessageConsumed -> _uiState.update { it.copy(message = null) }
             is DetailIntent.DownloadSeason -> downloadSeason()
             is DetailIntent.DownloadRange -> downloadRange(intent.from, intent.to)
             is DetailIntent.PauseDownload -> pauseDl(intent.key)
@@ -253,8 +254,17 @@ class DetailViewModel @Inject constructor(
                 } catch (_: Exception) {
                 }
             }
-            if (blocked > 0) {
-                _uiState.update { it.copy(message = "Cuota de descargas llena. Libera espacio o aumenta la cuota en Descargas.") }
+            val total = season.episodes.size
+            if (total == 0) return@launch
+            val queued = total - blocked
+            _uiState.update {
+                it.copy(
+                    message = if (blocked > 0) {
+                        "Cuota de descargas llena. Libera espacio o aumenta la cuota en Descargas."
+                    } else {
+                        "$queued de $total en cola"
+                    },
+                )
             }
         }
     }
@@ -265,8 +275,9 @@ class DetailViewModel @Inject constructor(
             val season = _uiState.value.currentSeason ?: return@launch
             val lo = minOf(from, to).coerceAtLeast(1)
             val hi = maxOf(from, to)
+            val episodes = season.episodes.filter { it.episodeNumber in lo..hi }
             var blocked = 0
-            season.episodes.filter { it.episodeNumber in lo..hi }.forEach { ep ->
+            episodes.forEach { ep ->
                 try {
                     when (
                         val r = enqueueEpisode(
@@ -286,8 +297,16 @@ class DetailViewModel @Inject constructor(
                 } catch (_: Exception) {
                 }
             }
-            if (blocked > 0) {
-                _uiState.update { it.copy(message = "Cuota de descargas llena. Libera espacio o aumenta la cuota en Descargas.") }
+            if (episodes.isEmpty()) return@launch
+            val queued = episodes.size - blocked
+            _uiState.update {
+                it.copy(
+                    message = if (blocked > 0) {
+                        "Cuota de descargas llena. Libera espacio o aumenta la cuota en Descargas."
+                    } else {
+                        "$queued de ${episodes.size} en cola"
+                    },
+                )
             }
         }
     }

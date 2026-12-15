@@ -64,6 +64,9 @@ sealed interface DetailIntent {
 
     data object DismissQuality : DetailIntent
 
+    /** El mensaje ya se mostró (snackbar una sola vez). */
+    data object MessageConsumed : DetailIntent
+
     data object DownloadSeason : DetailIntent
 
     data class DownloadRange(val from: Int, val to: Int) : DetailIntent

@@ -118,6 +118,8 @@ private fun DetailContent(
         val msg = state.message
         if (msg != null && state.content != null) {
             snackbarHostState.showSnackbar(msg)
+            // Un solo uso: sin esto el snackbar reaparece en cada recomposición.
+            onIntent(DetailIntent.MessageConsumed)
         }
     }
     when {
@@ -408,13 +410,11 @@ private fun DetailContent(
                     onDismissRequest = { onIntent(DetailIntent.DismissQuality) },
                     title = { Text(text = "Calidad de descarga") },
                     text = {
-                        Text(
-                            text = "Full HD descarga todas las variantes; SD solo la variante ≤720p.",
-                        )
+                        Text(text = "¿En qué calidad la descargamos?")
                     },
                     confirmButton = {
                         MitevePrimaryButton(
-                            text = "Full HD",
+                            text = "Full HD 1080p",
                             onClick = { onIntent(DetailIntent.ConfirmQuality(DOWNLOAD_QUALITY_FULL_HD)) },
                         )
                     },
