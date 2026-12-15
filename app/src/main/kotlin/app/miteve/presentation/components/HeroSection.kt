@@ -113,6 +113,7 @@ fun HeroSection(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )
         Row(
+            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(horizontal = 16.dp),
         ) {
             MiteveStars(rating = content.rating)
