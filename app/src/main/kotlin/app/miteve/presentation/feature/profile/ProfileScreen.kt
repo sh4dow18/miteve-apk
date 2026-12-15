@@ -41,9 +41,6 @@ import app.miteve.core.ui.theme.MiteveMobileTypography
 import app.miteve.core.ui.theme.MiteveTheme
 import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.theme.SurfaceVariantDark
-import app.miteve.presentation.navigation.ROUTE_APP_INFO
-import app.miteve.presentation.navigation.ROUTE_BUG
-import app.miteve.presentation.navigation.ROUTE_FAQ
 import app.miteve.presentation.navigation.ROUTE_HOME
 import app.miteve.presentation.navigation.ROUTE_SUGGEST
 import app.miteve.presentation.navigation.ROUTE_SWITCH
@@ -157,15 +154,6 @@ private fun ProfileContent(
                         onCheckedChange = { onIntent(ProfileIntent.Analytics(it)) },
                     )
                     Text(text = "Compartir datos de diagnóstico", style = MaterialTheme.typography.bodyMedium)
-                }
-                TextButton(onClick = { onOpen(ROUTE_FAQ) }, modifier = Modifier.fillMaxWidth()) {
-                    Text(text = "Preguntas frecuentes")
-                }
-                TextButton(onClick = { onOpen(ROUTE_APP_INFO) }, modifier = Modifier.fillMaxWidth()) {
-                    Text(text = "Acerca de Miteve")
-                }
-                TextButton(onClick = { onOpen(ROUTE_BUG) }, modifier = Modifier.fillMaxWidth()) {
-                    Text(text = "Reportar un bug")
                 }
                 TextButton(onClick = { onOpen(ROUTE_SUGGEST) }, modifier = Modifier.fillMaxWidth()) {
                     Text(text = "Sugerir contenido")

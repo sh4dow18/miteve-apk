@@ -14,9 +14,7 @@ import androidx.navigation.navDeepLink
 import app.miteve.core.ui.components.MiteveLoading
 import app.miteve.core.ui.components.MiteveLoadingTv
 import app.miteve.domain.session.Session
-import app.miteve.presentation.feature.appinfo.AppInfoScreen
 import app.miteve.presentation.feature.appinfo.AppInfoTvScreen
-import app.miteve.presentation.feature.bugreport.BugScreen
 import app.miteve.presentation.feature.bugreport.BugTvScreen
 import app.miteve.presentation.feature.browse.BrowseScreen
 import app.miteve.presentation.feature.browse.BrowseTvScreen
@@ -24,7 +22,6 @@ import app.miteve.presentation.feature.detail.DetailScreen
 import app.miteve.presentation.feature.detail.DetailTvScreen
 import app.miteve.presentation.feature.downloads.DownloadsScreen
 import app.miteve.presentation.feature.downloads.DownloadsTvScreen
-import app.miteve.presentation.feature.faq.FaqScreen
 import app.miteve.presentation.feature.faq.FaqTvScreen
 import app.miteve.presentation.feature.genre.GenreScreen
 import app.miteve.presentation.feature.genre.GenreTvScreen
@@ -128,15 +125,11 @@ fun MiteveNavGraph(
         composable(ROUTE_FAQ) {
             if (isTv) {
                 FaqTvScreen()
-            } else {
-                FaqScreen()
             }
         }
         composable(ROUTE_APP_INFO) {
             if (isTv) {
                 AppInfoTvScreen()
-            } else {
-                AppInfoScreen()
             }
         }
         guardedComposable(
@@ -149,8 +142,6 @@ fun MiteveNavGraph(
         ) {
             if (isTv) {
                 BugTvScreen()
-            } else {
-                BugScreen()
             }
         }
         guardedComposable(

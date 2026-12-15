@@ -1,12 +1,9 @@
 package app.miteve.presentation.navigation
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Help
 import androidx.compose.material.icons.automirrored.filled.Login
-import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Movie
@@ -128,28 +125,6 @@ val PROFILE_DESTINATION = AppDestination(
     requiresAuth = true,
 )
 
-val FAQ_DESTINATION = AppDestination(
-    route = ROUTE_FAQ,
-    label = "FAQ",
-    icon = Icons.AutoMirrored.Filled.Help,
-    showInBottomBar = false,
-)
-
-val INFO_DESTINATION = AppDestination(
-    route = ROUTE_APP_INFO,
-    label = "Info",
-    icon = Icons.Filled.Info,
-    showInBottomBar = false,
-)
-
-val BUG_DESTINATION = AppDestination(
-    route = ROUTE_BUG,
-    label = "Reportar Bug",
-    icon = Icons.Filled.BugReport,
-    showInBottomBar = false,
-    requiresAuth = true,
-)
-
 val SUGGEST_DESTINATION = AppDestination(
     route = ROUTE_SUGGEST,
     label = "Sugerir",
@@ -171,9 +146,6 @@ val MORE_SHEET_ROUTES = setOf(
     ROUTE_PROFILE,
     ROUTE_PROFILE_DETAIL,
     ROUTE_SUGGEST,
-    ROUTE_FAQ,
-    ROUTE_APP_INFO,
-    ROUTE_BUG,
 )
 
 /** Ítems de la hoja "+Más": destinos ya definidos y navegables. */
@@ -186,9 +158,6 @@ val MORE_SHEET_DESTINATIONS = listOf(
     ),
     PROFILE_DESTINATION,
     SUGGEST_DESTINATION,
-    FAQ_DESTINATION,
-    INFO_DESTINATION,
-    BUG_DESTINATION,
 )
 
 val LOGIN_DESTINATION = AppDestination(
