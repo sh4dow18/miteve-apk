@@ -1,6 +1,10 @@
 package app.miteve.presentation
 
 import android.content.Intent
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -14,19 +18,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import app.miteve.core.network.rememberIsOnline
+import app.miteve.core.ui.components.MiteveLoading
+import app.miteve.core.ui.components.MiteveLoadingTv
+import app.miteve.core.ui.theme.BackgroundDark
 import app.miteve.presentation.components.MiteveBottomBar
 import app.miteve.presentation.components.MiteveMoreSheet
 import app.miteve.presentation.components.MiteveRailTv
-import app.miteve.presentation.feature.maintenance.MaintenanceViewModel
 import app.miteve.presentation.feature.profiles.ProfilesViewModel
-import app.miteve.presentation.feature.update.UpdateScreen
-import app.miteve.presentation.feature.update.UpdateTvScreen
+import app.miteve.presentation.feature.update.UpdateCheckScreen
+import app.miteve.presentation.feature.update.UpdateCheckTvScreen
 import app.miteve.presentation.feature.update.UpdateViewModel
 import app.miteve.presentation.navigation.BOTTOM_BAR_DESTINATIONS
 import app.miteve.presentation.navigation.MORE_SHEET_ROUTES
@@ -41,54 +47,45 @@ import app.miteve.presentation.navigation.ROUTE_PLAYER
 import app.miteve.presentation.navigation.ROUTE_REGISTER
 import app.miteve.presentation.navigation.ROUTE_SWITCH
 import app.miteve.presentation.session.SessionViewModel
+import app.miteve.presentation.startup.StartupGateState
+import app.miteve.presentation.startup.StartupViewModel
 
 @Composable
 fun MiteveApp(
     isTv: Boolean,
     deepLinkIntent: Intent?,
     sessionViewModel: SessionViewModel = hiltViewModel(),
-    maintenanceViewModel: MaintenanceViewModel = hiltViewModel(),
     profilesViewModel: ProfilesViewModel = hiltViewModel(),
     updateViewModel: UpdateViewModel = hiltViewModel(),
+    startupViewModel: StartupViewModel = hiltViewModel(),
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val sessionState by sessionViewModel.uiState.collectAsStateWithLifecycle()
     val profilesState by profilesViewModel.uiState.collectAsStateWithLifecycle()
     val updateState by updateViewModel.uiState.collectAsStateWithLifecycle()
-    val isOnline = rememberIsOnline()
+    val gateState by startupViewModel.state.collectAsStateWithLifecycle()
     var profilePickerChecked by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        startupViewModel.start()
+    }
     LaunchedEffect(sessionViewModel.deniedEvent) {
         sessionViewModel.deniedEvent.collect { message ->
             snackbarHostState.showSnackbar(message)
         }
     }
     val navController = rememberNavController()
-    LaunchedEffect(deepLinkIntent) {
-        if (deepLinkIntent != null) {
+    val pendingUpdate = (gateState as? StartupGateState.UpdateRequired)?.update
+    LaunchedEffect(pendingUpdate) {
+        if (pendingUpdate != null) {
+            updateViewModel.onUpdateAvailable(pendingUpdate)
+        }
+    }
+    // Deep links only after the startup gate passes; checks always run first.
+    LaunchedEffect(deepLinkIntent, gateState) {
+        if (gateState == StartupGateState.Ready && deepLinkIntent != null) {
             val handled = navController.handleDeepLink(deepLinkIntent)
             if (!handled) {
                 navController.navigate(ROUTE_NOT_FOUND)
-            }
-        }
-    }
-    // Update check runs in parallel with startupCheck, before profile-picker navigation.
-    LaunchedEffect(Unit) {
-        updateViewModel.checkForUpdate()
-    }
-    LaunchedEffect(Unit) {
-        if (!isOnline) {
-            navController.navigate(ROUTE_OFFLINE) {
-                popUpTo(ROUTE_HOME) {
-                    inclusive = true
-                }
-            }
-        } else {
-            maintenanceViewModel.startupCheck {
-                navController.navigate(ROUTE_MAINTENANCE) {
-                    popUpTo(navController.graph.startDestinationId) {
-                        inclusive = true
-                    }
-                }
             }
         }
     }
@@ -96,15 +93,14 @@ fun MiteveApp(
     // pasa por el selector de perfil (aunque ya hubiera uno activo). Los
     // deep links se respetan para no romper la entrada directa a contenido.
     LaunchedEffect(
+        gateState,
         sessionState.isReady,
         sessionState.session.isLoggedIn,
         profilesState.profiles.size,
-        updateState.checking,
-        updateState.update,
+        deepLinkIntent,
     ) {
-        if (!profilePickerChecked &&
-            !updateState.checking &&
-            updateState.update == null &&
+        if (gateState == StartupGateState.Ready &&
+            !profilePickerChecked &&
             sessionState.isReady &&
             sessionState.session.isLoggedIn &&
             profilesState.profiles.size > 1 &&
@@ -114,111 +110,161 @@ fun MiteveApp(
             navController.navigate(ROUTE_SWITCH) { launchSingleTop = true }
         }
     }
-    // Mandatory update: blocks the whole app (no NavHost, bottom bar or rail).
-    if (updateState.update != null) {
-        if (isTv) {
-            UpdateTvScreen()
-        } else {
-            UpdateScreen()
-        }
-        return
-    }
-    val backStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = backStackEntry?.destination?.route
-    var showMoreSheet by remember { mutableStateOf(false) }
-    // Bottom bar: 4 frecuentes + "+Más" (Sugerir, Descargas, Perfil y Cuenta
-    // viven en la hoja). TV usa el rail, intacto.
-    val barDestinations = BOTTOM_BAR_DESTINATIONS.take(4)
-    val moreSelected = currentRoute in MORE_SHEET_ROUTES ||
-        currentRoute?.startsWith("profile/") == true
-    val navigateFromBar: (String) -> Unit = { route ->
-        navController.navigate(route) {
-            popUpTo(navController.graph.startDestinationId) {
-                saveState = true
-            }
-            launchSingleTop = true
-            restoreState = true
-        }
-    }
-    val isFullscreen = currentRoute == ROUTE_PLAYER ||
-        currentRoute == ROUTE_DETAIL ||
-        currentRoute == ROUTE_LOGIN ||
-        currentRoute == ROUTE_REGISTER ||
-        currentRoute == ROUTE_SWITCH ||
-        currentRoute == ROUTE_MAINTENANCE ||
-        currentRoute == ROUTE_OFFLINE ||
-        currentRoute == ROUTE_NOT_FOUND
-    // Nav global móvil: visible en todo el contenido (detalle, browse,
-    // género, buscar, sugerir, descargas, perfiles, cuenta); oculta solo en
-    // el player y en flujos pre-sesión/sistema (login, registro, switch,
-    // maintenance, not-found: sin sesión los tabs rebotan en guards y esas
-    // pantallas tienen su propio flujo). TV intacta: usa isFullscreen.
-    val hideBottomBar = currentRoute == ROUTE_PLAYER ||
-        currentRoute == ROUTE_LOGIN ||
-        currentRoute == ROUTE_REGISTER ||
-        currentRoute == ROUTE_SWITCH ||
-        currentRoute == ROUTE_MAINTENANCE ||
-        currentRoute == ROUTE_OFFLINE ||
-        currentRoute == ROUTE_NOT_FOUND
-
-    Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        bottomBar = {
-            if (!isTv && !hideBottomBar) {
-                MiteveBottomBar(
-                    destinations = barDestinations,
-                    currentRoute = currentRoute,
-                    onNavigate = navigateFromBar,
-                    moreSelected = moreSelected,
-                    onMore = { showMoreSheet = true },
-                )
-            }
-            if (!isTv && showMoreSheet) {
-                MiteveMoreSheet(
-                    onNavigate = navigateFromBar,
-                    onDismiss = { showMoreSheet = false },
-                    profileId = sessionState.session.profile?.id,
-                )
-            }
-        },
-    ) { padding ->
-        if (isTv) {
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-            ) {
-                if (!isFullscreen) {
-                    MiteveRailTv(
-                        currentRoute = currentRoute,
-                        session = sessionState.session,
-                        onNavigate = { route -> navController.navigate(route) {
-                            popUpTo(navController.graph.startDestinationId) {
-                                saveState = true
-                            }
-                            launchSingleTop = true
-                            restoreState = true
-                        } },
+    // Startup gate: ordered connectivity -> update -> backend health checks.
+    // The splash stays on screen during the silent checks; the update screen
+    // appears only when an update is required. That screen blocks the whole
+    // app (no NavHost, bottom bar or rail); the user cannot skip the update.
+    Crossfade(
+        targetState = gateState,
+        animationSpec = tween(durationMillis = 300),
+        label = "startupGate",
+    ) { gate ->
+        when (gate) {
+            StartupGateState.Checking -> StartupLoading(isTv = isTv)
+            is StartupGateState.UpdateRequired -> {
+                if (isTv) {
+                    UpdateCheckTvScreen(
+                        update = gate.update,
+                        updateState = updateState,
+                        onIntent = updateViewModel::onIntent,
+                    )
+                } else {
+                    UpdateCheckScreen(
+                        update = gate.update,
+                        updateState = updateState,
+                        onIntent = updateViewModel::onIntent,
                     )
                 }
-                MiteveNavGraph(
-                    navController = navController,
-                    isTv = true,
-                    session = sessionState.session,
-                    sessionReady = sessionState.isReady,
-                    onGuardDenied = sessionViewModel::deny,
-                    modifier = Modifier.weight(1f),
-                )
             }
+            else -> {
+                val startDestination = when (gate) {
+                    StartupGateState.Offline -> ROUTE_OFFLINE
+                    StartupGateState.Maintenance -> ROUTE_MAINTENANCE
+                    else -> ROUTE_HOME
+                }
+                val backStackEntry by navController.currentBackStackEntryAsState()
+                val currentRoute = backStackEntry?.destination?.route
+                // Nav bloqueada solo mientras se muestra la propia pantalla del
+                // gate; al recuperar (home) o ir a descargas el nav vuelve.
+                val gateBlocksNav =
+                    (gate is StartupGateState.Offline && currentRoute == ROUTE_OFFLINE) ||
+                        (gate is StartupGateState.Maintenance &&
+                            currentRoute == ROUTE_MAINTENANCE)
+                var showMoreSheet by remember { mutableStateOf(false) }
+                // Bottom bar: 4 frecuentes + "+Más" (Sugerir, Descargas, Perfil y Cuenta
+                // viven en la hoja). TV usa el rail, intacto.
+                val barDestinations = BOTTOM_BAR_DESTINATIONS.take(4)
+                val moreSelected = currentRoute in MORE_SHEET_ROUTES ||
+                    currentRoute?.startsWith("profile/") == true
+                val navigateFromBar: (String) -> Unit = { route ->
+                    navController.navigate(route) {
+                        popUpTo(ROUTE_HOME) {
+                            saveState = true
+                        }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                }
+                val isFullscreen = currentRoute == ROUTE_PLAYER ||
+                    currentRoute == ROUTE_DETAIL ||
+                    currentRoute == ROUTE_LOGIN ||
+                    currentRoute == ROUTE_REGISTER ||
+                    currentRoute == ROUTE_SWITCH ||
+                    currentRoute == ROUTE_MAINTENANCE ||
+                    currentRoute == ROUTE_OFFLINE ||
+                    currentRoute == ROUTE_NOT_FOUND
+                // Nav global móvil: visible en todo el contenido (detalle, browse,
+                // género, buscar, sugerir, descargas, perfiles, cuenta); oculta solo en
+                // el player y en flujos pre-sesión/sistema (login, registro, switch,
+                // maintenance, not-found: sin sesión los tabs rebotan en guards y esas
+                // pantallas tienen su propio flujo). TV intacta: usa isFullscreen.
+                val hideBottomBar = currentRoute == ROUTE_PLAYER ||
+                    currentRoute == ROUTE_LOGIN ||
+                    currentRoute == ROUTE_REGISTER ||
+                    currentRoute == ROUTE_SWITCH ||
+                    currentRoute == ROUTE_MAINTENANCE ||
+                    currentRoute == ROUTE_OFFLINE ||
+                    currentRoute == ROUTE_NOT_FOUND
+
+                Scaffold(
+                    snackbarHost = { SnackbarHost(snackbarHostState) },
+                    bottomBar = {
+                        if (!isTv && currentRoute != null && !hideBottomBar && !gateBlocksNav) {
+                            MiteveBottomBar(
+                                destinations = barDestinations,
+                                currentRoute = currentRoute,
+                                onNavigate = navigateFromBar,
+                                moreSelected = moreSelected,
+                                onMore = { showMoreSheet = true },
+                            )
+                        }
+                        if (!isTv && showMoreSheet) {
+                            MiteveMoreSheet(
+                                onNavigate = navigateFromBar,
+                                onDismiss = { showMoreSheet = false },
+                                profileId = sessionState.session.profile?.id,
+                            )
+                        }
+                    },
+                ) { padding ->
+                    if (isTv) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(padding),
+                        ) {
+                            if (currentRoute != null && !isFullscreen && !gateBlocksNav) {
+                                MiteveRailTv(
+                                    currentRoute = currentRoute,
+                                    session = sessionState.session,
+                                    onNavigate = { route -> navController.navigate(route) {
+                                        popUpTo(ROUTE_HOME) {
+                                            saveState = true
+                                        }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    } },
+                                )
+                            }
+                            MiteveNavGraph(
+                                navController = navController,
+                                isTv = true,
+                                session = sessionState.session,
+                                sessionReady = sessionState.isReady,
+                                onGuardDenied = sessionViewModel::deny,
+                                startDestination = startDestination,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    } else {
+                        MiteveNavGraph(
+                            navController = navController,
+                            isTv = false,
+                            session = sessionState.session,
+                            sessionReady = sessionState.isReady,
+                            onGuardDenied = sessionViewModel::deny,
+                            startDestination = startDestination,
+                            modifier = Modifier.padding(padding),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StartupLoading(isTv: Boolean) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(BackgroundDark),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (isTv) {
+            MiteveLoadingTv()
         } else {
-            MiteveNavGraph(
-                navController = navController,
-                isTv = false,
-                session = sessionState.session,
-                sessionReady = sessionState.isReady,
-                onGuardDenied = sessionViewModel::deny,
-                modifier = Modifier.padding(padding),
-            )
+            MiteveLoading()
         }
     }
 }

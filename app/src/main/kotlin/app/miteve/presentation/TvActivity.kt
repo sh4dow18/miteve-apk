@@ -14,6 +14,19 @@ import dagger.hilt.android.AndroidEntryPoint
 class TvActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Simétrico a MobileActivity: en teléfono, TvActivity no debe quedar
+        // como ventana de TV; redirigir a MobileActivity.
+        if (!isTvDevice(this)) {
+            startActivity(
+                Intent(this, MobileActivity::class.java).apply {
+                    action = intent.action
+                    data = intent.data
+                    putExtras(intent)
+                },
+            )
+            finish()
+            return
+        }
         // La app siempre se mantiene despierta (sin sleep ni salvapantallas)
         // mientras esté en primer plano, en phone y en TV.
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)

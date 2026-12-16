@@ -34,17 +34,4 @@ class MaintenanceViewModel @Inject constructor(
         }
     }
 
-    fun startupCheck(onUnhealthy: () -> Unit) {
-        viewModelScope.launch {
-            val ok = try {
-                checkHealth()
-            } catch (_: Exception) {
-                false
-            }
-            _uiState.update { it.copy(healthy = ok) }
-            if (!ok) {
-                onUnhealthy()
-            }
-        }
-    }
 }

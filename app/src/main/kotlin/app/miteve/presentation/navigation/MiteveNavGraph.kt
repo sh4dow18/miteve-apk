@@ -1,5 +1,9 @@
 package app.miteve.presentation.navigation
 
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
@@ -53,6 +57,11 @@ import app.miteve.presentation.feature.series.SeriesTvScreen
 import app.miteve.presentation.feature.suggest.SuggestScreen
 import app.miteve.presentation.feature.suggest.SuggestTvScreen
 
+private val navFadeSpec = tween<Float>(
+    durationMillis = 250,
+    easing = LinearOutSlowInEasing,
+)
+
 @Composable
 fun MiteveNavGraph(
     navController: NavHostController,
@@ -60,12 +69,17 @@ fun MiteveNavGraph(
     session: Session,
     sessionReady: Boolean,
     onGuardDenied: (String) -> Unit,
+    startDestination: String = ROUTE_HOME,
     modifier: Modifier = Modifier,
 ) {
     NavHost(
         navController = navController,
-        startDestination = ROUTE_HOME,
+        startDestination = startDestination,
         modifier = modifier,
+        enterTransition = { fadeIn(animationSpec = navFadeSpec) },
+        exitTransition = { fadeOut(animationSpec = navFadeSpec) },
+        popEnterTransition = { fadeIn(animationSpec = navFadeSpec) },
+        popExitTransition = { fadeOut(animationSpec = navFadeSpec) },
     ) {
         composable(ROUTE_HOME) {
             if (isTv) {
@@ -112,13 +126,13 @@ fun MiteveNavGraph(
         composable(ROUTE_NOT_FOUND) {
             if (isTv) {
                 NotFoundTvScreen(
-                    onHome = { navController.navigate(ROUTE_HOME) { popUpTo(navController.graph.startDestinationId) } },
+                    onHome = { navController.navigate(ROUTE_HOME) { popUpTo(ROUTE_HOME) } },
                     onSearch = { navController.navigate(ROUTE_SEARCH) },
                     onBack = { navController.popBackStack() },
                 )
             } else {
                 NotFoundScreen(
-                    onHome = { navController.navigate(ROUTE_HOME) { popUpTo(navController.graph.startDestinationId) } },
+                    onHome = { navController.navigate(ROUTE_HOME) { popUpTo(ROUTE_HOME) } },
                     onSearch = { navController.navigate(ROUTE_SEARCH) },
                     onBack = { navController.popBackStack() },
                 )
@@ -438,12 +452,12 @@ private fun NavGraphBuilder.guardedComposable(
             if (!allowed) {
                 if (needsAuth && !session.isLoggedIn) {
                     navController.navigate(ROUTE_LOGIN) {
-                        popUpTo(navController.graph.startDestinationId)
+                        popUpTo(ROUTE_HOME)
                     }
                 } else {
                     onGuardDenied("Admin access required")
                     navController.navigate(ROUTE_HOME) {
-                        popUpTo(navController.graph.startDestinationId)
+                        popUpTo(ROUTE_HOME)
                         launchSingleTop = true
                     }
                 }

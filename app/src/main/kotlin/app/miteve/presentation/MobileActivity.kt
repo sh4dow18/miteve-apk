@@ -23,6 +23,20 @@ class MobileActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // En TV, la entrada por LAUNCHER (p. ej. el "Abrir" del instalador tras
+        // un update) resolvería MobileActivity y su ventana quedaría en formato
+        // teléfono: redirigir siempre a TvActivity en dispositivos TV.
+        if (isTvDevice(this)) {
+            startActivity(
+                Intent(this, TvActivity::class.java).apply {
+                    action = intent.action
+                    data = intent.data
+                    putExtras(intent)
+                },
+            )
+            finish()
+            return
+        }
         // La app siempre se mantiene despierta (sin sleep ni salvapantallas)
         // mientras esté en primer plano, en phone y en TV.
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)

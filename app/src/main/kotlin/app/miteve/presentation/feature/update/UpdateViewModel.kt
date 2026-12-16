@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import app.miteve.domain.model.UpdateCheckResult
 import app.miteve.domain.model.UpdateDownloadStatus
 import app.miteve.domain.repository.UpdateInstaller
-import app.miteve.domain.usecase.CheckUpdateUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -18,7 +17,6 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class UpdateUiState(
-    val checking: Boolean = true,
     val update: UpdateCheckResult.UpdateAvailable? = null,
     val downloading: Boolean = false,
     val downloaded: Boolean = false,
@@ -37,36 +35,24 @@ internal fun updateButtonText(state: UpdateUiState): String = when {
     else -> "Descargar e instalar"
 }
 
+internal fun updateStatusPillText(state: UpdateUiState): String = when {
+    state.downloading -> "Descargando actualización"
+    state.downloaded -> "Instalando actualización"
+    state.error != null -> "Actualización pendiente"
+    else -> "Actualización requerida"
+}
+
 @HiltViewModel
 class UpdateViewModel @Inject constructor(
-    private val checkUpdate: CheckUpdateUseCase,
     private val installer: UpdateInstaller,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(UpdateUiState())
     val uiState: StateFlow<UpdateUiState> = _uiState.asStateFlow()
 
-    private var checked = false
     private var downloadJob: Job? = null
 
-    fun checkForUpdate() {
-        if (checked) return
-        checked = true
-        viewModelScope.launch {
-            val result = try {
-                checkUpdate()
-            } catch (_: Exception) {
-                UpdateCheckResult.Unknown
-            }
-            _uiState.update { state ->
-                when (result) {
-                    is UpdateCheckResult.UpdateAvailable ->
-                        state.copy(checking = false, update = result)
-                    UpdateCheckResult.UpToDate,
-                    UpdateCheckResult.Unknown,
-                    -> state.copy(checking = false)
-                }
-            }
-        }
+    fun onUpdateAvailable(update: UpdateCheckResult.UpdateAvailable) {
+        _uiState.update { it.copy(update = update) }
     }
 
     fun onIntent(intent: UpdateIntent) {

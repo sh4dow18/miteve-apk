@@ -28,11 +28,15 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import app.miteve.core.network.rememberIsOnline
 import app.miteve.core.ui.theme.BackgroundDark
 import app.miteve.core.ui.theme.MaintenanceTextGray
 import app.miteve.core.ui.theme.MiteveTheme
+import java.net.InetSocketAddress
+import java.net.Socket
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 
 @Composable
 fun OfflineScreen(
@@ -115,23 +119,40 @@ fun OfflineScreen(
 }
 
 /**
- * Auto-salida al recuperar red: reutiliza el health-check de mantenimiento.
+ * Auto-salida al recuperar red: re-proba la conectividad activamente (TCP a 8.8.8.8:53)
+ * y reutiliza el health-check de mantenimiento.
  * Si el servidor responde → onHealthy (home); si sigue caído → onServerDown
  * (mantenimiento).
  */
+// La sonda activa reemplaza a ConnectivityObserver: sus caps VALIDATED pueden estar
+// obsoletas (valor inicial del StateFlow, wifi virtual del emulador) y sacaban de la
+// pantalla offline sin conexión real.
 @Composable
 internal fun OfflineAutoExit(
     viewModel: MaintenanceViewModel,
     onHealthy: () -> Unit,
     onServerDown: () -> Unit,
 ) {
-    val isOnline = rememberIsOnline()
-    LaunchedEffect(isOnline) {
-        if (!isOnline) return@LaunchedEffect
-        viewModel.check(onHealthy)
-        val state = viewModel.uiState.first { !it.checking && it.healthy != null }
-        if (state.healthy == false) {
-            onServerDown()
+    LaunchedEffect(Unit) {
+        while (true) {
+            val online = withContext(Dispatchers.IO) {
+                try {
+                    Socket().use { it.connect(InetSocketAddress("8.8.8.8", 53), 2500) }
+                    true
+                } catch (e: Exception) {
+                    false
+                }
+            }
+            if (!online) {
+                delay(4000)
+                continue
+            }
+            viewModel.check(onHealthy)
+            val state = viewModel.uiState.first { !it.checking && it.healthy != null }
+            if (state.healthy == false) {
+                onServerDown()
+            }
+            break
         }
     }
 }

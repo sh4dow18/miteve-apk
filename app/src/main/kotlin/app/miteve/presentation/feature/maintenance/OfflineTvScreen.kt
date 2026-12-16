@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.SignalWifiOff
@@ -55,50 +53,45 @@ fun OfflineTvScreen(
             .clipToBounds(),
     ) {
         MaintenanceGlow(diameter = 720.dp, modifier = Modifier.align(Alignment.Center))
-        MaintenanceLogo(
-            height = 64.dp,
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = 40.dp),
-        )
         Column(
             modifier = Modifier
                 .align(Alignment.Center)
                 .tvSafeArea()
-                .verticalScroll(rememberScrollState())
-                .padding(vertical = 8.dp)
+                .padding(vertical = 4.dp)
                 .widthIn(max = 560.dp)
                 .fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            MaintenanceLogo(height = 52.dp)
+            Spacer(Modifier.height(12.dp))
             MaintenanceIconCircle(
                 icon = Icons.Filled.SignalWifiOff,
-                circleSize = 112.dp,
-                iconSize = 56.dp,
-                elevation = 20.dp,
+                circleSize = 68.dp,
+                iconSize = 34.dp,
+                elevation = 12.dp,
             )
-            Spacer(Modifier.height(32.dp))
+            Spacer(Modifier.height(16.dp))
             Text(
                 text = "Sin conexión",
                 color = Color.White,
-                fontSize = 40.sp,
+                fontSize = 30.sp,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = (-1).sp,
+                letterSpacing = (-0.75).sp,
                 textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(10.dp))
             MaintenanceDivider(width = 64.dp)
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(14.dp))
             Text(
                 text = "No tienes conexión a internet. Puedes seguir disfrutando del " +
                     "contenido que descargaste para ver offline.",
                 color = MaintenanceTextGray,
-                fontSize = 18.sp,
-                lineHeight = 30.sp,
+                fontSize = 15.sp,
+                lineHeight = 22.sp,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.widthIn(max = 440.dp),
             )
-            Spacer(Modifier.height(40.dp))
+            Spacer(Modifier.height(20.dp))
             GradientPillButton(
                 text = "Ir a Descargas offline",
                 icon = Icons.Filled.Download,
@@ -106,14 +99,14 @@ fun OfflineTvScreen(
                 isTv = true,
                 focusRequester = downloadsFocus,
             )
-            Spacer(Modifier.height(40.dp))
+            Spacer(Modifier.height(12.dp))
             MaintenanceStatusPill(
                 text = "Modo offline activo",
-                dotSize = 10.dp,
-                fontSize = 14.sp,
-                letterSpacing = 2.1.sp,
-                horizontalPadding = 20.dp,
-                verticalPadding = 10.dp,
+                dotSize = 8.dp,
+                fontSize = 12.sp,
+                letterSpacing = 1.2.sp,
+                horizontalPadding = 16.dp,
+                verticalPadding = 6.dp,
             )
         }
     }

@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Settings
@@ -57,41 +55,40 @@ fun MaintenanceTvScreen(
             modifier = Modifier
                 .align(Alignment.Center)
                 .tvSafeArea()
-                .verticalScroll(rememberScrollState())
-                .padding(vertical = 8.dp)
+                .padding(vertical = 4.dp)
                 .widthIn(max = 560.dp)
                 .fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            MaintenanceLogo(height = 88.dp)
-            Spacer(Modifier.height(40.dp))
+            MaintenanceLogo(height = 52.dp)
+            Spacer(Modifier.height(12.dp))
             MaintenanceIconCircle(
                 icon = Icons.Filled.Settings,
-                circleSize = 112.dp,
-                iconSize = 56.dp,
-                elevation = 20.dp,
+                circleSize = 68.dp,
+                iconSize = 34.dp,
+                elevation = 12.dp,
             )
-            Spacer(Modifier.height(40.dp))
+            Spacer(Modifier.height(16.dp))
             Text(
                 text = "En mantenimiento",
                 color = Color.White,
-                fontSize = 40.sp,
+                fontSize = 30.sp,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = (-1).sp,
+                letterSpacing = (-0.75).sp,
                 textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(10.dp))
             MaintenanceDivider(width = 64.dp)
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(14.dp))
             Text(
                 text = "Estamos mejorando tu experiencia. Volveremos pronto con novedades.",
                 color = MaintenanceTextGray,
-                fontSize = 18.sp,
-                lineHeight = 30.sp,
+                fontSize = 15.sp,
+                lineHeight = 22.sp,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.widthIn(max = 440.dp),
             )
-            Spacer(Modifier.height(40.dp))
+            Spacer(Modifier.height(20.dp))
             GradientPillButton(
                 text = "Descargas offline",
                 icon = Icons.Filled.Download,
@@ -103,26 +100,26 @@ fun MaintenanceTvScreen(
                 text = "Reintentar",
                 onClick = { viewModel.check(onHealthy) },
                 enabled = !state.checking,
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier.padding(top = 2.dp),
             )
             if (state.healthy == false) {
                 Text(
                     text = "El servicio sigue sin responder",
                     color = MaterialTheme.colorScheme.error,
-                    fontSize = 14.sp,
+                    fontSize = 12.sp,
                     textAlign = TextAlign.Center,
                 )
             }
-            Spacer(Modifier.height(28.dp))
-            MaintenanceProgressBar(width = 256.dp, height = 6.dp)
-            Spacer(Modifier.height(36.dp))
+            Spacer(Modifier.height(12.dp))
+            MaintenanceProgressBar(width = 256.dp, height = 4.dp)
+            Spacer(Modifier.height(14.dp))
             MaintenanceStatusPill(
                 text = "Trabajando en ello",
-                dotSize = 10.dp,
-                fontSize = 14.sp,
-                letterSpacing = 1.4.sp,
-                horizontalPadding = 20.dp,
-                verticalPadding = 10.dp,
+                dotSize = 8.dp,
+                fontSize = 12.sp,
+                letterSpacing = 1.2.sp,
+                horizontalPadding = 16.dp,
+                verticalPadding = 6.dp,
             )
         }
     }
