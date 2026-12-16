@@ -51,6 +51,12 @@ class UpdateViewModel @Inject constructor(
 
     private var downloadJob: Job? = null
 
+    init {
+        // Al actualizar, el proceso se reinicia: aquí el APK ya no se necesita
+        // y se borra el residual de descargas anteriores.
+        installer.cleanupResidualApk()
+    }
+
     fun onUpdateAvailable(update: UpdateCheckResult.UpdateAvailable) {
         _uiState.update { it.copy(update = update) }
     }

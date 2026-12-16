@@ -78,6 +78,13 @@ class AndroidUpdateInstaller @Inject constructor(
         }
     }
 
+    override fun cleanupResidualApk() {
+        try {
+            apkFile()?.takeIf { it.exists() }?.delete()
+        } catch (_: Exception) {
+        }
+    }
+
     private fun manager(): DownloadManager =
         context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
 

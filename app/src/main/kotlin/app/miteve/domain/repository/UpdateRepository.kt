@@ -11,4 +11,7 @@ interface UpdateInstaller {
     fun enqueue(apkUrl: String): Long?
     fun status(downloadId: Long): UpdateDownloadStatus
     fun install(): Boolean
+
+    /** Borra el APK residual de una actualización anterior; seguro en cada arranque. */
+    fun cleanupResidualApk()
 }
