@@ -417,16 +417,10 @@ private fun PlayerMobileReady(
         )
         if (!state.ended) {
             // ── TOP BAR sin scrim, pegada arriba: volver + píldora + título ──
-            AnimatedVisibility(
-                visible = controlsVisible,
-                enter = fadeIn(),
-                exit = fadeOut(),
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth(),
-            ) {
+            if (controlsVisible) {
             Row(
                 modifier = Modifier
+                    .align(Alignment.TopCenter)
                     .fillMaxWidth()
                     .padding(
                         horizontal = MiteveDimens.ScreenPaddingPhone,
@@ -477,7 +471,7 @@ private fun PlayerMobileReady(
                 }
             }
             }
-            // ── BOTTOM animado: velo + controles con entrada/salida ──
+            // ── BOTTOM: velo + controles ──
             // Cerrar el panel de calidad tocando fuera de él.
             if (showQuality) {
                 Box(
@@ -490,11 +484,7 @@ private fun PlayerMobileReady(
                 )
             }
             // Velo a pantalla completa: sin corte visual abajo.
-            AnimatedVisibility(
-                visible = controlsVisible,
-                enter = fadeIn(),
-                exit = fadeOut(),
-            ) {
+            if (controlsVisible) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -506,16 +496,10 @@ private fun PlayerMobileReady(
                         ),
                 )
             }
-            AnimatedVisibility(
-                visible = controlsVisible,
-                enter = fadeIn(),
-                exit = fadeOut(),
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth(),
-            ) {
+            if (controlsVisible) {
                 Column(
                     modifier = Modifier
+                        .align(Alignment.BottomCenter)
                         .fillMaxWidth()
                         .padding(
                             horizontal = MiteveDimens.ScreenPaddingPhone,
@@ -818,7 +802,7 @@ private fun PlayerMobileReady(
                     }
                 }
             }
-            } // fin AnimatedVisibility controles
+            } // fin controles
             // Panel flotante sobre el seeker, con animación de apertura/cierre.
             AnimatedVisibility(
                 visible = showQuality && controlsVisible,
