@@ -2,6 +2,7 @@ package app.miteve.presentation
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import app.miteve.core.device.isTvDevice
@@ -13,6 +14,9 @@ import dagger.hilt.android.AndroidEntryPoint
 class TvActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // La app siempre se mantiene despierta (sin sleep ni salvapantallas)
+        // mientras esté en primer plano, en phone y en TV.
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         // Solo pasar deep link real (ver MobileActivity): sin data no hay deep link.
         val deepLinkIntent: Intent? = intent.takeIf { it.data != null }
         val tv = isTvDevice(this)

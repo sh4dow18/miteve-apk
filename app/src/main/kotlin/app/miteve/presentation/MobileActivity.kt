@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.util.Rational
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import android.view.WindowManager
 import androidx.core.content.ContextCompat
 import app.miteve.core.device.isTvDevice
 import app.miteve.core.ui.theme.MiteveTheme
@@ -22,6 +23,9 @@ class MobileActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // La app siempre se mantiene despierta (sin sleep ni salvapantallas)
+        // mientras esté en primer plano, en phone y en TV.
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         requestNotificationPermission()
         // Solo pasar deep link real: el intent de arranque normal (MAIN, sin data)
         // haría que handleDeepLink devuelva false y la app caiga en not-found.
