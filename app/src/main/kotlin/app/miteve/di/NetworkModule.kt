@@ -5,6 +5,7 @@ import app.miteve.data.api.AdminApi
 import app.miteve.data.api.AuthApi
 import app.miteve.data.api.AuthAuthenticator
 import app.miteve.data.api.AuthInterceptor
+import app.miteve.data.api.GitHubApi
 import app.miteve.data.api.HealthApi
 import app.miteve.data.api.MiteveApi
 import app.miteve.data.api.tmdb.TmdbApi
@@ -66,6 +67,22 @@ object NetworkModule {
         .addConverterFactory(GsonConverterFactory.create())
         .build()
         .create(TmdbApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideGitHubApi(): GitHubApi = Retrofit.Builder()
+        .baseUrl("https://api.github.com/repos/sh4dow18/miteve-apk/")
+        .client(
+            OkHttpClient.Builder()
+                .connectTimeout(15, TimeUnit.SECONDS)
+                .readTimeout(30, TimeUnit.SECONDS)
+                .writeTimeout(15, TimeUnit.SECONDS)
+                .retryOnConnectionFailure(true)
+                .build(),
+        )
+        .addConverterFactory(GsonConverterFactory.create())
+        .build()
+        .create(GitHubApi::class.java)
 
     @Provides
     @Singleton

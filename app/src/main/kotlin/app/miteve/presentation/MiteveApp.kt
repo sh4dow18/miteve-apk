@@ -25,6 +25,9 @@ import app.miteve.presentation.components.MiteveMoreSheet
 import app.miteve.presentation.components.MiteveRailTv
 import app.miteve.presentation.feature.maintenance.MaintenanceViewModel
 import app.miteve.presentation.feature.profiles.ProfilesViewModel
+import app.miteve.presentation.feature.update.UpdateScreen
+import app.miteve.presentation.feature.update.UpdateTvScreen
+import app.miteve.presentation.feature.update.UpdateViewModel
 import app.miteve.presentation.navigation.BOTTOM_BAR_DESTINATIONS
 import app.miteve.presentation.navigation.MORE_SHEET_ROUTES
 import app.miteve.presentation.navigation.MiteveNavGraph
@@ -46,10 +49,12 @@ fun MiteveApp(
     sessionViewModel: SessionViewModel = hiltViewModel(),
     maintenanceViewModel: MaintenanceViewModel = hiltViewModel(),
     profilesViewModel: ProfilesViewModel = hiltViewModel(),
+    updateViewModel: UpdateViewModel = hiltViewModel(),
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val sessionState by sessionViewModel.uiState.collectAsStateWithLifecycle()
     val profilesState by profilesViewModel.uiState.collectAsStateWithLifecycle()
+    val updateState by updateViewModel.uiState.collectAsStateWithLifecycle()
     val isOnline = rememberIsOnline()
     var profilePickerChecked by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(sessionViewModel.deniedEvent) {
@@ -65,6 +70,10 @@ fun MiteveApp(
                 navController.navigate(ROUTE_NOT_FOUND)
             }
         }
+    }
+    // Update check runs in parallel with startupCheck, before profile-picker navigation.
+    LaunchedEffect(Unit) {
+        updateViewModel.checkForUpdate()
     }
     LaunchedEffect(Unit) {
         if (!isOnline) {
@@ -90,8 +99,12 @@ fun MiteveApp(
         sessionState.isReady,
         sessionState.session.isLoggedIn,
         profilesState.profiles.size,
+        updateState.checking,
+        updateState.update,
     ) {
         if (!profilePickerChecked &&
+            !updateState.checking &&
+            updateState.update == null &&
             sessionState.isReady &&
             sessionState.session.isLoggedIn &&
             profilesState.profiles.size > 1 &&
@@ -100,6 +113,15 @@ fun MiteveApp(
             profilePickerChecked = true
             navController.navigate(ROUTE_SWITCH) { launchSingleTop = true }
         }
+    }
+    // Mandatory update: blocks the whole app (no NavHost, bottom bar or rail).
+    if (updateState.update != null) {
+        if (isTv) {
+            UpdateTvScreen()
+        } else {
+            UpdateScreen()
+        }
+        return
     }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
