@@ -38,6 +38,8 @@ import app.miteve.presentation.feature.profiledetail.ProfileDetailScreen
 import app.miteve.presentation.feature.profiledetail.ProfileDetailTvScreen
 import app.miteve.presentation.feature.maintenance.MaintenanceScreen
 import app.miteve.presentation.feature.maintenance.MaintenanceTvScreen
+import app.miteve.presentation.feature.maintenance.OfflineScreen
+import app.miteve.presentation.feature.maintenance.OfflineTvScreen
 import app.miteve.presentation.feature.notfound.NotFoundScreen
 import app.miteve.presentation.feature.notfound.NotFoundTvScreen
 import app.miteve.presentation.feature.profiles.ProfilesScreen
@@ -277,18 +279,51 @@ fun MiteveNavGraph(
             }
         }
         composable(ROUTE_MAINTENANCE) {
+            val onDownloads = { navController.navigate(ROUTE_DOWNLOADS) }
             if (isTv) {
-                MaintenanceTvScreen(onHealthy = {
-                    navController.navigate(ROUTE_HOME) {
-                        popUpTo(ROUTE_MAINTENANCE) { inclusive = true }
-                    }
-                })
+                MaintenanceTvScreen(
+                    onHealthy = {
+                        navController.navigate(ROUTE_HOME) {
+                            popUpTo(ROUTE_MAINTENANCE) { inclusive = true }
+                        }
+                    },
+                    onDownloads = onDownloads,
+                )
             } else {
-                MaintenanceScreen(onHealthy = {
-                    navController.navigate(ROUTE_HOME) {
-                        popUpTo(ROUTE_MAINTENANCE) { inclusive = true }
-                    }
-                })
+                MaintenanceScreen(
+                    onHealthy = {
+                        navController.navigate(ROUTE_HOME) {
+                            popUpTo(ROUTE_MAINTENANCE) { inclusive = true }
+                        }
+                    },
+                    onDownloads = onDownloads,
+                )
+            }
+        }
+        composable(ROUTE_OFFLINE) {
+            val onHealthy = {
+                navController.navigate(ROUTE_HOME) {
+                    popUpTo(ROUTE_OFFLINE) { inclusive = true }
+                }
+            }
+            val onDownloads = { navController.navigate(ROUTE_DOWNLOADS) }
+            val onServerDown = {
+                navController.navigate(ROUTE_MAINTENANCE) {
+                    popUpTo(ROUTE_OFFLINE) { inclusive = true }
+                }
+            }
+            if (isTv) {
+                OfflineTvScreen(
+                    onHealthy = onHealthy,
+                    onDownloads = onDownloads,
+                    onServerDown = onServerDown,
+                )
+            } else {
+                OfflineScreen(
+                    onHealthy = onHealthy,
+                    onDownloads = onDownloads,
+                    onServerDown = onServerDown,
+                )
             }
         }
         guardedComposable(

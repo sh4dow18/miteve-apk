@@ -19,6 +19,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import app.miteve.core.network.rememberIsOnline
 import app.miteve.presentation.components.MiteveBottomBar
 import app.miteve.presentation.components.MiteveMoreSheet
 import app.miteve.presentation.components.MiteveRailTv
@@ -28,9 +29,11 @@ import app.miteve.presentation.navigation.BOTTOM_BAR_DESTINATIONS
 import app.miteve.presentation.navigation.MORE_SHEET_ROUTES
 import app.miteve.presentation.navigation.MiteveNavGraph
 import app.miteve.presentation.navigation.ROUTE_DETAIL
+import app.miteve.presentation.navigation.ROUTE_HOME
 import app.miteve.presentation.navigation.ROUTE_LOGIN
 import app.miteve.presentation.navigation.ROUTE_MAINTENANCE
 import app.miteve.presentation.navigation.ROUTE_NOT_FOUND
+import app.miteve.presentation.navigation.ROUTE_OFFLINE
 import app.miteve.presentation.navigation.ROUTE_PLAYER
 import app.miteve.presentation.navigation.ROUTE_REGISTER
 import app.miteve.presentation.navigation.ROUTE_SWITCH
@@ -47,6 +50,7 @@ fun MiteveApp(
     val snackbarHostState = remember { SnackbarHostState() }
     val sessionState by sessionViewModel.uiState.collectAsStateWithLifecycle()
     val profilesState by profilesViewModel.uiState.collectAsStateWithLifecycle()
+    val isOnline = rememberIsOnline()
     var profilePickerChecked by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(sessionViewModel.deniedEvent) {
         sessionViewModel.deniedEvent.collect { message ->
@@ -63,10 +67,18 @@ fun MiteveApp(
         }
     }
     LaunchedEffect(Unit) {
-        maintenanceViewModel.startupCheck {
-            navController.navigate(ROUTE_MAINTENANCE) {
-                popUpTo(navController.graph.startDestinationId) {
+        if (!isOnline) {
+            navController.navigate(ROUTE_OFFLINE) {
+                popUpTo(ROUTE_HOME) {
                     inclusive = true
+                }
+            }
+        } else {
+            maintenanceViewModel.startupCheck {
+                navController.navigate(ROUTE_MAINTENANCE) {
+                    popUpTo(navController.graph.startDestinationId) {
+                        inclusive = true
+                    }
                 }
             }
         }
@@ -112,6 +124,7 @@ fun MiteveApp(
         currentRoute == ROUTE_REGISTER ||
         currentRoute == ROUTE_SWITCH ||
         currentRoute == ROUTE_MAINTENANCE ||
+        currentRoute == ROUTE_OFFLINE ||
         currentRoute == ROUTE_NOT_FOUND
     // Nav global móvil: visible en todo el contenido (detalle, browse,
     // género, buscar, sugerir, descargas, perfiles, cuenta); oculta solo en
@@ -123,6 +136,7 @@ fun MiteveApp(
         currentRoute == ROUTE_REGISTER ||
         currentRoute == ROUTE_SWITCH ||
         currentRoute == ROUTE_MAINTENANCE ||
+        currentRoute == ROUTE_OFFLINE ||
         currentRoute == ROUTE_NOT_FOUND
 
     Scaffold(

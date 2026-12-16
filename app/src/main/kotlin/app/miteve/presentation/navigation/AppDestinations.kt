@@ -38,6 +38,7 @@ const val ROUTE_SUGGEST = "suggest-content"
 const val ROUTE_BROWSE = "browse/{type}/{tmdbId}"
 const val ROUTE_NOT_FOUND = "not-found"
 const val ROUTE_MAINTENANCE = "maintenance"
+const val ROUTE_OFFLINE = "offline"
 
 fun browseRoute(movie: Boolean, tmdbId: Long): String =
     "browse/${if (movie) "movie" else "tv"}/$tmdbId"

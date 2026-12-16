@@ -21,7 +21,14 @@ val BackgroundDeep = Color(0xFF0A0A0A)
 val AccentRed = Color(0xFFE50914)
 val AccentRedDark = Color(0xFFB5060E)
 val PrimaryBlue = Color(0xFF2D9CDB)
+val PrimaryBlueDark = Color(0xFF1A7AB8)
 val RatingYellow = Color(0xFFEAB308)
+
+/** Paleta web de mantenimiento/offline: texto, pill y track de progreso. */
+val MaintenanceTextGray = Color(0xFFA3A3A3)
+val MaintenanceMutedText = Color(0xFF737373)
+val MaintenancePillBackground = Color(0xFF1A1A1A)
+val MaintenanceTrack = Color(0xFF2A2A2A)
 
 /** Degradado CTA web: #e50914 → #b5060e (la dirección la pone cada uso). */
 val CtaGradientColors = listOf(AccentRed, AccentRedDark)
