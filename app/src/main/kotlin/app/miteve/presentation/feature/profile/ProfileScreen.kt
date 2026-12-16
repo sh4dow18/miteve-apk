@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -83,7 +82,6 @@ private fun ProfileContent(
             AccountHeroTv(
                 name = profile?.name ?: "Invitado",
                 avatarUrl = profile?.avatar,
-                badgeVisible = profile != null,
             )
         }
         item(key = "actions") {
@@ -123,12 +121,11 @@ private fun profileInitials(name: String): String = name.split(" ").take(2)
     .mapNotNull { it.firstOrNull()?.uppercase() }
     .joinToString("")
 
-/** Héroe táctil espejo del TV: degradado rojo, avatar con inicial + badge. */
+/** Héroe táctil espejo del TV: degradado rojo, avatar con inicial. */
 @Composable
 private fun AccountHeroTv(
     name: String,
     avatarUrl: String?,
-    badgeVisible: Boolean,
 ) {
     Column(
         modifier = Modifier
@@ -138,43 +135,14 @@ private fun AccountHeroTv(
             .border(1.dp, Gray400.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
             .background(SurfaceVariantDark.copy(alpha = 0.45f)),
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            AccentRed.copy(alpha = 0.4f),
-                            AccentRedDark.copy(alpha = 0.25f),
-                            BackgroundDark.copy(alpha = 0.85f),
-                        ),
-                    ),
-                )
-                .padding(20.dp),
-            contentAlignment = Alignment.TopStart,
-        ) {
-            if (badgeVisible) {
-                Text(
-                    text = "PERFIL ACTIVO",
-                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                    color = AccentRed,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .border(1.dp, AccentRed.copy(alpha = 0.6f), RoundedCornerShape(50))
-                        .background(BackgroundDark.copy(alpha = 0.4f))
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
-                )
-            }
-        }
         Row(
-            verticalAlignment = Alignment.Bottom,
+            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(20.dp),
-            modifier = Modifier.padding(horizontal = 24.dp),
+            modifier = Modifier.padding(horizontal = 24.dp, vertical = 20.dp),
         ) {
             if (avatarUrl.isNullOrBlank()) {
                 Box(
                     modifier = Modifier
-                        .offset(y = (-28).dp)
                         .size(96.dp)
                         .clip(CircleShape)
                         .border(4.dp, BackgroundDark, CircleShape)
@@ -195,13 +163,12 @@ private fun AccountHeroTv(
                     contentDescription = name,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
-                        .offset(y = (-28).dp)
                         .size(96.dp)
                         .clip(CircleShape)
                         .border(4.dp, BackgroundDark, CircleShape),
                 )
             }
-            Column(modifier = Modifier.padding(bottom = 20.dp)) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = name,
                     style = MaterialTheme.typography.headlineSmall,
@@ -217,7 +184,6 @@ private fun AccountHeroTv(
                 )
             }
         }
-        Box(modifier = Modifier.padding(2.dp))
     }
 }
 

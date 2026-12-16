@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,8 +19,12 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -44,6 +47,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.miteve.core.ui.components.MiteveEmpty
 import app.miteve.core.ui.components.MiteveError
 import app.miteve.core.ui.components.MiteveLoading
+import app.miteve.core.ui.components.MiteveSecondaryButton
 import app.miteve.core.ui.theme.AccentRed
 import app.miteve.core.ui.theme.AccentRedDark
 import app.miteve.core.ui.theme.BackgroundDark
@@ -55,6 +59,7 @@ import app.miteve.core.ui.theme.SurfaceVariantDark
 import app.miteve.domain.model.HistoryEntry
 import app.miteve.domain.model.PrefField
 import app.miteve.presentation.components.ContentCard
+import app.miteve.presentation.navigation.ROUTE_SWITCH
 import app.miteve.presentation.navigation.detailRoute
 import coil.compose.AsyncImage
 
@@ -78,6 +83,7 @@ fun ProfileDetailScreen(
             state = state,
             onIntent = viewModel::onIntent,
             onOpenDetail = { onNavigate(detailRoute(it)) },
+            onSwitchProfile = { onNavigate(ROUTE_SWITCH) },
         )
     }
 }
@@ -87,6 +93,7 @@ private fun ProfileDetailContent(
     state: ProfileDetailUiState,
     onIntent: (ProfileDetailIntent) -> Unit,
     onOpenDetail: (String) -> Unit,
+    onSwitchProfile: () -> Unit,
 ) {
     when {
         state.isLoading -> MiteveLoading()
@@ -99,7 +106,6 @@ private fun ProfileDetailContent(
                 ProfileHero(
                     name = state.profileName ?: "Perfil",
                     avatarUrl = null,
-                    badgeVisible = state.isCurrentProfile,
                     subtitle = if (state.isCurrentProfile) {
                         "Perfil seleccionado actualmente"
                     } else {
@@ -109,22 +115,45 @@ private fun ProfileDetailContent(
             }
             item(key = "info") {
                 SectionCard(title = "Información del perfil") {
-                    Text(
-                        text = "NOMBRE DEL PERFIL",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Gray400,
-                    )
-                    Text(
-                        text = state.profileName ?: "Perfil",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = OnBackgroundDark,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
-                    if (state.isCurrentProfile) {
-                        TextButton(onClick = { onIntent(ProfileDetailIntent.EditName) }) {
-                            Text(text = "Editar nombre")
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .border(1.dp, Gray400.copy(alpha = 0.2f), RoundedCornerShape(12.dp))
+                            .background(BackgroundDark.copy(alpha = 0.4f))
+                            .padding(horizontal = 20.dp, vertical = 16.dp),
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "nombre del perfil".uppercase(),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Gray400,
+                            )
+                            Text(
+                                text = state.profileName ?: "Perfil",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = OnBackgroundDark,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
+                        }
+                        if (state.isCurrentProfile) {
+                            IconButton(
+                                onClick = { onIntent(ProfileDetailIntent.EditName) },
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(CircleShape)
+                                    .background(AccentRed),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Edit,
+                                    contentDescription = "Editar nombre",
+                                    tint = OnBackgroundDark,
+                                )
+                            }
                         }
                     }
                     state.message?.let {
@@ -132,6 +161,17 @@ private fun ProfileDetailContent(
                             text = it,
                             color = MaterialTheme.colorScheme.error,
                             modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
+                }
+            }
+            if (state.isCurrentProfile) {
+                item(key = "switch") {
+                    SectionCard(title = "Sesión") {
+                        MiteveSecondaryButton(
+                            text = "Cambiar de perfil",
+                            onClick = onSwitchProfile,
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 }
@@ -250,7 +290,6 @@ private fun ProfileDetailContent(
 private fun ProfileHero(
     name: String,
     avatarUrl: String?,
-    badgeVisible: Boolean,
     subtitle: String,
 ) {
     Column(
@@ -261,41 +300,12 @@ private fun ProfileHero(
             .border(1.dp, Gray400.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
             .background(SurfaceVariantDark.copy(alpha = 0.45f)),
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            AccentRed.copy(alpha = 0.4f),
-                            AccentRedDark.copy(alpha = 0.25f),
-                            BackgroundDark.copy(alpha = 0.85f),
-                        ),
-                    ),
-                )
-                .padding(20.dp),
-            contentAlignment = Alignment.TopStart,
-        ) {
-            if (badgeVisible) {
-                Text(
-                    text = "PERFIL ACTIVO",
-                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                    color = AccentRed,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .border(1.dp, AccentRed.copy(alpha = 0.6f), RoundedCornerShape(50))
-                        .background(BackgroundDark.copy(alpha = 0.4f))
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
-                )
-            }
-        }
         Row(
-            verticalAlignment = Alignment.Bottom,
+            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(20.dp),
-            modifier = Modifier.padding(horizontal = 24.dp),
+            modifier = Modifier.padding(horizontal = 24.dp, vertical = 20.dp),
         ) {
             val avatarModifier = Modifier
-                .offset(y = (-28).dp)
                 .size(96.dp)
                 .clip(CircleShape)
                 .border(4.dp, BackgroundDark, CircleShape)
@@ -320,7 +330,7 @@ private fun ProfileHero(
                     modifier = avatarModifier,
                 )
             }
-            Column(modifier = Modifier.padding(bottom = 20.dp)) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = name,
                     style = MaterialTheme.typography.headlineSmall,
@@ -336,7 +346,6 @@ private fun ProfileHero(
                 )
             }
         }
-        Box(modifier = Modifier.size(4.dp))
     }
 }
 
@@ -423,6 +432,7 @@ private fun ProfileDetailPreview() {
             ),
             onIntent = {},
             onOpenDetail = {},
+            onSwitchProfile = {},
         )
     }
 }
