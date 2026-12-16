@@ -69,9 +69,12 @@ android {
         create("dev") {
             dimension = "env"
             applicationIdSuffix = ".dev"
-            // Override local con api.host.dev en local.properties (emulador: 10.0.2.2 = localhost del host).
+            // Override local con api.host.dev / stream.host.dev en local.properties.
+            // 10.0.2.2 solo existe dentro del emulador: en hardware real es
+            // inalcanzable y ExoPlayer falla con 2001/2002, por eso el default
+            // es el stream público de ddnsfree (igual que prod).
             buildConfigField("String", "API_HOST", "\"${(localProps.getProperty("api.host.dev") ?: "").ifBlank { "https://dev-api.miteve.vercel.app" }}\"")
-            buildConfigField("String", "STREAM_HOST", "\"http://10.0.2.2:8081\"")
+            buildConfigField("String", "STREAM_HOST", "\"${(localProps.getProperty("stream.host.dev") ?: "").ifBlank { "https://miteve.ddnsfree.com/stream" }}\"")
             buildConfigField("String", "TMDB_API_KEY", "\"${localProps.getProperty("tmdb.api.key").orEmpty()}\"")
         }
         create("prod") {
