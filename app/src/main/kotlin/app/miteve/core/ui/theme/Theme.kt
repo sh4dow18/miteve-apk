@@ -14,7 +14,10 @@ private val DarkScheme = darkColorScheme(
     onSurface = OnSurfaceDark,
     surfaceVariant = SurfaceVariantDark,
     onSurfaceVariant = Gray300,
-    secondary = Gray300,
+    secondary = OnBackgroundDark,
+    secondaryContainer = AccentRed,
+    onSecondaryContainer = OnBackgroundDark,
+    surfaceContainer = SurfaceDark,
     tertiary = Gray400,
 )
 

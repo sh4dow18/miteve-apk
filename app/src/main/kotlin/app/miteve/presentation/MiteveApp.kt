@@ -1,16 +1,32 @@
 package app.miteve.presentation
 
 import android.content.Intent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -20,16 +36,24 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import app.miteve.core.ui.components.MiteveLoading
-import app.miteve.core.ui.components.MiteveLoadingTv
+import app.vercel.miteve.twa.BuildConfig
 import app.miteve.core.ui.theme.BackgroundDark
 import app.miteve.presentation.components.MiteveBottomBar
 import app.miteve.presentation.components.MiteveMoreSheet
 import app.miteve.presentation.components.MiteveRailTv
+import app.miteve.presentation.feature.maintenance.MaintenanceGlow
+import app.miteve.presentation.feature.maintenance.MaintenanceLogo
 import app.miteve.presentation.feature.profiles.ProfilesViewModel
 import app.miteve.presentation.feature.update.UpdateCheckScreen
 import app.miteve.presentation.feature.update.UpdateCheckTvScreen
@@ -116,7 +140,7 @@ fun MiteveApp(
     // app (no NavHost, bottom bar or rail); the user cannot skip the update.
     Crossfade(
         targetState = gateState,
-        animationSpec = tween(durationMillis = 300),
+        animationSpec = tween(durationMillis = 200),
         label = "startupGate",
     ) { gate ->
         when (gate) {
@@ -189,7 +213,15 @@ fun MiteveApp(
                 Scaffold(
                     snackbarHost = { SnackbarHost(snackbarHostState) },
                     bottomBar = {
-                        if (!isTv && currentRoute != null && !hideBottomBar && !gateBlocksNav) {
+                        // Tween barato cubre transiciones player/perfil-switch.
+                        AnimatedVisibility(
+                            visible = !isTv && !hideBottomBar && !gateBlocksNav &&
+                                currentRoute != null,
+                            // Solo fade (200 ms), igual que el rail TV: el
+                            // expand/shrink re-layoutaba toda la pantalla.
+                            enter = fadeIn(tween(200)),
+                            exit = fadeOut(tween(200)),
+                        ) {
                             MiteveBottomBar(
                                 destinations = barDestinations,
                                 currentRoute = currentRoute,
@@ -203,6 +235,9 @@ fun MiteveApp(
                                 onNavigate = navigateFromBar,
                                 onDismiss = { showMoreSheet = false },
                                 profileId = sessionState.session.profile?.id,
+                                currentRoute = currentRoute,
+                                profileName = sessionState.session.profile?.name,
+                                profileAvatarUrl = sessionState.session.profile?.avatar,
                             )
                         }
                     },
@@ -213,7 +248,13 @@ fun MiteveApp(
                                 .fillMaxSize()
                                 .padding(padding),
                         ) {
-                            if (currentRoute != null && !isFullscreen && !gateBlocksNav) {
+                            // Solo fade (200 ms): expand/shrink relayoutaba
+                            // toda la página en cada frame durante el NavHost.
+                            AnimatedVisibility(
+                                visible = currentRoute != null && !isFullscreen && !gateBlocksNav,
+                                enter = fadeIn(tween(200)),
+                                exit = fadeOut(tween(200)),
+                            ) {
                                 MiteveRailTv(
                                     currentRoute = currentRoute,
                                     session = sessionState.session,
@@ -255,16 +296,77 @@ fun MiteveApp(
 
 @Composable
 private fun StartupLoading(isTv: Boolean) {
+    // Respiración infinita: logo escala 1→1.06 y glow pulsa alpha 0.75→1.
+    val transition = rememberInfiniteTransition(label = "splashBreath")
+    val scale by transition.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.06f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1600, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "logoScale",
+    )
+    val glowAlpha by transition.animateFloat(
+        initialValue = 0.75f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1600, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "glowAlpha",
+    )
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(BackgroundDark),
         contentAlignment = Alignment.Center,
     ) {
-        if (isTv) {
-            MiteveLoadingTv()
-        } else {
-            MiteveLoading()
+        MaintenanceGlow(
+            diameter = 600.dp,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .alpha(glowAlpha),
+        )
+        // Logo grande y adaptable: el alto se calcula desde el ancho
+        // disponible para que nunca se rompa en pantallas angostas.
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center,
+        ) {
+            val logoHeight = if (isTv) {
+                (maxWidth * 0.15f).coerceIn(72.dp, 104.dp)
+            } else {
+                (maxWidth * 0.24f).coerceIn(64.dp, 88.dp)
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                MaintenanceLogo(
+                    height = logoHeight,
+                    modifier = Modifier.graphicsLayer {
+                        val s = scale
+                        scaleX = s
+                        scaleY = s
+                    },
+                )
+                Spacer(Modifier.height(24.dp))
+                // Chip outline con la versión: fondo transparente, borde y letras azules.
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .border(1.dp, Color(0xFF3B82F6), RoundedCornerShape(50))
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                ) {
+                    Text(
+                        text = "v" + BuildConfig.VERSION_NAME,
+                        color = Color(0xFF3B82F6),
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 0.5.sp,
+                        ),
+                    )
+                }
+            }
         }
     }
 }

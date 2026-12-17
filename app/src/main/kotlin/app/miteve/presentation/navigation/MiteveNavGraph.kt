@@ -58,7 +58,7 @@ import app.miteve.presentation.feature.suggest.SuggestScreen
 import app.miteve.presentation.feature.suggest.SuggestTvScreen
 
 private val navFadeSpec = tween<Float>(
-    durationMillis = 250,
+    durationMillis = 150,
     easing = LinearOutSlowInEasing,
 )
 
