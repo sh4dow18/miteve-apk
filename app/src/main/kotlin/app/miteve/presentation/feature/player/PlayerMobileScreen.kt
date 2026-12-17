@@ -96,6 +96,9 @@ import androidx.media3.ui.PlayerView
 import app.miteve.core.ui.components.MiteveResolutionPill
 import app.miteve.core.ui.components.MiteveSecondaryButton
 import app.miteve.core.ui.components.MobileResolution
+import app.miteve.core.ui.components.SkeletonBox
+import app.miteve.core.ui.components.SkeletonCircle
+import app.miteve.core.ui.components.SkeletonPulse
 import app.miteve.core.ui.theme.AccentRed
 import app.miteve.core.ui.theme.BackgroundDark
 import app.miteve.core.ui.theme.Gray400
@@ -187,7 +190,7 @@ fun PlayerMobileScreen(
     }
     val effective = (state as? PlayerUiState.Ready) ?: lastReady
     when {
-        effective == null -> LoadingBox()
+        effective == null -> PlayerLoadingSkeleton()
         state is PlayerUiState.Error -> PlayerError(
             message = state.message,
             onRetry = { onIntent(PlayerIntent.Retry) },
@@ -197,6 +200,83 @@ fun PlayerMobileScreen(
             onIntent = onIntent,
             onBack = onBack,
             reloading = state is PlayerUiState.Loading,
+        )
+    }
+}
+
+/**
+ * Carga inicial con layout (no negro vacío): esqueleto decorativo sin
+ * click/foco que espeja la chrome del Ready y mantiene el mismo spinner
+ * centrado para que la transición a Ready no salte.
+ */
+@Composable
+private fun PlayerLoadingSkeleton() {
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        SkeletonPulse {
+            // TOP: misma padding que la top bar real (ScreenPaddingPhone + 8.dp).
+            Row(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .padding(
+                        horizontal = MiteveDimens.ScreenPaddingPhone,
+                        vertical = 8.dp,
+                    ),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SkeletonCircle(size = 40.dp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    SkeletonBox(
+                        modifier = Modifier.width(56.dp).height(24.dp),
+                        cornerRadius = 12.dp,
+                    )
+                    SkeletonBox(
+                        modifier = Modifier.width(140.dp).height(16.dp),
+                        cornerRadius = 6.dp,
+                    )
+                }
+            }
+            // BOTTOM: seekbar en su caja de 48.dp + transporte (4 izq / 4 der).
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(
+                        horizontal = MiteveDimens.ScreenPaddingPhone,
+                        vertical = 8.dp,
+                    ),
+            ) {
+                Box(
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    SkeletonBox(
+                        modifier = Modifier.fillMaxWidth().height(6.dp),
+                        cornerRadius = 3.dp,
+                    )
+                }
+                Spacer(Modifier.height(16.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        repeat(4) { SkeletonCircle(size = 36.dp) }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        repeat(4) { SkeletonCircle(size = 36.dp) }
+                    }
+                }
+            }
+        }
+        CircularProgressIndicator(
+            color = OnBackgroundDark,
+            modifier = Modifier.align(Alignment.Center),
         )
     }
 }
@@ -381,6 +461,12 @@ private fun PlayerMobileReady(
         targetValue = if (controlsVisible) 132.dp else 16.dp,
         label = "subBottom",
     )
+    // Los botones de skip suben sobre los controles cuando están visibles
+    // y bajan al borde inferior cuando se ocultan (como la web).
+    val skipBottom by animateDpAsState(
+        targetValue = if (controlsVisible) 124.dp else 16.dp,
+        label = "skipBottom",
+    )
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -506,46 +592,8 @@ private fun PlayerMobileReady(
                             vertical = 8.dp,
                         ),
                 ) {
-                // ── SKIP anclado a la derecha sobre la seekbar ──
-                if (showSkip || showRecap || showCredits) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End,
-                    ) {
-                        if (showSkip) {
-                            MiteveSecondaryButton(
-                                text = "Omitir intro",
-                                onClick = {
-                                    seeking = true
-                                    onIntent(PlayerIntent.SkipIntro)
-                                },
-                            )
-                        }
-                        if (showRecap) {
-                            MiteveSecondaryButton(
-                                text = "Omitir resumen",
-                                onClick = {
-                                    seeking = true
-                                    onIntent(PlayerIntent.SkipRecap)
-                                },
-                            )
-                        }
-                        if (showCredits && state.nextEpisode != null) {
-                            MiteveSecondaryButton(
-                                text = "Siguiente episodio",
-                                onClick = { onIntent(PlayerIntent.PlayNext) },
-                            )
-                        } else if (showCredits) {
-                            MiteveSecondaryButton(
-                                text = "Saltar créditos",
-                                onClick = {
-                                    seeking = true
-                                    onIntent(PlayerIntent.SkipCredits)
-                                },
-                            )
-                        }
-                    }
-                }
+                // Skip fuera de esta columna: hermano posterior (ver abajo),
+                // nunca detrás de los controles ni tapado por ellos.
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth(),
@@ -803,29 +851,8 @@ private fun PlayerMobileReady(
                 }
             }
             } // fin controles
-            // Panel flotante sobre el seeker, con animación de apertura/cierre.
-            AnimatedVisibility(
-                visible = showQuality && controlsVisible,
-                enter = fadeIn() + expandVertically(expandFrom = Alignment.Bottom),
-                exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Bottom),
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(
-                        end = MiteveDimens.ScreenPaddingPhone,
-                        bottom = 64.dp,
-                    ),
-            ) {
-                QualityPanelMobile(
-                    quality = state.quality,
-                    player = player,
-                    renderedHeight = videoH,
-                    onSelect = {
-                        onIntent(PlayerIntent.SelectQuality(it))
-                        showQuality = false
-                    },
-                )
-            }
             // Subtítulos por encima del overlay (visibles con o sin controles).
+            // Se componen ANTES del panel de calidad: el panel queda al frente.
             cueText?.let { cues ->
                 Box(
                     modifier = Modifier
@@ -848,6 +875,76 @@ private fun PlayerMobileReady(
                             .padding(horizontal = 12.dp, vertical = 6.dp),
                     )
                 }
+            }
+            // ── SKIP: hermano posterior, nunca detrás de los controles ──
+            // Con controles activos queda sobre ellos (skipBottom alto); sin
+            // controles baja al borde inferior (como la web).
+            if (showSkip || showRecap || showCredits) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(
+                            end = MiteveDimens.ScreenPaddingPhone,
+                            bottom = skipBottom,
+                        ),
+                ) {
+                    Row(horizontalArrangement = Arrangement.End) {
+                        if (showSkip) {
+                            MiteveSecondaryButton(
+                                text = "Omitir intro",
+                                onClick = {
+                                    seeking = true
+                                    onIntent(PlayerIntent.SkipIntro)
+                                },
+                            )
+                        }
+                        if (showRecap) {
+                            MiteveSecondaryButton(
+                                text = "Omitir resumen",
+                                onClick = {
+                                    seeking = true
+                                    onIntent(PlayerIntent.SkipRecap)
+                                },
+                            )
+                        }
+                        if (showCredits && state.nextEpisode != null) {
+                            MiteveSecondaryButton(
+                                text = "Siguiente episodio",
+                                onClick = { onIntent(PlayerIntent.PlayNext) },
+                            )
+                        } else if (showCredits) {
+                            MiteveSecondaryButton(
+                                text = "Saltar créditos",
+                                onClick = {
+                                    seeking = true
+                                    onIntent(PlayerIntent.SkipCredits)
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+            // Panel flotante sobre el seeker, con animación de apertura/cierre.
+            AnimatedVisibility(
+                visible = showQuality && controlsVisible,
+                enter = fadeIn() + expandVertically(expandFrom = Alignment.Bottom),
+                exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Bottom),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(
+                        end = MiteveDimens.ScreenPaddingPhone,
+                        bottom = 64.dp,
+                    ),
+            ) {
+                QualityPanelMobile(
+                    quality = state.quality,
+                    player = player,
+                    renderedHeight = videoH,
+                    onSelect = {
+                        onIntent(PlayerIntent.SelectQuality(it))
+                        showQuality = false
+                    },
+                )
             }
             if (waiting) {
                 CircularProgressIndicator(
@@ -1045,16 +1142,6 @@ private fun mobileOptionBitrate(player: ExoPlayer?, option: QualityOption): Stri
     }
     val best = if (option == QualityOption.SD) sdBitrate else hdBitrate
     return if (best > 0) "%.1f Mbps".format(best / 1e6) else null
-}
-
-@Composable
-private fun LoadingBox() {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center,
-    ) {
-        CircularProgressIndicator()
-    }
 }
 
 @Composable

@@ -5,6 +5,9 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.View
 import androidx.media3.common.text.CueGroup
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
@@ -76,7 +79,9 @@ import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.OutlinedButtonDefaults
 import androidx.tv.material3.Text
 import app.miteve.core.ui.components.MiteveErrorTv
-import app.miteve.core.ui.components.MiteveLoadingTv
+import app.miteve.core.ui.components.SkeletonBox
+import app.miteve.core.ui.components.SkeletonCircle
+import app.miteve.core.ui.components.SkeletonPulse
 import app.miteve.core.ui.theme.AccentRed
 import app.miteve.core.ui.theme.BackgroundDark
 import app.miteve.core.ui.theme.Gray400
@@ -124,7 +129,7 @@ fun PlayerTvScreen(
         focusRequester.requestFocus()
     }
     when (state) {
-        is PlayerUiState.Loading -> MiteveLoadingTv()
+        is PlayerUiState.Loading -> TvPlayerLoadingSkeleton()
         is PlayerUiState.Error -> MiteveErrorTv(
             message = state.message,
             onRetry = { onIntent(PlayerIntent.Retry) },
@@ -143,6 +148,90 @@ fun PlayerTvScreen(
                 playFocus.requestFocus()
             }
         }
+    }
+}
+
+/**
+ * Carga inicial con layout (no negro vacío): esqueleto decorativo sin
+ * click/foco que espeja la chrome del Ready y mantiene el mismo spinner
+ * centrado para que la transición a Ready no salte.
+ */
+@Composable
+private fun TvPlayerLoadingSkeleton() {
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        SkeletonPulse {
+            // TOP: misma safe-area que la top bar real.
+            Row(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .padding(
+                        horizontal = TvDimens.safeAreaHorizontal,
+                        vertical = TvDimens.safeAreaVertical,
+                    ),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SkeletonCircle(size = 40.dp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    SkeletonBox(
+                        modifier = Modifier.width(56.dp).height(24.dp),
+                        cornerRadius = 12.dp,
+                    )
+                    SkeletonBox(
+                        modifier = Modifier.width(140.dp).height(16.dp),
+                        cornerRadius = 6.dp,
+                    )
+                }
+            }
+            // BOTTOM: seekbar en su caja de 40.dp + transporte (4 izq / 3 der).
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(
+                        start = TvDimens.safeAreaHorizontal,
+                        end = TvDimens.safeAreaHorizontal,
+                        bottom = TvDimens.safeAreaVertical,
+                    ),
+            ) {
+                Box(
+                    modifier = Modifier.fillMaxWidth().height(40.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    SkeletonBox(
+                        modifier = Modifier.fillMaxWidth().height(6.dp),
+                        cornerRadius = 3.dp,
+                    )
+                }
+                Spacer(Modifier.height(16.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        repeat(4) { SkeletonCircle(size = 36.dp) }
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        repeat(3) { SkeletonCircle(size = 36.dp) }
+                    }
+                }
+            }
+        }
+        CircularProgressIndicator(
+            color = OnBackgroundDark,
+            modifier = Modifier.align(Alignment.Center),
+        )
     }
 }
 
@@ -323,7 +412,25 @@ private fun PlayerTvReady(
     }
     val shownPosMs = scrubPreviewMs ?: posMs
 
-    val overlayAlpha = if (controlsVisible) 1f else 0f
+    // Velo de controles animado (250 ms): el degradado inferior y el
+    // transporte se desvanecen juntos al auto-ocultarse, sin saltos.
+    val overlayAlpha by animateFloatAsState(
+        targetValue = if (controlsVisible) 1f else 0f,
+        animationSpec = tween(durationMillis = 250),
+        label = "overlayAlpha",
+    )
+    // Los subtítulos bajan suave con los controles (espejo phone).
+    val subBottom by animateDpAsState(
+        targetValue = if (controlsVisible) 150.dp else 24.dp,
+        animationSpec = tween(durationMillis = 250),
+        label = "subBottom",
+    )
+    // El skip baja suave a la esquina cuando los controles se ocultan (espejo phone).
+    val skipBottom by animateDpAsState(
+        targetValue = if (controlsVisible) 150.dp + TvDimens.safeAreaVertical else TvDimens.safeAreaVertical,
+        animationSpec = tween(durationMillis = 250),
+        label = "skipBottom",
+    )
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -423,16 +530,49 @@ private fun PlayerTvReady(
                     }
                 }
             }
-            // ── BOTTOM: skip + panel calidad + seekbar + tiempos/título + controles ──
+            // Subtítulos por encima del overlay (visibles con o sin controles).
+            // Se componen ANTES del Column inferior: el panel de calidad
+            // (dentro de ese Column) queda al frente de los subtítulos.
+            cueText?.let { cues ->
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .padding(horizontal = 48.dp)
+                        .padding(bottom = subBottom),
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
+                    Text(
+                        text = cues,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = Color.White,
+                        textAlign = TextAlign.Center,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(BackgroundDark.copy(alpha = 0.6f))
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                }
+            }
+            // ── BOTTOM: panel calidad + seekbar + tiempos/título + controles ──
+            // Degradado inferior ligado a overlayAlpha: desaparece con los
+            // controles (el skip es hermano de este Column, fuera del velo).
+            val bottomBrush = Brush.verticalGradient(
+                0f to Color.Transparent,
+                1f to BackgroundDark.copy(alpha = 0.95f * overlayAlpha),
+            )
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .background(
-                        Brush.verticalGradient(
-                            0f to Color.Transparent,
-                            1f to BackgroundDark.copy(alpha = 0.95f),
-                        ),
+                    .then(
+                        if (overlayAlpha > 0.01f) {
+                            Modifier.background(bottomBrush)
+                        } else {
+                            Modifier
+                        },
                     )
                     .padding(
                         start = TvDimens.safeAreaHorizontal,
@@ -440,73 +580,6 @@ private fun PlayerTvReady(
                         bottom = TvDimens.safeAreaVertical,
                     ),
             ) {
-                // SKIP anclado justo encima de la seekbar, a la derecha (como
-                // la web): siempre visible, fuera del auto-hide de controles.
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    if (showSkip) {
-                        Button(
-                            onClick = {
-                                seeking = true
-                                onIntent(PlayerIntent.SkipIntro)
-                            },
-                            colors = ButtonDefaults.colors(
-                                containerColor = AccentRed,
-                                contentColor = OnBackgroundDark,
-                                focusedContainerColor = OnBackgroundDark,
-                                focusedContentColor = BackgroundDark,
-                            ),
-                            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
-                            modifier = Modifier
-                                .heightIn(min = 52.dp)
-                                .focusRequester(skipFocus),
-                        ) {
-                            Text(text = "Omitir intro", style = MaterialTheme.typography.titleMedium)
-                        }
-                    }
-                    if (showCredits && state.nextEpisode != null) {
-                        Button(
-                            onClick = { onIntent(PlayerIntent.PlayNext) },
-                            colors = ButtonDefaults.colors(
-                                containerColor = AccentRed,
-                                contentColor = OnBackgroundDark,
-                                focusedContainerColor = OnBackgroundDark,
-                                focusedContentColor = BackgroundDark,
-                            ),
-                            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
-                            modifier = Modifier
-                                .padding(start = if (showSkip) 8.dp else 0.dp)
-                                .heightIn(min = 52.dp)
-                                .focusRequester(skipFocus),
-                        ) {
-                            Text(text = "Siguiente episodio", style = MaterialTheme.typography.titleMedium)
-                        }
-                    } else if (showCredits) {
-                        Button(
-                            onClick = {
-                                seeking = true
-                                onIntent(PlayerIntent.SkipCredits)
-                            },
-                            colors = ButtonDefaults.colors(
-                                containerColor = AccentRed,
-                                contentColor = OnBackgroundDark,
-                                focusedContainerColor = OnBackgroundDark,
-                                focusedContentColor = BackgroundDark,
-                            ),
-                            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
-                            modifier = Modifier
-                                .padding(start = if (showSkip) 8.dp else 0.dp)
-                                .heightIn(min = 52.dp)
-                                .focusRequester(skipFocus),
-                        ) {
-                            Text(text = "Saltar créditos", style = MaterialTheme.typography.titleMedium)
-                        }
-                    }
-                }
                 Column(modifier = Modifier.alpha(overlayAlpha)) {
                 if (qualityOpen) {
                     Box(
@@ -646,30 +719,76 @@ private fun PlayerTvReady(
                 }
                 }
             }
-            // Subtítulos por encima del overlay (visibles con o sin controles).
-            cueText?.let { cues ->
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .padding(horizontal = 48.dp)
-                        .padding(bottom = if (controlsVisible) 150.dp else 24.dp),
-                    contentAlignment = Alignment.BottomCenter,
-                ) {
-                    Text(
-                        text = cues,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = Color.White,
-                        textAlign = TextAlign.Center,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(BackgroundDark.copy(alpha = 0.6f))
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                    )
+            // SKIP (intro/resumen/créditos): con controles visibles queda sobre
+            // ellos; al ocultarse baja animado a la esquina inferior derecha.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = TvDimens.safeAreaHorizontal, bottom = skipBottom),
+            ) {
+                Row(horizontalArrangement = Arrangement.End) {
+                    if (showSkip) {
+                        Button(
+                            onClick = {
+                                seeking = true
+                                onIntent(PlayerIntent.SkipIntro)
+                            },
+                            colors = ButtonDefaults.colors(
+                                containerColor = AccentRed,
+                                contentColor = OnBackgroundDark,
+                                focusedContainerColor = OnBackgroundDark,
+                                focusedContentColor = BackgroundDark,
+                            ),
+                            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+                            modifier = Modifier
+                                .heightIn(min = 52.dp)
+                                .focusRequester(skipFocus),
+                        ) {
+                            Text(text = "Omitir intro", style = MaterialTheme.typography.titleMedium)
+                        }
+                    }
+                    if (showCredits && state.nextEpisode != null) {
+                        Button(
+                            onClick = { onIntent(PlayerIntent.PlayNext) },
+                            colors = ButtonDefaults.colors(
+                                containerColor = AccentRed,
+                                contentColor = OnBackgroundDark,
+                                focusedContainerColor = OnBackgroundDark,
+                                focusedContentColor = BackgroundDark,
+                            ),
+                            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+                            modifier = Modifier
+                                .padding(start = if (showSkip) 8.dp else 0.dp)
+                                .heightIn(min = 52.dp)
+                                .focusRequester(skipFocus),
+                        ) {
+                            Text(text = "Siguiente episodio", style = MaterialTheme.typography.titleMedium)
+                        }
+                    } else if (showCredits) {
+                        Button(
+                            onClick = {
+                                seeking = true
+                                onIntent(PlayerIntent.SkipCredits)
+                            },
+                            colors = ButtonDefaults.colors(
+                                containerColor = AccentRed,
+                                contentColor = OnBackgroundDark,
+                                focusedContainerColor = OnBackgroundDark,
+                                focusedContentColor = BackgroundDark,
+                            ),
+                            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+                            modifier = Modifier
+                                .padding(start = if (showSkip) 8.dp else 0.dp)
+                                .heightIn(min = 52.dp)
+                                .focusRequester(skipFocus),
+                        ) {
+                            Text(text = "Saltar créditos", style = MaterialTheme.typography.titleMedium)
+                        }
+                    }
                 }
             }
+            // (Subtítulos compuestos antes del Column inferior: el panel de
+            // calidad, dentro de ese Column, queda al frente.)
             if (waiting) {
                 CircularProgressIndicator(
                     color = OnBackgroundDark,
