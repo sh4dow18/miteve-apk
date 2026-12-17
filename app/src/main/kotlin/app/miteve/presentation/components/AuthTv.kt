@@ -34,6 +34,11 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.AnnotatedString
@@ -92,7 +97,9 @@ fun AuthFieldTv(
     focusRequester: FocusRequester? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
+    var eyeFocused by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
+    val eyeFocusRequester = remember { FocusRequester() }
     // Columna propia: en un Row padre la unidad etiqueta+campo ocupa su peso
     // completo en vez de partirse en 4 hijos que encogen los inputs.
     Column(modifier = modifier) {
@@ -132,7 +139,36 @@ fun AuthFieldTv(
             ),
             trailingIcon = if (password) {
                 {
-                    IconButton(onClick = onTogglePassword) {
+                    IconButton(
+                        onClick = onTogglePassword,
+                        // CENTER se intercepta aquí mismo: en TV real el
+                        // evento no siempre llega al clickable del botón.
+                        // LEFT devuelve el foco al campo. El anillo muestra
+                        // cuándo el ojo tiene el foco de verdad.
+                        modifier = Modifier
+                            .focusRequester(eyeFocusRequester)
+                            .onFocusChanged { eyeFocused = it.isFocused }
+                            .onPreviewKeyEvent { event ->
+                                when {
+                                    event.key == Key.DirectionCenter &&
+                                        event.type == KeyEventType.KeyDown -> {
+                                        onTogglePassword()
+                                        true
+                                    }
+                                    event.key == Key.DirectionLeft &&
+                                        event.type == KeyEventType.KeyDown -> {
+                                        focusRequester?.requestFocus()
+                                        true
+                                    }
+                                    else -> false
+                                }
+                            }
+                            .border(
+                                width = if (eyeFocused) 2.dp else 0.dp,
+                                color = if (eyeFocused) OnBackgroundDark else Color.Transparent,
+                                shape = RoundedCornerShape(10.dp),
+                            ),
+                    ) {
                         Icon(
                             imageVector = if (showPassword) {
                                 Icons.Filled.VisibilityOff
@@ -149,7 +185,23 @@ fun AuthFieldTv(
             },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp)
+                .heightIn(min = 56.dp)
+                // El texto consume RIGHT para mover el cursor y nunca suelta
+                // el foco hacia el ojo: se intercepta y se mueve el foco ahí.
+                .then(
+                    if (password) {
+                        Modifier.onPreviewKeyEvent { event ->
+                            if (event.key == Key.DirectionRight && event.type == KeyEventType.KeyDown) {
+                                eyeFocusRequester.requestFocus()
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                    } else {
+                        Modifier
+                    },
+                )
                 .onFocusChanged { focused = it.isFocused }
                 .border(
                     width = if (focused) 2.dp else 0.dp,
