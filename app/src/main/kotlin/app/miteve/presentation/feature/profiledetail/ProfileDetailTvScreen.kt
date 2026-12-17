@@ -79,11 +79,11 @@ import app.miteve.presentation.navigation.detailRoute
 import coil.compose.AsyncImage
 
 /**
- * Réplica TV de ProfilePageTV web: héroe con degradado rojo + avatar con
- * inicial + nombre + estado + badge; tarjeta de información (nombre con
- * editar); tarjeta CONFIGURACIÓN con los 5 ajustes del perfil mostrado +
- * diagnóstico; historial como slider horizontal (ContentRowTv). Sin ID en el
- * UiState (no se muestra; documentado).
+ * TV replica of web ProfilePageTV: hero with red gradient + avatar with
+ * initial + name + status + badge; information card (name with
+ * edit); CONFIGURACIÓN card with the 5 settings of the displayed profile +
+ * diagnostics; history as horizontal slider (ContentRowTv). No ID in the
+ * UiState (not shown; documented).
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -143,8 +143,8 @@ fun ProfileDetailTvScreen(
                             } else {
                                 null
                             },
-                            // Cambiar perfil en el mismo row del nombre (no en
-                            // ACCIONES ni separado): navegación directa al switch.
+                            // Change profile in the same row as the name (not in
+                            // ACCIONES or separate): direct navigation to switch.
                             onSwitchProfile = { onNavigate(ROUTE_SWITCH) },
                         )
                         if (editing) {
@@ -214,10 +214,10 @@ fun ProfileDetailTvScreen(
                 }
                 item(key = "settings") {
                     TvSectionCard(title = "Configuración del perfil") {
-                        // Los 5 ajustes de la web, del perfil mostrado (no del de la
-                        // sesión): persisten en DataStore vía ProfilePrefs. Cableado:
-                        // calidad/subs/recomendaciones/autoskip; adulto persiste a la
-                        // espera de marca del backend.
+                        // The 5 web settings, of the displayed profile (not the
+                        // session's): persist in DataStore via ProfilePrefs. Wiring:
+                        // quality/subs/recommendations/autoskip; adult persists pending
+                        // backend brand.
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             TvSettingRowTv(
                                 title = "Saltar automáticamente intros y resúmenes",
@@ -264,8 +264,8 @@ fun ProfileDetailTvScreen(
                             MiteveEmptyTv(message = "No hay contenido en el historial.")
                         }
                     } else {
-                        // Slider horizontal con el mismo componente de filas del resto
-                        // de páginas; el caption viaja en timeLabelFor de cada card.
+                        // Horizontal slider with the same row component as the rest
+                        // of the pages; the caption travels in timeLabelFor of each card.
                         ContentRowTv(
                             title = "Historial de visualización (${state.history.size})",
                             items = state.history.map {
@@ -292,7 +292,7 @@ fun ProfileDetailTvScreen(
 
 @Composable
 private fun ProfileDetailTvSkeleton() {
-    // Skeleton: héroe, secciones de ajustes e historial mientras carga en TV.
+    // Skeleton: hero, settings sections and history while loading on TV.
     SkeletonPulse {
         Column(
             modifier = Modifier
@@ -326,10 +326,10 @@ private fun ProfileDetailTvSkeleton() {
     }
 }
 
-/** Héroe web: degradado rojo, badge PERFIL ACTIVO, avatar con inicial + nombre.
- * La raíz es enfocable sin acción (sin anillo ni escala): así ARRIBA desde
- * INFORMACIÓN/Historial siempre puede subir a ver la cabecera completa, como
- * el hero del resto de páginas. */
+/** Web hero: red gradient, PERFIL ACTIVO badge, avatar with initial + name.
+ * The root is focusable without action (no ring or scale): thus UP from
+ * INFORMACIÓN/History can always go up to see the full header, like
+ * the hero on the rest of the pages. */
 @Composable
 private fun ProfileHeroTv(
     name: String,
@@ -437,7 +437,7 @@ private fun profileInitials(name: String): String = name.split(" ").take(2)
     .mapNotNull { it.firstOrNull()?.uppercase() }
     .joinToString("")
 
-/** Fila de información web: icono + etiqueta + valor (+ editar y cambiar perfil). */
+/** Web info row: icon + label + value (+ edit and switch profile). */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun ProfileInfoRowTv(
@@ -472,8 +472,8 @@ private fun ProfileInfoRowTv(
             )
         }
         if (onEdit != null) {
-            // El Icon de material3 no hereda el contentColor del Button tv:
-            // sin tint propio quedaba blanco sobre blanco en foco.
+            // The material3 Icon does not inherit the TV Button's contentColor:
+            // without its own tint it was white on white when focused.
             var editFocused by remember { mutableStateOf(false) }
             Button(
                 onClick = onEdit,

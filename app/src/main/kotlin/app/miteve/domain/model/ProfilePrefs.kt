@@ -1,19 +1,19 @@
 package app.miteve.domain.model
 
 /**
- * Ajustes por perfil espejo de la web (autoSkip, lowQuality, disableSubtitles,
- * adultProfile, allowPersonalizedRecommendations). Persisten en DataStore
- * (ver [TokenStore][app.miteve.data.store.TokenStore]).
+ * Per-profile settings mirror of the web (autoSkip, lowQuality, disableSubtitles,
+ * adultProfile, allowPersonalizedRecommendations). Persisted in DataStore
+ * (see [TokenStore][app.miteve.data.store.TokenStore]).
  *
- * Cableado real en la app:
- * - [LOW_QUALITY_SD]: calidad SD inicial del player (variante de menor altura
- *   del manifiesto vía override explícito, nunca un cap fijo).
- * - [SUBTITLES_OFF]: player arranca sin subtítulos.
- * - [PERSONALIZED_RECS]: muestra/oculta la fila "Recomendado para ti" en Home TV.
- * - [AUTO_SKIP]: el player TV salta intros solo usando EpisodeMetadata
- *   (begin/end); sin metadatos no hay nada que saltar.
- * - [ADULT_PROFILE]: PENDIENTE, solo persiste. El backend no expone marca de
- *   adulto en el catálogo, así que no hay nada que filtrar todavía.
+ * Actual wiring in the app:
+ * - [LOW_QUALITY_SD]: initial SD quality of the player (lowest-height variant
+ *   of the manifest via explicit override, never a fixed cap).
+ * - [SUBTITLES_OFF]: player starts without subtitles.
+ * - [PERSONALIZED_RECS]: shows/hides the "Recommended for you" row on TV Home.
+ * - [AUTO_SKIP]: the TV player skips intros only using EpisodeMetadata
+ *   (begin/end); without metadata there is nothing to skip.
+ * - [ADULT_PROFILE]: PENDING, only persisted. The backend does not expose an
+ *   adult flag in the catalog, so there is nothing to filter yet.
  */
 data class ProfilePrefs(
     val autoSkip: Boolean = false,
@@ -23,7 +23,7 @@ data class ProfilePrefs(
     val personalizedRecs: Boolean = true,
 )
 
-/** Campo individual de [ProfilePrefs] para toggles. */
+/** Individual [ProfilePrefs] field for toggles. */
 enum class PrefField {
     AUTO_SKIP,
     LOW_QUALITY_SD,
@@ -32,7 +32,7 @@ enum class PrefField {
     PERSONALIZED_RECS,
 }
 
-/** Devuelve una copia con el campo indicado invertido. */
+/** Returns a copy with the given field inverted. */
 fun ProfilePrefs.toggled(field: PrefField): ProfilePrefs = when (field) {
     PrefField.AUTO_SKIP -> copy(autoSkip = !autoSkip)
     PrefField.LOW_QUALITY_SD -> copy(lowQualitySd = !lowQualitySd)

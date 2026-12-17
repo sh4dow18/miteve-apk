@@ -11,15 +11,15 @@ import androidx.compose.ui.unit.dp
 import app.miteve.core.ui.theme.OnBackgroundDark
 
 /**
- * Equivalente táctil de [app.miteve.core.ui.tv.TvFocus] (Fase 1 TV→móvil):
- * pressed/selected se leen por un highlight de borde sutil, sin escala,
- * sin lavados y con contenedor transparente por defecto.
+ * Touch equivalent of [app.miteve.core.ui.tv.TvFocus] (Phase 1 TV→mobile):
+ * pressed/selected are read via a subtle border highlight, no scale,
+ * no washes and transparent container by default.
  */
 object TouchStates {
-    /** Anillo sutil de pressed/selected (TV usa 2dp blanco sólido). */
+    /** Subtle pressed/selected ring (TV uses solid 2dp white). */
     val BorderWidth = 1.dp
 
-    /** Borde casi blanco sobre fondo oscuro, apenas visible en reposo. */
+    /** Near-white border over dark background, barely visible at rest. */
     const val HighlightAlpha = 0.6f
 
     @Composable
@@ -31,8 +31,8 @@ object TouchStates {
         }
 
     /**
-     * Contorno redondeado que solo aparece en pressed/selected. El
-     * contenedor lo pone cada componente (transparente por defecto).
+     * Rounded outline that only appears on pressed/selected. The
+     * container is provided by each component (transparent by default).
      */
     @Composable
     fun Modifier.touchOutline(

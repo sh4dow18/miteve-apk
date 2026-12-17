@@ -32,8 +32,8 @@ class MiteveApp : Application(), Configuration.Provider {
         installImageLoader()
     }
 
-    // Loader Coil único: caché en memoria 25% + disco 8%, sin crossfade (el fade
-    // pelea con el primer pintado de sliders/heroes).
+    // Single Coil loader: in-memory cache 25% + disk 8%, no crossfade (the fade
+    // fights the first paint of sliders/heroes).
     private fun installImageLoader() {
         Coil.setImageLoader(
             ImageLoader.Builder(this)

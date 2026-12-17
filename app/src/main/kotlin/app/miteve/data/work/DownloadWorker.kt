@@ -59,9 +59,9 @@ class DownloadWorker @AssistedInject constructor(
     private suspend fun doDownload(key: String, url: String): Result {
         dao.updateProgress(key, 5, "DOWNLOADING")
         setProgress(workDataOf(PROGRESS to 5))
-        // Calidad elegida por el usuario y persistida en Room: SD descarga
-        // solo la primera variante <= 720p (espejo web); Full HD descarga el
-        // manifiesto completo (variante alta incluida).
+        // Quality chosen by the user and persisted in Room: SD downloads
+        // only the first variant <= 720p (web mirror); Full HD downloads the
+        // full manifest (including the high variant).
         val quality = inputData.getString(QUALITY) ?: DOWNLOAD_QUALITY_SD
         val requestBuilder = DownloadRequest.Builder(key, Uri.parse(url))
         if (quality != DOWNLOAD_QUALITY_FULL_HD) {
@@ -98,8 +98,8 @@ class DownloadWorker @AssistedInject constructor(
             }
             when (download?.state) {
                 Download.STATE_COMPLETED -> {
-                    // Tamaño real en disco: bytes descargados (contentLength en
-                    // DASH puede ser desconocido y persistiría 0 B).
+                    // Actual size on disk: downloaded bytes (contentLength in
+                    // DASH may be unknown and would persist 0 B).
                     val size = download.bytesDownloaded.takeIf { it > 0 }
                         ?: download.contentLength.coerceAtLeast(0)
                     dao.markDone(key, url, size)
@@ -111,9 +111,9 @@ class DownloadWorker @AssistedInject constructor(
                     return if (runAttemptCount > 5) Result.failure() else Result.retry()
                 }
                 else -> {
-                    // Progreso real: bytes sobre longitud cuando se conoce;
-                    // si no (DASH con longitud indeterminada), percentDownloaded
-                    // de Media3 (0-100 sobre los tracks descargados).
+                    // Real progress: bytes over length when known;
+                    // otherwise (DASH with unknown length), Media3's
+                    // percentDownloaded (0-100 over downloaded tracks).
                     val pct = when {
                         download != null && download.contentLength > 0 ->
                             ((download.bytesDownloaded * 100) / download.contentLength).toInt()
@@ -139,10 +139,10 @@ class DownloadWorker @AssistedInject constructor(
     }
 
     /**
-     * Resuelve las StreamKeys SD del manifiesto (espejo de `useBulkOfflineDownload`
-     * web): por periodo, primera variante de vídeo con altura <= 720 (o la de
-     * menor bitrate si no hay); el resto de pistas (audio/subtítulos) completas.
-     * null si no se pudo resolver (se descarga como antes).
+     * Resolves the manifest's SD StreamKeys (mirror of web
+     * `useBulkOfflineDownload`): per period, first video variant with height <= 720 (or the
+     * lowest bitrate if none); all other tracks (audio/subtitles) complete.
+     * null if it could not be resolved (downloads as before).
      */
     private suspend fun sdStreamKeys(url: String): List<StreamKey>? {
         var helper: DownloadHelper? = null
@@ -206,7 +206,7 @@ class DownloadWorker @AssistedInject constructor(
                 keys.add(StreamKey(period, chosen.group, chosen.track))
                 pickedVideo = true
             }
-            // Resto: todas las pistas no-video (audio, subtítulos, imágenes).
+            // Rest: all non-video tracks (audio, subtitles, images).
             for (g in 0 until groups.length) {
                 val group = groups.get(g)
                 val hasVideo = (0 until group.length).any {

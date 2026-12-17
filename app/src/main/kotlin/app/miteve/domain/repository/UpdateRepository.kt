@@ -12,6 +12,6 @@ interface UpdateInstaller {
     fun status(downloadId: Long): UpdateDownloadStatus
     fun install(): Boolean
 
-    /** Borra el APK residual de una actualización anterior; seguro en cada arranque. */
+    /** Deletes the residual APK from a previous update; safe on every startup. */
     fun cleanupResidualApk()
 }

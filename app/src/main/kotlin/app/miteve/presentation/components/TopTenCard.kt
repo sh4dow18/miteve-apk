@@ -30,8 +30,8 @@ import app.miteve.core.ui.theme.OnBackgroundDark
 import coil.compose.AsyncImage
 
 /**
- * Top 10 táctil, espejo de [TopTenCardTv] sin foco D-pad: número gigante
- * con contorno blanco tenue detrás y póster al 62% a la derecha.
+ * Touch Top 10, mirror of [TopTenCardTv] without D-pad focus: giant number
+ * with faint white outline behind and poster at 62% on the right.
  */
 @Composable
 fun TopTenCard(

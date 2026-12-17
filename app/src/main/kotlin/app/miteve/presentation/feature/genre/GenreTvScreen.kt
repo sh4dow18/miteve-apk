@@ -79,7 +79,7 @@ fun GenreTvScreen(
             }
         }
         when {
-            // Carga: skeleton con la misma rejilla TV que el contenido.
+            // Loading: skeleton with the same TV grid as the content.
             state.isLoading -> {
                 val skeletonModifier = Modifier.weight(1f)
                 SkeletonPulse {

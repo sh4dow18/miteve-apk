@@ -22,14 +22,14 @@ data class UserResponseDto(
 
 data class ProfileDto(
     /**
-     * El backend manda el id como NÚMERO (`{"id":10,…}`) o como string.
-     * JsonElement lo acepta tal cual; [stringId] lo normaliza sin tocar el
-     * dominio (`Profile.id: String`).
+     * The backend sends the id as a NUMBER (`{"id":10,…}`) or as a string.
+     * JsonElement accepts it as-is; [stringId] normalizes it without touching
+     * the domain (`Profile.id: String`).
      */
     val id: JsonElement? = null,
     val name: String = "",
     val avatar: String? = null,
-    /** Preferencias espejo web (GET /profiles/{id}); null si el backend no las manda. */
+    /** Web-mirror preferences (GET /profiles/{id}); null if the backend omits them. */
     val autoSkip: Boolean? = null,
     val lowQuality: Boolean? = null,
     val disableSubtitles: Boolean? = null,

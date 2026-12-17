@@ -20,10 +20,10 @@ interface SessionRepository {
 
     suspend fun setAnalyticsEnabled(enabled: Boolean)
 
-    /** Preferencias por perfil (DataStore). Default no-op para no romper fakes. */
+    /** Per-profile preferences (DataStore). Default no-op to avoid breaking fakes. */
     fun profilePrefs(profileId: String): Flow<ProfilePrefs> = flowOf(ProfilePrefs())
 
-    /** Persiste [ProfilePrefs]. Default no-op para no romper fakes. */
+    /** Persists [ProfilePrefs]. Default no-op to avoid breaking fakes. */
     suspend fun saveProfilePrefs(profileId: String, prefs: ProfilePrefs) = Unit
 
     suspend fun logout()

@@ -215,7 +215,7 @@ class DetailViewModel @Inject constructor(
         }
     }
 
-    /** Confirma el diálogo de calidad TV y encola con la calidad elegida. */
+    /** Confirms the TV quality dialog and enqueues with the chosen quality. */
     private fun confirmQuality(quality: String) {
         val request = _uiState.value.qualityPicker
         _uiState.update { it.copy(qualityPicker = null) }
@@ -351,9 +351,9 @@ class DetailViewModel @Inject constructor(
 }
 
 /**
- * Resuelve el id de la entrada de Continuar viendo del contenido actual:
- * película por contentId sin episodio; serie por episodeId dentro de sus temporadas
- * (con fallback a coincidencia de contenido).
+ * Resolves the id of the Continue watching entry for the current content:
+ * movie by contentId without episode; series by episodeId within its seasons
+ * (with fallback to content match).
  */
 fun resolveContinueWatchingEntry(
     entries: List<app.miteve.domain.model.ContinueWatchingEntry>,

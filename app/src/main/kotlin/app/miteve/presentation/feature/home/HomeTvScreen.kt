@@ -58,8 +58,8 @@ fun HomeTvScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val focusRequester = remember { FocusRequester() }
     val heroFocus = remember { FocusRequester() }
-    // Al volver al Inicio (player/detalle → back), refrescar SOLO
-    // continue-watching: el dato sí se guardó pero la fila quedaba vieja.
+    // When returning to Inicio (player/detail → back), refresh ONLY
+    // continue-watching: the data was saved but the row stayed stale.
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, viewModel) {
         val observer = LifecycleEventObserver { _, event ->
@@ -92,10 +92,10 @@ fun HomeTvScreen(
         focusRequester = focusRequester,
         heroFocus = heroFocus,
     )
-    // El foco inicial lo pide el hero (Reproducir). La raíz solo es respaldo
-    // cuando no hay hero (lista sin destacado). Al pedirlo aquí —después del
-    // efecto interno del hero— el orden es determinista y la raíz ya no roba
-    // el foco.
+    // The initial focus is requested by the hero (Reproducir). The root is only a fallback
+    // when there is no hero (list without featured). Requesting it here —after the
+    // hero's internal effect— makes the order deterministic and the root no longer steals
+    // the focus.
     LaunchedEffect(state.hero?.id) {
         if (state.hero != null) {
             heroFocus.requestFocus()
@@ -121,7 +121,7 @@ private fun HomeTvContent(
         label = "skeleton-home-tv",
     ) { loading ->
         if (loading) {
-            // Skeleton mientras carga; Crossfade revela el contenido.
+            // Skeleton while loading; Crossfade reveals the content.
             SkeletonPulse {
                 Column(
                     Modifier
@@ -166,8 +166,8 @@ private fun HomeTvContent(
                     modifier = Modifier
                         .fillMaxSize()
                         .focusRequester(focusRequester),
-                    // Sin tvSafeArea: el hero debe sangrar hasta arriba y hasta ambos
-                    // bordes del área de contenido. El inset overscan vive en cada fila.
+                    // No tvSafeArea: the hero must bleed to the top and to both
+                    // edges of the content area. The overscan inset lives in each row.
                     contentPadding = PaddingValues(bottom = TvDimens.safeAreaVertical),
                 ) {
                     state.hero?.let { hero ->
@@ -217,9 +217,9 @@ private fun HomeTvContent(
                                     modifier = Modifier.padding(vertical = TvDimens.sectionTitleVertical),
                                 )
                                 LazyRow(
-                                    // Scroll inicial en índice 0: el foco entra por la card nº1.
+                                    // Initial scroll at index 0: focus enters through card #1.
                                     state = rememberLazyListState(),
-                                    // Respiro en ambos bordes para que el anillo no se recorte.
+                                    // Breathing room on both edges so the ring is not clipped.
                                     contentPadding = PaddingValues(
                                         start = TvDimens.cardSpacing,
                                         end = TvDimens.cardSpacing,

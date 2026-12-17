@@ -28,17 +28,17 @@ sealed interface PlayerUiState {
         val autoplayIn: Int? = null,
         val quality: QualityOption = QualityOption.AUTO,
         val subtitlesEnabled: Boolean = true,
-        /** Auto-saltar intros (TV) usando EpisodeMetadata; ver ProfilePrefs. */
+        /** Auto-skip intros (TV) using EpisodeMetadata; see ProfilePrefs. */
         val autoSkip: Boolean = false,
         /**
-         * Título del capítulo en reproducción (de la lista de temporadas ya
-         * cargada al abrir el player; sin llamada extra al dominio).
+         * Title of the episode being played (from the season list already
+         * loaded when opening the player; no extra call to the domain).
          */
         val episodeTitle: String = "",
         /**
-         * Modo offline: el MediaItem se armó con uri+streamKeys del
-         * DownloadRequest (solo la calidad descargada). Con una sola calidad
-         * en disco no hay nada que cambiar: el botón de calidad se oculta.
+         * Offline mode: the MediaItem was built with uri+streamKeys from the
+         * DownloadRequest (only the downloaded quality). With a single quality
+         * on disk there is nothing to change: the quality button is hidden.
          */
         val isOffline: Boolean = false,
     ) : PlayerUiState
@@ -49,7 +49,7 @@ sealed interface PlayerUiState {
 sealed interface PlayerIntent {
     data object TogglePlay : PlayerIntent
 
-    /** Un seek manual (TV) acaba de mover la posición: guardar tiempo actual. */
+    /** A manual seek (TV) just moved the position: save current time. */
     data object Seeked : PlayerIntent
 
     data object Retry : PlayerIntent
@@ -68,7 +68,7 @@ sealed interface PlayerIntent {
 
     data class SelectQuality(val option: QualityOption) : PlayerIntent
 
-    /** Solo TV: SD = variante más baja del manifiesto; Full HD = tope 1080p. */
+    /** TV only: SD = lowest variant of the manifest; Full HD = 1080p cap. */
     data class SelectTvQuality(val option: QualityOption) : PlayerIntent
 
     data object ToggleSubtitles : PlayerIntent

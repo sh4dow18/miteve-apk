@@ -58,10 +58,10 @@ import coil.compose.AsyncImage
 import kotlinx.coroutines.delay
 
 /**
- * Icon rail TV espejo del Sidebar web (w-20, fondo negro): logo, iconos con
- * etiqueta minúscula, activo en blanco + barra roja, resto gris. Abajo:
- * avatar del perfil (si hay sesión) + Login/Cuenta. Siempre visible y
- * enfocable por D-pad (orden rail → contenido → rail).
+ * TV icon rail mirroring the web Sidebar (w-20, black background): logo, icons with
+ * lowercase label, active in white + red bar, rest gray. Bottom:
+ * profile avatar (if session) + Login/Cuenta. Always visible and
+ * focusable by D-pad (order rail → content → rail).
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -71,8 +71,8 @@ fun MiteveRailTv(
     onNavigate: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // TV: Inicio, Películas, Series y Buscar siempre; Sugerir y Descargas
-    // requieren sesión (sus rutas redirigen a login sin ella).
+    // TV: Inicio, Películas, Series and Buscar always; Sugerir and Descargas
+    // require session (their routes redirect to login without it).
     val tabs = remember(session.isLoggedIn) {
         BOTTOM_BAR_DESTINATIONS.filterNot { it.requiresAuth } +
             if (session.isLoggedIn) {
@@ -256,10 +256,10 @@ private fun RailAvatar(
     }
 }
 
-/** Misma regla de seleccionado que la bottom bar: la ruta activa va en blanco + barra roja. */
+/** Same selected rule as the bottom bar: the active route goes in white + red bar. */
 private fun isRailSelected(currentRoute: String?, destination: AppDestination): Boolean {
     if (destination.route == PROFILE_DESTINATION.route) {
-        // El detalle del perfil lo marca el chip del avatar, no Cuenta.
+        // Profile detail is marked by the avatar chip, not Cuenta.
         return currentRoute == PROFILE_DESTINATION.route
     }
     return currentRoute == destination.route ||

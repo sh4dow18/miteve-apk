@@ -5,9 +5,9 @@ import app.miteve.domain.repository.ContentRepository
 import javax.inject.Inject
 
 /**
- * Continue-watching espejo de `usePlayer.ts` web: el VM cuenta segundos de
- * reproducción real y condensa POST inicial (30s) + PUT periódicos; estos
- * casos solo ejecutan el HTTP correspondiente contra el repo.
+ * Continue-watching mirror of web `usePlayer.ts`: the VM counts seconds of
+ * real playback and batches initial POST (30s) + periodic PUTs; these
+ * use cases only execute the corresponding HTTP against the repo.
  */
 class CreateContinueWatchingUseCase @Inject constructor(
     private val repository: ContentRepository,

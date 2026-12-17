@@ -15,7 +15,7 @@ data class HomeUiState(
     val favorites: List<Content> = emptyList(),
     val watchAgain: List<Content> = emptyList(),
     val message: String? = null,
-    /** Pref personalizedRecs: oculta "Recomendado para ti" en Home TV. */
+    /** personalizedRecs pref: hides "Recomendado para ti" on Home TV. */
     val personalizedRecs: Boolean = true,
 )
 

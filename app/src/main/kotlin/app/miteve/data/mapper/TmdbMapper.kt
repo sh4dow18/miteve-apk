@@ -10,8 +10,8 @@ fun tmdbImage(path: String?, size: Int = 500): String =
     if (path.isNullOrBlank()) {
         ""
     } else if (path.startsWith("http")) {
-        // URLs absolutas de TMDB pueden venir en /original/ o /w1280/:
-        // se normalizan al tamaño pedido para no descargar full-size.
+        // Absolute TMDB URLs may come in /original/ or /w1280/:
+        // normalized to the requested size to avoid downloading full-size.
         path.replace("/original/", "/w$size/").replace("/w1280/", "/w$size/")
     } else {
         "https://image.tmdb.org/t/p/w$size$path"
@@ -20,7 +20,7 @@ fun tmdbImage(path: String?, size: Int = 500): String =
 fun TmdbTitleDto.toDomain(movie: Boolean): TmdbTitle = TmdbTitle(
     id = id,
     title = title ?: name.orEmpty(),
-    // Póster de card a w342; los backdrops siguen a w780.
+    // Card poster at w342; backdrops stay at w780.
     poster = tmdbImage(poster_path, 342),
     backdrop = tmdbImage(backdrop_path, 780),
     overview = overview,
@@ -32,7 +32,7 @@ fun TmdbTitleDto.toDomain(movie: Boolean): TmdbTitle = TmdbTitle(
 fun TmdbDetailDto.toDomain(movie: Boolean): TmdbDetail = TmdbDetail(
     id = id,
     title = title ?: name.orEmpty(),
-    // Se mantiene w500: TmdbDetail.poster es fallback del arte grande del hero.
+    // w500 is kept: TmdbDetail.poster is a fallback for the hero's large art.
     poster = tmdbImage(poster_path),
     backdrop = tmdbImage(backdrop_path, 780),
     overview = overview,
@@ -44,7 +44,7 @@ fun TmdbDetailDto.toDomain(movie: Boolean): TmdbDetail = TmdbDetail(
     trailerKey = videos?.youtubeTrailerKey().orEmpty(),
 )
 
-/** Tráiler oficial de YouTube si lo hay; si no, el primer video de YouTube. */
+/** Official YouTube trailer if any; otherwise, the first YouTube video. */
 private fun TmdbVideosDto.youtubeTrailerKey(): String? {
     val youTube = results.filter { it.site.equals("YouTube", ignoreCase = true) }
     return (youTube.firstOrNull { it.type.equals("trailer", ignoreCase = true) && it.official }

@@ -38,9 +38,9 @@ import app.miteve.core.ui.tv.TvFocus
 import coil.compose.AsyncImage
 
 /**
- * Top 10 espejo de TopTenCardTV web: número gigante con contorno blanco
- * tenue detrás (sin Webkit) y póster al 62% a la derecha. Todo el conjunto
- * es un solo foco con anillo blanco, sin escalado ni lavados.
+ * Top 10 mirroring web TopTenCardTV: giant number with faint white
+ * outline behind (no Webkit) and poster at 62% on the right. The whole group
+ * is a single focus with a white ring, no scaling or washes.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable

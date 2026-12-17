@@ -77,12 +77,12 @@ import coil.compose.AsyncImage
 import kotlinx.coroutines.launch
 
 /**
- * Detalle TMDB estilo página detalle web: héroe full-bleed (backdrop TMDB,
- * título, metadata con géneros/duración, tráiler autoplay silenciado) +
- * botón Solicitar que abre el panel de motivo y envía el POST. Si ya se
- * solicitó muestra "Ya se solicitó" y deshabilita el envío. Cadena de foco
- * explícita Solicitar → Motivo → Enviar → Similares (y de vuelta por
- * espacial + up explícitos), sin tocar layout ni lógica de envío.
+ * TMDB detail in web detail-page style: full-bleed hero (TMDB backdrop,
+ * title, metadata with genres/runtime, muted autoplay trailer) +
+ * Solicitar button that opens the reason panel and sends the POST. If already
+ * requested it shows "Ya se solicitó" and disables sending. Explicit focus chain
+ * Solicitar → Motivo → Enviar → Similares (and back via
+ * explicit spatial + up), without touching layout or submit logic.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -104,8 +104,8 @@ fun BrowseTvScreen(
         focusRequester = focusRequester,
         requestFocus = requestFocus,
     )
-    // Diálogo centrado de motivo (TV): aparece al tocar Solicitar, con el
-    // campo y los botones siempre visibles dentro del área segura.
+    // Centered reason dialog (TV): appears when tapping Solicitar, with the
+    // field and buttons always visible inside the safe area.
     if (state.showForm && !state.sent && !state.alreadyRequested) {
         LaunchedEffect(state.showForm) {
             runCatching { motivoFocus.requestFocus() }
@@ -165,7 +165,7 @@ fun BrowseTvScreen(
             },
         )
     }
-    // Foco inicial en Solicitar cuando hay detalle; si no, raíz.
+    // Initial focus on Solicitar when there is detail; otherwise, root.
     LaunchedEffect(detail?.id) {
         if (detail != null) {
             runCatching { requestFocus.requestFocus() }
@@ -191,7 +191,7 @@ private fun BrowseTvContent(
         label = "skeleton-browse-tv",
     ) { loading ->
         if (loading) {
-            // Skeleton TV: hero full-bleed 460 dp, meta, CTA y fila de similares.
+            // TV skeleton: 460 dp full-bleed hero, meta, CTA and similars row.
             SkeletonPulse { BrowseTvSkeleton() }
         } else {
             BrowseTvLoadedContent(
@@ -237,11 +237,11 @@ private fun BrowseTvLoadedContent(
             contentPadding = PaddingValues(bottom = TvDimens.safeAreaVertical),
         ) {
             item(key = "hero") {
-                // Con el sonido activado se oculta la descripción para ver el
-                // tráiler; al reactivar el mute vuelve.
+                // With sound on, the description is hidden to show the
+                // trailer; re-enabling mute brings it back.
                 val soundOn = !muted && detail.trailerKey.isNotBlank()
-                // Full-bleed como HeroSectionTv y el resto de heros: sin
-                // insets laterales/superiores, mismos scrims y layout.
+                // Full-bleed like HeroSectionTv and the rest of the heroes: no
+                // side/top insets, same scrims and layout.
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -439,7 +439,7 @@ private fun BrowseTvLoadedContent(
                                 }
                             }
                             else -> {
-                                // Solicitar abre el diálogo centrado de motivo.
+                                // Solicitar opens the centered reason dialog.
                                 Button(
                                     onClick = { onIntent(BrowseIntent.ToggleForm) },
                                     colors = ButtonDefaults.colors(
@@ -537,7 +537,7 @@ private fun BrowseTvSkeleton() {
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
     ) {
-        // Hero full-bleed TV (460 dp) seguido de meta, CTA y fila de similares con overscan.
+        // 460 dp full-bleed TV hero followed by meta, CTA and similars row with overscan.
         SkeletonBox(
             modifier = Modifier.fillMaxWidth().height(TvDimens.heroHeight),
             cornerRadius = 0.dp,

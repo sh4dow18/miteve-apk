@@ -55,9 +55,9 @@ fun ContinueWatchingDto.toDomain(): ContinueWatchingEntry? {
 }
 
 /**
- * Los ids de episodio tienen forma `{serie}-{temporada}-{episodio}` donde
- * `{serie}` puede contener guiones; la temporada es el penúltimo segmento
- * (igual que la web con `getSeasonFromEpisodeId`).
+ * Episode ids have the form `{series}-{season}-{episode}` where
+ * `{series}` may contain hyphens; the season is the second-to-last segment
+ * (same as the web with `getSeasonFromEpisodeId`).
  */
 fun seasonFromEpisodeId(episodeId: String): Int {
     val parts = episodeId.split("-")

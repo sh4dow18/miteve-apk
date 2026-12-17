@@ -19,7 +19,7 @@ data class DetailUiState(
     val removingCw: Boolean = false,
     val downloads: List<Download> = emptyList(),
     val message: String? = null,
-    /** Diálogo de calidad pendiente: episodio (season/episode) o película (0/0). TV lo muestra con D-pad. */
+    /** Pending quality dialog: episode (season/episode) or movie (0/0). TV shows it with D-pad. */
     val qualityPicker: DownloadQualityRequest? = null,
 ) {
     val currentSeason = seasons.find { it.seasonNumber == selectedSeason } ?: seasons.firstOrNull()
@@ -64,7 +64,7 @@ sealed interface DetailIntent {
 
     data object DismissQuality : DetailIntent
 
-    /** El mensaje ya se mostró (snackbar una sola vez). */
+    /** The message has already been shown (snackbar only once). */
     data object MessageConsumed : DetailIntent
 
     data object DownloadSeason : DetailIntent
@@ -80,7 +80,7 @@ sealed interface DetailIntent {
     data object Retry : DetailIntent
 }
 
-/** Destino pendiente del diálogo de calidad: película (0/0) o capítulo concreto. */
+/** Pending destination of the quality dialog: movie (0/0) or specific episode. */
 data class DownloadQualityRequest(val season: Int = 0, val episode: Int = 0)
 
 fun playRouteForDetail(

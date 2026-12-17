@@ -42,12 +42,12 @@ import app.miteve.presentation.components.AuthPill
 import app.miteve.presentation.components.AuthPrimaryButton
 
 /**
- * Login TV espejo de la web: marketing izquierda (60%) + formulario derecha
- * (40%) sobre fondo casi negro. Misma lógica e intents (login, invitado,
- * navegación a registro). Sin autofocus con teclado: el foco inicial va al
- * campo de correo pero el IME solo abre al pulsar OK (patrón SearchTvScreen).
- * "¿Olvidaste tu contraseña?" es texto informativo: el dominio no tiene flujo
- * de recuperación.
+ * TV Login mirroring the web: marketing left (60%) + form right
+ * (40%) on near-black background. Same logic and intents (login, guest,
+ * navigation to register). No autofocus with keyboard: initial focus goes to the
+ * email field but the IME only opens when pressing OK (SearchTvScreen pattern).
+ * "¿Olvidaste tu contraseña?" is informational text: the domain has no recovery
+ * flow.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -137,7 +137,7 @@ fun LoginTvScreen(
                     }
                 }
             }
-            // ── Formulario (40%) ──
+            // ── Form (40%) ──
             Column(
                 modifier = Modifier.weight(2f),
                 verticalArrangement = Arrangement.spacedBy(10.dp),

@@ -7,7 +7,7 @@ import app.miteve.domain.model.Content
 fun ContentDto.toDomain(): Content = Content(
     id = id,
     title = title,
-    // Póster de card a w342; los backdrops siguen a w780.
+    // Card poster at w342; backdrops stay at w780.
     cover = tmdbImage(cover, 342),
     background = tmdbImage(background, 780),
     description = description,

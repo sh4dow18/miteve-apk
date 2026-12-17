@@ -35,9 +35,9 @@ import app.miteve.presentation.components.ContentCard
 import app.miteve.presentation.navigation.detailRoute
 
 /**
- * Espejo táctil de SearchTvScreen: campo con debounce (VM), chips de género
- * que filtran IN-PLACE en una sola lista (sin navegar) y rejilla de
- * resultados/recomendaciones.
+ * Touch mirror of SearchTvScreen: field with debounce (VM), genre chips
+ * that filter IN-PLACE in a single list (without navigating) and
+ * results/recommendations grid.
  */
 @Composable
 fun SearchScreen(
@@ -102,12 +102,12 @@ private fun SearchContent(
             text = state.resultLabel,
             modifier = Modifier.padding(vertical = 8.dp),
         )
-        // El VM no marca isLoading en la carga inicial (géneros + recomendaciones/
-        // tendencias); sin datos aún y sin interacción se trata como carga.
+        // The VM does not mark isLoading on initial load (genres + recommendations/
+        // trending); with no data yet and no interaction it is treated as loading.
         val initialLoading = !state.hasSubmitted && state.selectedGenre == null &&
             state.defaultItems.isEmpty() && state.results.isEmpty() && state.message == null
         when {
-            // Carga: skeleton con la misma rejilla que los resultados.
+            // Loading: skeleton with the same grid as the results.
             state.isLoading || initialLoading -> {
                 val skeletonModifier = Modifier
                     .weight(1f)
@@ -131,8 +131,8 @@ private fun SearchContent(
                 message = state.message,
                 onRetry = { onIntent(SearchIntent.Retry) },
             )
-            // Género elegido: la rejilla muestra su lista; tocar el chip de
-            // nuevo limpia y vuelve a recomendaciones/resultados.
+            // Selected genre: the grid shows its list; tapping the chip
+            // again clears and returns to recommendations/results.
             state.selectedGenre != null -> {
                 if (state.genreItems.isEmpty()) {
                     MiteveEmpty(message = "No hay títulos en este género")

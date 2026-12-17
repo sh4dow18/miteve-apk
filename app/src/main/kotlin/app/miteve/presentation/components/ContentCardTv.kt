@@ -41,9 +41,9 @@ import app.miteve.core.ui.tv.TvFocus
 import coil.compose.AsyncImage
 
 /**
- * Card TV estilo Netflix: póster aspect 2/3 siempre visible, foco con
- * anillo blanco (sin escalado) y título a una línea (gris fuera de foco,
- * blanco en foco). Sin lavados ni overlays.
+ * Netflix-style TV card: 2/3 aspect poster always visible, focus with
+ * white ring (no scaling) and single-line title (gray out of focus,
+ * white on focus). No washes or overlays.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable

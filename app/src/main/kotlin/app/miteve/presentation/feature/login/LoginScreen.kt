@@ -41,9 +41,9 @@ import app.miteve.core.ui.theme.MiteveTheme
 import app.miteve.core.ui.theme.OnBackgroundDark
 
 /**
- * Login táctil espejo de LoginTvScreen: marketing arriba + formulario
- * abajo sobre fondo casi negro, con botones Fase 1. Misma lógica e
- * intents (login, invitado, navegación a registro).
+ * Touch Login mirroring LoginTvScreen: marketing on top + form
+ * below on near-black background, with Phase 1 buttons. Same logic and
+ * intents (login, guest, navigation to register).
  */
 @Composable
 fun LoginScreen(

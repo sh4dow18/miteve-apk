@@ -52,8 +52,8 @@ class UpdateViewModel @Inject constructor(
     private var downloadJob: Job? = null
 
     init {
-        // Al actualizar, el proceso se reinicia: aquí el APK ya no se necesita
-        // y se borra el residual de descargas anteriores.
+        // On update, the process restarts: here the APK is no longer needed
+        // and the residual from previous downloads is deleted.
         installer.cleanupResidualApk()
     }
 

@@ -23,10 +23,10 @@ import app.miteve.core.ui.theme.MiteveRed
 import app.miteve.core.ui.theme.TvMiteveTheme
 
 /**
- * Feedback TV (Fase 2): misma firma y textos que [MiteveLoading]/[MiteveError]/
- * [MiteveEmpty], pero con componentes tv-material (foco D-pad en el reintentar)
- * y [app.miteve.core.ui.theme.MiteveTvTypography]. Las pantallas TV los
- * adoptan en Fase 3; hasta entonces conviven sin uso.
+ * TV feedback (Phase 2): same signature and texts as [MiteveLoading]/[MiteveError]/
+ * [MiteveEmpty], but with tv-material components (D-pad focus on retry)
+ * and [app.miteve.core.ui.theme.MiteveTvTypography]. TV screens adopt them
+ * in Phase 3; until then they coexist unused.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable

@@ -49,12 +49,12 @@ val MiteveTypography = Typography(
 )
 
 /**
- * Escala táctil espejo de [MiteveTvTypography] (Fase 1 TV→móvil): mismos
- * roles y pesos, [TvDisplayFontFamily] con tracking en display/headline/
- * titleLarge, pero cuerpos base = TV ÷ 1.25 (sin el escalado 10-pies).
- * Los roles que ya existían en [MiteveTypography] conservan sus valores;
- * los ausentes se añaden con el tamaño espejo. La adopción por pantallas
- * es Fase 2: [MiteveTheme] sigue con [MiteveTypography] hasta entonces.
+ * Touch scale mirroring [MiteveTvTypography] (Phase 1 TV→mobile): same
+ * roles and weights, [TvDisplayFontFamily] with tracking on display/headline/
+ * titleLarge, but base sizes = TV ÷ 1.25 (without the 10-foot scaling).
+ * Roles already in [MiteveTypography] keep their values;
+ * missing ones are added with the mirror size. Per-screen adoption
+ * is Phase 2: [MiteveTheme] still uses [MiteveTypography] until then.
  */
 val MiteveMobileTypography = MiteveTypography.copy(
     displayLarge = MiteveTypography.displayLarge.copy(

@@ -55,10 +55,10 @@ fun HeroSection(
     showActions: Boolean = true,
 ) {
     val art = content.background.ifBlank { content.displayArtwork }
-    // Autoplay siempre silenciado al inicio; el tap del botón es el gesto
-    // del usuario que permite reactivar el audio (ver TvTrailerPlayer).
+    // Autoplay always muted at start; the button tap is the user gesture
+    // that allows re-enabling audio (see TvTrailerPlayer).
     var muted by rememberSaveable { mutableStateOf(true) }
-    // "Más información": gris claro + letras negras en reposo y en foco.
+    // "Más información": light gray + black letters at rest and on focus.
     val infoInteraction = remember { MutableInteractionSource() }
     val infoPressed by infoInteraction.collectIsPressedAsState()
     var infoFocused by remember { mutableStateOf(false) }
@@ -86,8 +86,8 @@ fun HeroSection(
                     modifier = Modifier.fillMaxSize(),
                 )
             }
-            // Degradado inferior estilo TV: funde el backdrop a BackgroundDark
-            // para que ninguna cara/objeto del arte toque los botones.
+            // TV-style bottom gradient: blends the backdrop to BackgroundDark
+            // so no face/object from the art touches the buttons.
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -150,7 +150,7 @@ fun HeroSection(
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(horizontal = 16.dp),
         )
-        // El detalle monta su propia grilla 2x2 (ver DetailScreen hero-actions).
+        // Detail mounts its own 2x2 grid (see DetailScreen hero-actions).
         if (showActions) {
             Row(
                 modifier = Modifier.padding(16.dp),

@@ -11,9 +11,9 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Acciones de la notificación de descarga (Pausar/Cancelar). Como el
- * BroadcastReceiver no tiene alcance de corrutinas, usa goAsync + IO y los
- * casos de uso existentes del repositorio (misma lógica que la UI).
+ * Download notification actions (Pause/Cancel). The BroadcastReceiver has
+ * no coroutine scope, so it uses goAsync + IO and the repository's existing
+ * use cases (same logic as the UI).
  */
 @AndroidEntryPoint
 class DownloadActionReceiver : BroadcastReceiver() {

@@ -8,7 +8,7 @@ data class ProfilesUiState(
     val newName: String = "",
     val showDialog: Boolean = false,
     val message: String? = null,
-    /** Id del perfil seleccionado; la navegación TV observa este estado. */
+    /** Selected profile id; TV navigation observes this state. */
     val selectedProfileId: String? = null,
 )
 

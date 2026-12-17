@@ -15,10 +15,10 @@ interface AuthRepository {
 
     suspend fun updateProfile(id: Long, name: String): ApiResult<Unit>
 
-    /** Preferencias del perfil desde el servidor (fuente de la verdad web). */
+    /** Profile preferences from the server (web source of truth). */
     suspend fun serverProfilePrefs(profileId: String): ApiResult<ProfilePrefs>
 
-    /** Empuja preferencias al servidor (PUT profiles/{id}, espejo web). */
+    /** Pushes preferences to the server (PUT profiles/{id}, web mirror). */
     suspend fun pushProfilePrefs(profileId: String, prefs: ProfilePrefs): ApiResult<Unit>
 
     suspend fun selectProfile(profile: Profile)

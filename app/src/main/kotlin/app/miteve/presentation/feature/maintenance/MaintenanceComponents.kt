@@ -55,7 +55,7 @@ import app.miteve.core.ui.theme.PrimaryBlue
 import app.miteve.core.ui.theme.PrimaryBlueDark
 import app.miteve.R
 
-/** Glow radial 600px del fondo web: rgba(45,156,219,.07) → transparente. */
+/** 600px radial glow from the web background: rgba(45,156,219,.07) → transparent. */
 @Composable
 internal fun MaintenanceGlow(
     diameter: Dp,
@@ -72,7 +72,7 @@ internal fun MaintenanceGlow(
     )
 }
 
-/** Logo letras (674x187) con alto fijo y ContentScale.Fit. */
+/** Letters logo (674x187) with fixed height and ContentScale.Fit. */
 @Composable
 internal fun MaintenanceLogo(
     height: Dp,
@@ -86,7 +86,7 @@ internal fun MaintenanceLogo(
     )
 }
 
-/** Círculo 80px web: radial azul .25→.05, borde .2 y glow; icono 40px azul. */
+/** Web 80px circle: blue radial .25→.05, .2 border and glow; 40px blue icon. */
 @Composable
 internal fun MaintenanceIconCircle(
     icon: ImageVector,
@@ -125,7 +125,7 @@ internal fun MaintenanceIconCircle(
     }
 }
 
-/** Divisor 48x1 azul al 70%. */
+/** 48x1 blue divider at 70%. */
 @Composable
 internal fun MaintenanceDivider(
     width: Dp,
@@ -140,7 +140,7 @@ internal fun MaintenanceDivider(
     )
 }
 
-/** Track 192px #2a2a2a con relleno animado indeterminado #2d9cdb. */
+/** 192px #2a2a2a track with animated indeterminate #2d9cdb fill. */
 @Composable
 internal fun MaintenanceProgressBar(
     width: Dp,
@@ -156,7 +156,7 @@ internal fun MaintenanceProgressBar(
     )
 }
 
-/** Pill de estado: borde #2a2a2a, fondo #1a1a1a, punto azul pulsante, texto uppercase. */
+/** Status pill: #2a2a2a border, #1a1a1a background, pulsing blue dot, uppercase text. */
 @Composable
 internal fun MaintenanceStatusPill(
     text: String,
@@ -203,8 +203,8 @@ internal fun MaintenanceStatusPill(
 }
 
 /**
- * CTA pill con degradado web #2d9cdb → #1a7ab8, icono download 16px y texto
- * blanco 14sp semibold. En TV crece ~1.3x y suma anillo de foco blanco.
+ * CTA pill with web gradient #2d9cdb → #1a7ab8, 16px download icon and white
+ * 14sp semibold text. On TV it grows ~1.3x and adds a white focus ring.
  */
 @Composable
 internal fun GradientPillButton(
@@ -269,7 +269,7 @@ internal fun GradientPillButton(
     }
 }
 
-/** TextButton secundario TV (tv-material3 1.0 no trae TextButton): foco blanco. */
+/** TV secondary TextButton (tv-material3 1.0 has no TextButton): white focus. */
 @Composable
 internal fun TvTextAction(
     text: String,

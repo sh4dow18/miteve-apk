@@ -60,8 +60,8 @@ class DownloadsViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 observe().collect { list ->
-                    // Respaldo de tamaño: DONE con sizeBytes 0 (descargas
-                    // antiguas) se completan desde el índice de Media3.
+                    // Size fallback: DONE with sizeBytes 0 (old
+                    // downloads) are filled in from the Media3 index.
                     val enriched = list.map { dl ->
                         if (dl.state == "DONE" && dl.sizeBytes <= 0) {
                             val bytes = try {

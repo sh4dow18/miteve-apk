@@ -37,9 +37,9 @@ import app.miteve.core.ui.theme.SurfaceVariantDark
 import app.miteve.core.ui.tv.tvSafeArea
 
 /**
- * Espejo web de la página de app-info: título, versión, enlace a GitHub y
- * secciones (descripción, público, problema, beneficio, tecnologías) como
- * bloques decorativos (sin foco: no son accionables) + licencia.
+ * Web mirror of the app-info page: title, version, GitHub link and
+ * sections (description, audience, problem, benefit, technologies) as
+ * decorative blocks (no focus: they are not actionable) + license.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable

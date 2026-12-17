@@ -112,7 +112,7 @@ import kotlin.math.roundToInt
 
 private const val SEEK_MS = 10_000L
 private const val HIDE_DELAY_MS = 4_000L
-/** Stall real: buffer vacío sostenido más que esto antes de mostrar la ruedita. */
+/** Real stall: empty buffer sustained longer than this before showing the spinner. */
 private const val STALL_DEBOUNCE_MS = 800L
 
 @Composable
@@ -160,11 +160,11 @@ fun PlayerEntryPoint(
 }
 
 /**
- * Player móvil espejo del TV con estética táctil: video a pantalla completa
- * con controles propios (top-bar con volver + píldora inline + título,
- * seekbar roja con tiempos encima del transporte play/∓10s/volumen/CC/ajustes), spinner solo
- * en carga/seek/stall (no en cada fetch DASH), omitir intro/créditos con
- * autoskip del perfil, y `Seeked` explícito al seekear. PiP intacto.
+ * Mobile player mirroring the TV one with touch aesthetics: fullscreen video
+ * with own controls (top-bar with back + inline pill + title,
+ * red seekbar with times above the play/∓10s/volume/CC/settings transport), spinner only
+ * on load/seek/stall (not on every DASH fetch), skip intro/credits with
+ * profile autoskip, and explicit `Seeked` on seek. PiP untouched.
  */
 @Composable
 fun PlayerMobileScreen(
@@ -172,9 +172,9 @@ fun PlayerMobileScreen(
     onIntent: (PlayerIntent) -> Unit,
     onBack: () -> Unit = {},
 ) {
-    // Landscape durante todo el player (carga incluida); portrait al salir.
-    // (El efecto vivía en Ready: al recargar, Loading desmontaba el player
-    // y la pantalla parpadeaba a vertical.)
+    // Landscape throughout the player (including loading); portrait on exit.
+    // (The effect lived in Ready: on reload, Loading unmounted the player
+    // and the screen flickered to portrait.)
     val context = LocalContext.current
     DisposableEffect(Unit) {
         val activity = context as? Activity
@@ -183,7 +183,7 @@ fun PlayerMobileScreen(
             activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         }
     }
-    // Recarga in-place: conserva el último Ready para no salir del player.
+    // In-place reload: keeps the last Ready to avoid leaving the player.
     var lastReady by remember { mutableStateOf<PlayerUiState.Ready?>(null) }
     if (state is PlayerUiState.Ready) {
         lastReady = state
@@ -205,15 +205,15 @@ fun PlayerMobileScreen(
 }
 
 /**
- * Carga inicial con layout (no negro vacío): esqueleto decorativo sin
- * click/foco que espeja la chrome del Ready y mantiene el mismo spinner
- * centrado para que la transición a Ready no salte.
+ * Initial load with layout (not empty black): decorative skeleton without
+ * click/focus that mirrors the Ready chrome and keeps the same centered
+ * spinner so the transition to Ready does not jump.
  */
 @Composable
 private fun PlayerLoadingSkeleton() {
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         SkeletonPulse {
-            // TOP: misma padding que la top bar real (ScreenPaddingPhone + 8.dp).
+            // TOP: same padding as the real top bar (ScreenPaddingPhone + 8.dp).
             Row(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
@@ -240,7 +240,7 @@ private fun PlayerLoadingSkeleton() {
                     )
                 }
             }
-            // BOTTOM: seekbar en su caja de 48.dp + transporte (4 izq / 4 der).
+            // BOTTOM: seekbar in its 48.dp box + transport (4 left / 4 right).
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -299,8 +299,8 @@ private fun PlayerMobileReady(
     var videoH by remember(player, state.content.id, state.season, state.episode) {
         mutableStateOf(player?.videoFormat?.height ?: 0)
     }
-    // Ruedita SOLO en: carga inicial, seek/skip explícito y stall real.
-    // `isLoading` de ExoPlayer es true en cada fetch de segmentos DASH.
+    // Spinner ONLY on: initial load, explicit seek/skip and real stall.
+    // ExoPlayer's `isLoading` is true on every DASH segment fetch.
     var seeking by remember(player, state.content.id, state.season, state.episode) {
         mutableStateOf(true)
     }
@@ -322,13 +322,13 @@ private fun PlayerMobileReady(
     var showSkip by remember(state.skipIntro) { mutableStateOf(false) }
     var showRecap by remember(state.skipRecap) { mutableStateOf(false) }
     var showCredits by remember(state.skipCredits) { mutableStateOf(false) }
-    // Texto del cue actual para subtítulos propios (ver abajo).
+    // Current cue text for own subtitles (see below).
     var cueText by remember(player, state.content.id, state.season, state.episode) {
         mutableStateOf<String?>(null)
     }
     val cueHandler = remember { Handler(Looper.getMainLooper()) }
     var muted by rememberSaveable { mutableStateOf(false) }
-    // (Orientación: efecto a nivel de PlayerMobileScreen.)
+    // (Orientation: effect at PlayerMobileScreen level.)
     DisposableEffect(player) {
         val listener = object : Player.Listener {
             override fun onVideoSizeChanged(videoSize: VideoSize) {
@@ -383,7 +383,7 @@ private fun PlayerMobileReady(
             while (true) {
                 val pos = player?.currentPosition ?: 0
                 val inRange = pos in range.first * 1000..range.second * 1000
-                // Con autoskip el salto es automático (espejo TV); si no, botón.
+                // With autoskip the jump is automatic (TV mirror); otherwise, button.
                 showSkip = inRange && !state.autoSkip
                 if (inRange && state.autoSkip) {
                     onIntent(PlayerIntent.SkipIntro)
@@ -397,8 +397,8 @@ private fun PlayerMobileReady(
             while (true) {
                 val pos = player?.currentPosition ?: 0
                 val inRange = pos in range.first * 1000..range.second * 1000
-                // Igual que el intro: con autoskip salta solo (web también
-                // auto-salta intros y resúmenes), si no muestra el botón.
+                // Same as intro: with autoskip it skips on its own (web also
+                // auto-skips intros and recaps), otherwise it shows the button.
                 showRecap = inRange && !state.autoSkip
                 if (inRange && state.autoSkip) {
                     onIntent(PlayerIntent.SkipRecap)
@@ -416,7 +416,7 @@ private fun PlayerMobileReady(
             }
         }
     }
-    // Auto-ocultar: solo reproduciendo, sin panel ni fin visible.
+    // Auto-hide: only while playing, no panel or end visible.
     LaunchedEffect(interaction, state.isPlaying, showQuality, state.ended) {
         if (!state.isPlaying || showQuality || state.ended) {
             controlsVisible = true
@@ -425,7 +425,7 @@ private fun PlayerMobileReady(
         delay(HIDE_DELAY_MS)
         controlsVisible = false
     }
-    // Cambio de episodio: controles visibles y timer de auto-ocultar reiniciado.
+    // Episode change: controls visible and auto-hide timer reset.
     LaunchedEffect(state.content.id, state.season, state.episode) {
         controlsVisible = true
         interaction++
@@ -456,13 +456,13 @@ private fun PlayerMobileReady(
     }
 
     val shownPosMs = scrubMs ?: posMs
-    // Los subtítulos bajan suave con los controles.
+    // Subtitles slide down smoothly with the controls.
     val subBottom by animateDpAsState(
         targetValue = if (controlsVisible) 132.dp else 16.dp,
         label = "subBottom",
     )
-    // Los botones de skip suben sobre los controles cuando están visibles
-    // y bajan al borde inferior cuando se ocultan (como la web).
+    // Skip buttons rise above the controls when visible
+    // and go down to the bottom edge when hidden (like the web).
     val skipBottom by animateDpAsState(
         targetValue = if (controlsVisible) 124.dp else 16.dp,
         label = "skipBottom",
@@ -484,10 +484,10 @@ private fun PlayerMobileReady(
                 PlayerView(context).apply {
                     this.player = state.player
                     useController = false
-                    // Llena siempre la altura (recorta laterales si el aspecto difiere).
+                    // Always fills the height (crops sides if the aspect differs).
                     resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                    // Subtítulos propios en Compose por encima del overlay:
-                    // el SubtitleView nativo queda tapado por el velo.
+                    // Own subtitles in Compose above the overlay:
+                    // the native SubtitleView is covered by the veil.
                     subtitleView?.visibility = View.GONE
                 }
             },
@@ -502,7 +502,7 @@ private fun PlayerMobileReady(
             modifier = Modifier.fillMaxSize(),
         )
         if (!state.ended) {
-            // ── TOP BAR sin scrim, pegada arriba: volver + píldora + título ──
+            // ── TOP BAR without scrim, flush to the top: back + pill + title ──
             if (controlsVisible) {
             Row(
                 modifier = Modifier
@@ -541,7 +541,7 @@ private fun PlayerMobileReady(
                             overflow = TextOverflow.Ellipsis,
                             textAlign = TextAlign.End,
                         )
-                        // Serie: temporada + episodio + nombre debajo (ref web).
+                        // Series: season + episode + name below (web ref).
                         if (state.season > 0 && state.episode > 0 && state.episodeTitle.isNotBlank()) {
                             Text(
                                 text = "T${state.season}E${state.episode} «${state.episodeTitle}»",
@@ -557,8 +557,8 @@ private fun PlayerMobileReady(
                 }
             }
             }
-            // ── BOTTOM: velo + controles ──
-            // Cerrar el panel de calidad tocando fuera de él.
+            // ── BOTTOM: veil + controls ──
+            // Close the quality panel by tapping outside it.
             if (showQuality) {
                 Box(
                     modifier = Modifier
@@ -569,7 +569,7 @@ private fun PlayerMobileReady(
                         ) { showQuality = false },
                 )
             }
-            // Velo a pantalla completa: sin corte visual abajo.
+            // Full-screen veil: no visual cut at the bottom.
             if (controlsVisible) {
                 Box(
                     modifier = Modifier
@@ -592,13 +592,13 @@ private fun PlayerMobileReady(
                             vertical = 8.dp,
                         ),
                 ) {
-                // Skip fuera de esta columna: hermano posterior (ver abajo),
-                // nunca detrás de los controles ni tapado por ellos.
+                // Skip outside this column: later sibling (see below),
+                // never behind the controls or covered by them.
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    // Ancho real de la pista para clavar burbuja y cabezal.
+                    // Real track width to pin bubble and thumb.
                     BoxWithConstraints(
                         modifier = Modifier.weight(1f),
                     ) {
@@ -614,7 +614,7 @@ private fun PlayerMobileReady(
                         Column(
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            // Burbuja de tiempo sobre el cabezal durante el scrub.
+                            // Time bubble above the thumb during scrub.
                             if (scrubMs != null) {
                                 var bubbleWpx by remember { mutableIntStateOf(0) }
                                 Box(
@@ -660,7 +660,7 @@ private fun PlayerMobileReady(
                                     }
                                 }
                             }
-                            // Pista fina + cabezal + línea vertical, dibujo exacto.
+                            // Thin track + thumb + vertical line, exact drawing.
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -781,7 +781,7 @@ private fun PlayerMobileReady(
                         )
                     }
                     Spacer(modifier = Modifier.weight(1f))
-                    // Serie: salto manual al siguiente capítulo, junto a subtítulos.
+                    // Series: manual jump to the next episode, next to subtitles.
                     if (state.nextEpisode != null) {
                         IconButton(onClick = { onIntent(PlayerIntent.PlayNext) }) {
                             Icon(
@@ -791,7 +791,7 @@ private fun PlayerMobileReady(
                             )
                         }
                     }
-                    // PiP manual entre siguiente capítulo y subtítulos.
+                    // Manual PiP between next episode and subtitles.
                     IconButton(
                         onClick = {
                             val act = context as? Activity
@@ -821,7 +821,7 @@ private fun PlayerMobileReady(
                         )
                     }
                     if (!state.isOffline) {
-                        // Engrane como los demás; fondo blanco solo con el panel abierto.
+                        // Gear like the rest; white background only with the panel open.
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
@@ -850,9 +850,9 @@ private fun PlayerMobileReady(
                     }
                 }
             }
-            } // fin controles
-            // Subtítulos por encima del overlay (visibles con o sin controles).
-            // Se componen ANTES del panel de calidad: el panel queda al frente.
+            } // end controls
+            // Subtitles above the overlay (visible with or without controls).
+            // They are composed BEFORE the quality panel: the panel stays in front.
             cueText?.let { cues ->
                 Box(
                     modifier = Modifier
@@ -876,9 +876,9 @@ private fun PlayerMobileReady(
                     )
                 }
             }
-            // ── SKIP: hermano posterior, nunca detrás de los controles ──
-            // Con controles activos queda sobre ellos (skipBottom alto); sin
-            // controles baja al borde inferior (como la web).
+            // ── SKIP: later sibling, never behind the controls ──
+            // With controls active it stays above them (high skipBottom); without
+            // controls it goes down to the bottom edge (like the web).
             if (showSkip || showRecap || showCredits) {
                 Box(
                     modifier = Modifier
@@ -924,7 +924,7 @@ private fun PlayerMobileReady(
                     }
                 }
             }
-            // Panel flotante sobre el seeker, con animación de apertura/cierre.
+            // Floating panel over the seeker, with open/close animation.
             AnimatedVisibility(
                 visible = showQuality && controlsVisible,
                 enter = fadeIn() + expandVertically(expandFrom = Alignment.Bottom),
@@ -963,7 +963,7 @@ private fun PlayerMobileReady(
             )
         }
         if (reloading) {
-            // Velo de recarga: tapa el player viejo, sin interacción.
+            // Reload veil: covers the old player, no interaction.
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -980,7 +980,7 @@ private fun PlayerMobileReady(
     }
 }
 
-/** CC con slash diagonal cuando los subtítulos están desactivados (ref web). */
+/** CC with diagonal slash when subtitles are disabled (web ref). */
 @Composable
 private fun CcIcon(
     enabled: Boolean,
@@ -1016,7 +1016,7 @@ private fun PlayerUiState.Ready.mobileResolution(renderedHeight: Int): MobileRes
     else -> MobileResolution.AUTO
 }
 
-/** Panel CALIDAD DE VIDEO flotante (paridad TV/web): Automático + niveles con bitrate. */
+/** Floating VIDEO QUALITY panel (TV/web parity): Automático + levels with bitrate. */
 @Composable
 private fun QualityPanelMobile(
     quality: QualityOption,
@@ -1114,8 +1114,8 @@ private fun QualityRowMobile(
 }
 
 /**
- * Bitrate real del manifiesto espejo de TV: SD = variante más baja, HD =
- * mejor bitrate sin pasar el tope táctil (720p, no 1080p de TV).
+ * Real manifest bitrate mirroring TV: SD = lowest variant, HD =
+ * best bitrate without exceeding the touch cap (720p, not TV's 1080p).
  */
 private fun mobileOptionBitrate(player: ExoPlayer?, option: QualityOption): String? {
     if (player == null || option == QualityOption.AUTO) {

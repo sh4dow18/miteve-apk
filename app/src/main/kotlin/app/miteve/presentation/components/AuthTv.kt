@@ -63,7 +63,7 @@ import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.theme.SearchFieldBackground
 import app.miteve.core.ui.theme.White90
 
-/** Píldora pequeña borde rojo translúcido + texto rojo (cabeceras auth web). */
+/** Small pill with translucent red border + red text (web auth headers). */
 @Composable
 fun AuthPill(text: String) {
     Text(
@@ -77,9 +77,9 @@ fun AuthPill(text: String) {
 }
 
 /**
- * Campo de formulario auth: etiqueta mayúscula gris + OutlinedTextField con
- * fondo #061534. Anillo blanco exterior al enfocar (D-pad sin zoom); el ojo
- * de contraseña es un IconButton enfocable que alterna visibilidad.
+ * Auth form field: gray uppercase label + OutlinedTextField with
+ * #061534 background. White outer ring on focus (D-pad without zoom); the
+ * password eye is a focusable IconButton that toggles visibility.
  */
 @Composable
 fun AuthFieldTv(
@@ -100,8 +100,8 @@ fun AuthFieldTv(
     var eyeFocused by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
     val eyeFocusRequester = remember { FocusRequester() }
-    // Columna propia: en un Row padre la unidad etiqueta+campo ocupa su peso
-    // completo en vez de partirse en 4 hijos que encogen los inputs.
+    // Own Column: in a parent Row the label+field unit takes its full
+    // weight instead of splitting into 4 children that shrink the inputs.
     Column(modifier = modifier) {
         Text(
             text = label.uppercase(),
@@ -141,10 +141,10 @@ fun AuthFieldTv(
                 {
                     IconButton(
                         onClick = onTogglePassword,
-                        // CENTER se intercepta aquí mismo: en TV real el
-                        // evento no siempre llega al clickable del botón.
-                        // LEFT devuelve el foco al campo. El anillo muestra
-                        // cuándo el ojo tiene el foco de verdad.
+                        // CENTER is intercepted right here: on real TV the
+                        // event does not always reach the button's clickable.
+                        // LEFT returns focus to the field. The ring shows
+                        // when the eye truly has focus.
                         modifier = Modifier
                             .focusRequester(eyeFocusRequester)
                             .onFocusChanged { eyeFocused = it.isFocused }
@@ -186,8 +186,8 @@ fun AuthFieldTv(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
-                // El texto consume RIGHT para mover el cursor y nunca suelta
-                // el foco hacia el ojo: se intercepta y se mueve el foco ahí.
+                // The text consumes RIGHT to move the cursor and never releases
+                // focus toward the eye: it is intercepted and focus is moved there.
                 .then(
                     if (password) {
                         Modifier.onPreviewKeyEvent { event ->
@@ -213,7 +213,7 @@ fun AuthFieldTv(
     }
 }
 
-/** Botón rojo lleno auth: reposo rojo, foco blanco, sin zoom. */
+/** Auth full red button: red at rest, white on focus, no zoom. */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 fun AuthPrimaryButton(
@@ -239,8 +239,8 @@ fun AuthPrimaryButton(
             .fillMaxWidth()
             .heightIn(min = 44.dp),
     ) {
-        // Caja a ancho completo con contenido centrado: centra de verdad en X
-        // e Y (el Row interno del botón no garantiza ambos ejes).
+        // Full-width box with centered content: truly centers on X
+        // and Y (the button's inner Row does not guarantee both axes).
         Box(
             modifier = Modifier.fillMaxWidth(),
             contentAlignment = Alignment.Center,
@@ -252,9 +252,9 @@ fun AuthPrimaryButton(
                     modifier = Modifier.size(24.dp),
                 )
             } else {
-                // TvText (no material3): hereda el contentColor del botón
-                // (blanco en reposo, oscuro en foco). Con m3 el texto quedaba
-                // blanco sobre blanco al enfocar.
+                // TvText (not material3): inherits the button's contentColor
+                // (white at rest, dark on focus). With m3 the text ended up
+                // white on white when focused.
                 TvText(
                     text = text,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
@@ -265,7 +265,7 @@ fun AuthPrimaryButton(
     }
 }
 
-/** Botón outlined gris auth: reposo transparente, foco blanco, sin zoom. */
+/** Auth gray outlined button: transparent at rest, white on focus, no zoom. */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 fun AuthOutlinedButton(
@@ -300,7 +300,7 @@ fun AuthOutlinedButton(
     }
 }
 
-/** Link de texto auth: reposo gris, foco rojo + subrayado visible. */
+/** Auth text link: gray at rest, red on focus + visible underline. */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 fun AuthLinkButton(
@@ -335,7 +335,7 @@ fun AuthLinkButton(
     }
 }
 
-/** Divisor "o" entre botones auth. */
+/** "o" divider between auth buttons. */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 fun AuthDivider(modifier: Modifier = Modifier) {

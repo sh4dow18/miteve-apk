@@ -21,6 +21,6 @@ data class Content(
 ) {
     val displayArtwork: String = cover.ifBlank { artworkUrl }
 
-    /** El hero (y las cards) necesitan al menos una imagen resoluble. */
+    /** The hero (and cards) need at least one resolvable image. */
     val hasImages: Boolean get() = background.isNotBlank() || displayArtwork.isNotBlank()
 }

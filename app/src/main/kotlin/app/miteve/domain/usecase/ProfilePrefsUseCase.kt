@@ -14,7 +14,7 @@ class GetProfilePrefsUseCase @Inject constructor(
         sessionRepository.profilePrefs(profileId)
 }
 
-/** Preferencias desde el servidor (fuente de la verdad web). */
+/** Preferences from the server (web source of truth). */
 class GetServerProfilePrefsUseCase @Inject constructor(
     private val authRepository: AuthRepository,
 ) {
@@ -28,8 +28,8 @@ class SaveProfilePrefsUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(profileId: String, prefs: ProfilePrefs) {
         sessionRepository.saveProfilePrefs(profileId, prefs)
-        // Empujar al servidor (espejo web); si falla (offline) queda el caché
-        // local y el player lo sincroniza al abrir.
+        // Push to the server (web mirror); if it fails (offline) the local
+        // cache remains and the player syncs it on open.
         try {
             authRepository.pushProfilePrefs(profileId, prefs)
         } catch (_: Exception) {

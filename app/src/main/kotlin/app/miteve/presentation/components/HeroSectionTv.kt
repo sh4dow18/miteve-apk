@@ -71,11 +71,11 @@ import coil.compose.AsyncImage
 import kotlinx.coroutines.launch
 
 /**
- * Hero TV espejo de HeroSectionTV web: backdrop full-cover con degradados
- * (horizontal negro→transparente + vertical #141414→transparente), contenido
- * a la izquierda (título display, sinopsis gris, metadata, Reproducir blanco
- * + Más información gris). Tráiler con autoplay silenciado cuando hay;
- * si no, backdrop. El foco inicial lo trae el caller (botón Reproducir).
+ * TV hero mirroring the web HeroSectionTV: full-cover backdrop with gradients
+ * (horizontal black→transparent + vertical #141414→transparent), content
+ * on the left (display title, gray synopsis, metadata, white Reproducir
+ * + gray Más información). Trailer with muted autoplay when present;
+ * otherwise, backdrop. The initial focus is brought by the caller (Reproducir button).
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -93,8 +93,8 @@ fun HeroSectionTv(
     var playFocused by remember { mutableStateOf(false) }
     var infoFocused by remember { mutableStateOf(false) }
     var muted by rememberSaveable { mutableStateOf(true) }
-    // Con el sonido activado se oculta la descripción para ver el tráiler;
-    // al reactivar el mute vuelve.
+    // With sound on, the description is hidden to show the trailer;
+    // re-enabling mute brings it back.
     val soundOn = !muted && trailer.isNotBlank()
     var muteFocused by remember { mutableStateOf(false) }
     val heroBiv = remember { BringIntoViewRequester() }
@@ -142,8 +142,8 @@ fun HeroSectionTv(
                 )
             }
         }
-        // Botón mute/unmute (solo con tráiler): alterna el audio del WebView
-        // vía TvTrailerPlayer; el arranque siempre es silenciado.
+        // Mute/unmute button (trailer only): toggles the WebView audio
+        // via TvTrailerPlayer; startup is always muted.
         if (trailer.isNotBlank()) {
             Box(
                 modifier = Modifier
@@ -179,8 +179,8 @@ fun HeroSectionTv(
                 }
             }
         }
-        // Gradientes web (TV = sm+: horizontal negro→casi transparente,
-        // vertical #141414 abajo→transparente). Cubren todo el alto.
+        // Web gradients (TV = sm+: horizontal black→almost transparent,
+        // vertical #141414 bottom→transparent). They cover the full height.
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -203,11 +203,11 @@ fun HeroSectionTv(
                     ),
                 ),
         )
-        // Contenido izquierda, anclado abajo con colchón anti-solape:
-        // el bloque termina 96dp sobre el borde y las filas solapan 64dp,
-        // así título/sinopsis/botones nunca colisionan con la fila siguiente.
-        // El hero es full-bleed (sin safe-area en la lista), así que el texto
-        // compensa el overscan a la izquierda para mantener su posición.
+        // Content on the left, anchored at the bottom with an anti-overlap cushion:
+        // the block ends 96dp above the edge and the rows overlap 64dp,
+        // so title/synopsis/buttons never collide with the next row.
+        // The hero is full-bleed (no safe-area in the list), so the text
+        // compensates the overscan on the left to keep its position.
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
@@ -256,7 +256,7 @@ fun HeroSectionTv(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(top = 8.dp),
             ) {
-                // Estrellas web: 10 fijas + "(x.x)", una sola vez.
+                // Web stars: 10 fixed + "(x.x)", only once.
                 TvHeroStars(rating = content.rating)
                 Text(
                     text = "(${"%.1f".format(java.util.Locale.US, content.rating)})",
@@ -355,8 +355,8 @@ fun HeroSectionTv(
 }
 
 /**
- * Estrellas web (Stars.tsx): 10 fijas en escala 0-10, amarillas las
- * completas y grises el resto. Formato único "(x.x)" fuera, en el caller.
+ * Web stars (Stars.tsx): 10 fixed on a 0-10 scale, full ones yellow and
+ * the rest gray. Single format "(x.x)" outside, at the caller.
  */
 @Composable
 private fun TvHeroStars(rating: Float) {

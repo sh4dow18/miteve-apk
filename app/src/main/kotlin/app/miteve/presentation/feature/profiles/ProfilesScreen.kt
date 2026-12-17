@@ -58,10 +58,10 @@ import app.miteve.core.ui.theme.SearchFieldBackground
 import coil.compose.AsyncImage
 
 /**
- * Espejo táctil de ProfilesTvScreen: título, rejilla centrada de avatares
- * cuadrados con degradado rojo e iniciales (todas las cards visibles, sin
- * slider), nombre debajo, tarjeta de Agregar y alta inline (sin modal).
- * Mismos textos e intents que antes.
+ * Touch mirror of ProfilesTvScreen: title, centered grid of square
+ * avatars with red gradient and initials (all cards visible, no
+ * slider), name below, Agregar card and inline creation (no modal).
+ * Same texts and intents as before.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -116,8 +116,8 @@ private fun ProfilesContent(
                 if (state.profiles.isEmpty()) {
                     MiteveEmpty(message = "Sin perfiles")
                 }
-                // Rejilla centrada: todas las cards en pantalla, sin slider.
-                // Máx. 5 perfiles + Agregar (límite 5); 3 por fila.
+                // Centered grid: all cards on screen, no slider.
+                // Max. 5 profiles + Agregar (limit 5); 3 per row.
                 FlowRow(
                     maxItemsInEachRow = 3,
                     horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
@@ -192,7 +192,7 @@ private fun ProfilesContent(
 
 @Composable
 private fun ProfilesSkeleton() {
-    // Skeleton: título y fila de avatares mientras cargan los perfiles.
+    // Skeleton: title and avatar row while profiles load.
     SkeletonPulse {
         Column(
             modifier = Modifier
@@ -208,7 +208,7 @@ private fun ProfilesSkeleton() {
     }
 }
 
-/** Avatar estilo web: cuadrado redondeado con degradado rojo e inicial. */
+/** Web-style avatar: rounded square with red gradient and initial. */
 @Composable
 private fun ProfileAvatar(
     name: String,

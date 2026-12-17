@@ -44,17 +44,17 @@ class SeriesViewModel @Inject constructor(
                     // Parity with pickRandomContainerContent.ts
                     val randomContainer = containers.randomOrNull()
                     val randomContent = randomContainer?.items?.randomOrNull()
-                    // Igual que Home (detalle con imágenes): el detalle solo
-                    // vale si trae backdrop; si no, el item de lista (cover) y
-                    // en última instancia el primer item con imágenes.
+                    // Same as Home (detail with images): the detail is only
+                    // valid if it carries a backdrop; otherwise, the list item (cover) and
+                    // ultimately the first item with images.
                     val hero = randomContent?.let { pick ->
                         (getContent(pick.id) as? ApiResult.Success)?.data
                             ?.takeIf { it.hasImages }
                             ?: pick.takeIf { it.hasImages }
                     } ?: containers.asSequence().flatMap { it.items }.firstOrNull { it.hasImages }
-                    // Una sola emisión con hero incluido: si las filas se
-                    // pintan antes, el hero se inserta tarde arriba y
-                    // desplaza todo el contenido (salto visible al entrar).
+                    // A single emission with the hero included: if the rows are
+                    // painted first, the hero is inserted late at the top and
+                    // shifts all the content (visible jump on entry).
                     _uiState.update {
                         it.copy(
                             isLoading = false,

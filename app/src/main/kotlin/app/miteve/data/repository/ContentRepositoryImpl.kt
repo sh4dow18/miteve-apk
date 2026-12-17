@@ -47,8 +47,8 @@ class ContentRepositoryImpl @Inject constructor(
     override suspend fun contentById(id: String): ApiResult<Content> = try {
         val content = remote.contentById(id)
         if (content.id.isBlank() && content.title.isBlank()) {
-            // 200 con cuerpo vacío (id de lista sin detalle): tratar como
-            // ausencia para que los fallbacks con imágenes apliquen.
+            // 200 with empty body (list id without detail): treat as
+            // absent so image fallbacks apply.
             val cached = local.cachedById(id)
             if (cached != null) {
                 ApiResult.Success(cached)

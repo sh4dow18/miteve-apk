@@ -34,8 +34,8 @@ class ProfilesViewModel @Inject constructor(
         when (intent) {
             is ProfilesIntent.Select -> viewModelScope.launch {
                 selectProfile(intent.profile)
-                // Estado observable: la pantalla TV navega al verlo (el
-                // callback solo ya no basta si la escritura se retrasa).
+                // Observable state: the TV screen navigates upon seeing it (the
+                // callback alone is no longer enough if the write is delayed).
                 _uiState.update { it.copy(selectedProfileId = intent.profile.id) }
                 onSelected?.invoke()
             }

@@ -134,7 +134,7 @@ class SuggestViewModel @Inject constructor(
         GetExistingTitlesUseCase.normalizeTitle(title)
 
     companion object {
-        /** Máx. resultados de búsqueda, como la web. */
+        /** Max. search results, like the web. */
         const val MAX_SEARCH_RESULTS = 8
     }
 

@@ -80,7 +80,7 @@
             </intent-filter>
         </receiver>
 
-        <!-- Firebase desactivado por defecto: se enciende en runtime según opt-in. -->
+        <!-- Firebase disabled by default: enabled at runtime based on opt-in. -->
         <meta-data
             android:name="firebase_crashlytics_collection_enabled"
             android:value="false" />

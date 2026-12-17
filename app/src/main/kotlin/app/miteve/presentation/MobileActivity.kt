@@ -23,9 +23,9 @@ class MobileActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // En TV, la entrada por LAUNCHER (p. ej. el "Abrir" del instalador tras
-        // un update) resolvería MobileActivity y su ventana quedaría en formato
-        // teléfono: redirigir siempre a TvActivity en dispositivos TV.
+        // On TV, entry via LAUNCHER (e.g. the "Abrir" button from the installer after
+        // an update) would resolve to MobileActivity and its window would stay in phone
+        // format: always redirect to TvActivity on TV devices.
         if (isTvDevice(this)) {
             startActivity(
                 Intent(this, TvActivity::class.java).apply {
@@ -37,12 +37,12 @@ class MobileActivity : ComponentActivity() {
             finish()
             return
         }
-        // La app siempre se mantiene despierta (sin sleep ni salvapantallas)
-        // mientras esté en primer plano, en phone y en TV.
+        // The app always stays awake (no sleep or screensaver)
+        // while in the foreground, on both phone and TV.
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         requestNotificationPermission()
-        // Solo pasar deep link real: el intent de arranque normal (MAIN, sin data)
-        // haría que handleDeepLink devuelva false y la app caiga en not-found.
+        // Only pass a real deep link: the normal startup intent (MAIN, no data)
+        // would make handleDeepLink return false and the app fall into not-found.
         val deepLinkIntent: Intent? = intent.takeIf { it.data != null }
         setContent {
             MiteveTheme {
@@ -56,7 +56,7 @@ class MobileActivity : ComponentActivity() {
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        // Solo phone: entrar a PiP si hay reproducción en curso. TV no usa PiP.
+        // Phone only: enter PiP if playback is in progress. TV does not use PiP.
         if (!isTvDevice(this) && pipState.inPlayer && pipState.isPlaying) {
             try {
                 val params = PictureInPictureParams.Builder()

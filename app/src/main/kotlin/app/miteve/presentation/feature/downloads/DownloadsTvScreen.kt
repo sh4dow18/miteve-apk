@@ -76,11 +76,11 @@ import coil.compose.AsyncImage
 import kotlinx.coroutines.launch
 
 /**
- * Espejo TV de la página de descargas de miteve-web: cabecera con título
- * con letter-spacing + subtítulo gris, estado vacío centrado (icono en
- * círculo oscuro, título semibold y hint) y cards con cover, título,
- * tamaño/progreso, reproducir y eliminar. La cuota va discreta bajo el
- * subtítulo (chips inline, sin diálogo en TV). Phone intacto.
+ * TV mirror of the miteve-web downloads page: header with title
+ * with letter-spacing + gray subtitle, centered empty state (icon in
+ * dark circle, semibold title and hint) and cards with cover, title,
+ * size/progress, play and delete. Quota goes discreetly under the
+ * subtitle (inline chips, no dialog on TV). Phone untouched.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -204,7 +204,7 @@ fun DownloadsTvScreen(
 
 @Composable
 private fun DownloadsTvSkeleton() {
-    // Skeleton: cabecera de cuota y filas de descargas mientras carga en TV.
+    // Skeleton: quota header and download rows while loading on TV.
     SkeletonPulse {
         Column(
             modifier = Modifier
@@ -312,9 +312,9 @@ private fun QuotaLineTv(
 }
 
 /**
- * Card compacta web: cover 16:9, título, línea T1·E2·nombre o Película,
- * descripción, tamaño real en disco ('Calculando…' si DONE aún sin
- * tamaño) y fila de botones circulares. Fila transparente no focuseable.
+ * Compact web card: 16:9 cover, title, T1·E2·name or Película line,
+ * description, real size on disk ('Calculando…' if DONE still without
+ * size) and row of circular buttons. Transparent non-focusable row.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -329,9 +329,9 @@ private fun DownloadCardTv(
     val cardBiv = remember { BringIntoViewRequester() }
     val actionFocus = remember { FocusRequester() }
     val deleteFocus = remember { FocusRequester() }
-    // bringIntoView por card: al enfocar sus botones, la fila queda visible.
+    // bringIntoView per card: focusing its buttons keeps the row visible.
     val showCard: () -> Unit = { scope.launch { cardBiv.bringIntoView() } }
-    // Fila transparente no focuseable: solo los botones reciben el D-pad.
+    // Transparent non-focusable row: only the buttons receive the D-pad.
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -441,8 +441,8 @@ private fun DownloadCardTv(
 }
 
 /**
- * Botón circular con foco blanco sin zoom (patrón TV): el principal en
- * círculo claro, el resto oscuros; foco fondo blanco + icono oscuro.
+ * Circular button with white focus without zoom (TV pattern): the primary in a
+ * light circle, the rest dark; focus white background + dark icon.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable

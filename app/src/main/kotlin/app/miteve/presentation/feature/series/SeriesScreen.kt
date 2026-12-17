@@ -64,7 +64,7 @@ private fun SeriesContent(
         label = "skeleton-series",
     ) { loading ->
         if (loading) {
-            // Skeleton mientras carga; Crossfade revela el contenido.
+            // Skeleton while loading; Crossfade reveals the content.
             SkeletonPulse {
                 Column(
                     Modifier

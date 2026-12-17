@@ -65,9 +65,9 @@ import app.miteve.presentation.components.TvTrailerPlayer
 import coil.compose.AsyncImage
 
 /**
- * Detalle TMDB táctil espejo de BrowseTvScreen: héroe full-bleed con
- * tráiler + mute, scrims, botón Solicitar → motivo → Enviar → 'Ya se
- * solicitó' y slider de Similares. Sin cadena de foco D-pad.
+ * Touch TMDB detail mirroring BrowseTvScreen: full-bleed hero with
+ * trailer + mute, scrims, Solicitar button → reason → Enviar → 'Ya se
+ * solicitó' and Similares slider. No D-pad focus chain.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -87,8 +87,8 @@ fun BrowseScreen(
             onBack = onBack,
             onOpenBrowse = onOpenBrowse,
         )
-        // Formulario de solicitud como hoja inferior (igual que el menú Más):
-        // sube desde abajo con el campo de motivo y el botón de enviar.
+        // Request form as a bottom sheet (same as the Más menu):
+        // rises from the bottom with the reason field and the send button.
         if (state.showForm && !state.sent && !state.alreadyRequested) {
             val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
             ModalBottomSheet(
@@ -151,7 +151,7 @@ private fun BrowseContent(
         label = "skeleton-browse",
     ) { loading ->
         if (loading) {
-            // Skeleton con la silueta del héroe (backdrop 260 dp), meta, CTA y similares.
+            // Skeleton with the hero silhouette (260 dp backdrop), meta, CTA and similars.
             SkeletonPulse { BrowseSkeleton() }
         } else {
             BrowseLoadedContent(state, onIntent, onBack, onOpenBrowse)
@@ -242,7 +242,7 @@ private fun BrowseSkeleton() {
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
     ) {
-        // Backdrop full-bleed de 260 dp como BrowseHero.
+        // 260 dp full-bleed backdrop like BrowseHero.
         SkeletonBox(
             modifier = Modifier.fillMaxWidth().height(260.dp),
             cornerRadius = 0.dp,

@@ -1,6 +1,6 @@
 package app.miteve.domain.model
 
-/** Calidad elegida por el usuario al descargar: SD (variante ≤720p, espejo web) o Full HD (manifiesto completo). */
+/** Quality chosen by the user when downloading: SD (variant ≤720p, web mirror) or Full HD (full manifest). */
 const val DOWNLOAD_QUALITY_SD = "SD"
 const val DOWNLOAD_QUALITY_FULL_HD = "FULL_HD"
 

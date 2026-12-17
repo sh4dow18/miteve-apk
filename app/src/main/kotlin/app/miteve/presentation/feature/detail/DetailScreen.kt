@@ -104,7 +104,7 @@ fun DetailScreen(
     viewModel: DetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    // Adopción tipográfica acotada al detalle (Fase 3).
+    // Typography adoption scoped to detail (Phase 3).
     MaterialTheme(
         colorScheme = MaterialTheme.colorScheme,
         typography = MiteveMobileTypography,
@@ -145,7 +145,7 @@ private fun DetailContent(
         val msg = state.message
         if (msg != null && state.content != null) {
             snackbarHostState.showSnackbar(msg)
-            // Un solo uso: sin esto el snackbar reaparece en cada recomposición.
+            // Single use: without this the snackbar reappears on every recomposition.
             onIntent(DetailIntent.MessageConsumed)
         }
     }
@@ -155,7 +155,7 @@ private fun DetailContent(
         label = "skeleton-detail",
     ) { loading ->
         if (loading) {
-            // Skeleton con la silueta real del detalle: hero, acciones, episodios y similares.
+            // Skeleton with the real detail silhouette: hero, actions, episodes and similars.
             SkeletonPulse { DetailSkeleton() }
         } else {
             DetailLoadedContent(state, onIntent, onBack, snackbarHostState)
@@ -226,8 +226,8 @@ private fun DetailLoadedContent(
                             .padding(horizontal = 16.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        // Botón Reproducir a ancho completo; conserva el icono
-                        // a la izquierda del texto.
+                        // Full-width Reproducir button; keeps the icon
+                        // to the left of the text.
                         Button(
                             onClick = { onIntent(DetailIntent.Play(state.content.id)) },
                             enabled = !content.comingSoon,
@@ -260,7 +260,7 @@ private fun DetailLoadedContent(
                                 compact = true,
                                 modifier = Modifier.weight(1f),
                             )
-                            // Espejo TV: descarga en el hero solo para películas.
+                            // TV mirror: download in the hero only for movies.
                             if (!content.comingSoon && content.type == "movie") {
                                 MiteveSecondaryButton(
                                     text = dlText,
@@ -443,7 +443,7 @@ private fun DetailLoadedContent(
                     .align(Alignment.BottomCenter)
                     .padding(16.dp),
             )
-            // Hoja inferior de calidad: entra/sale desde abajo con animación.
+            // Quality bottom sheet: enters/exits from the bottom with animation.
             if (state.qualityPicker != null) {
                 QualitySheet(
                     onFullHd = { onIntent(DetailIntent.ConfirmQuality(DOWNLOAD_QUALITY_FULL_HD)) },
@@ -462,7 +462,7 @@ private fun DetailSkeleton() {
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
     ) {
-        // Hero full-bleed (220 dp de backdrop) seguido del contenido con padding de 16 dp.
+        // Full-bleed hero (220 dp backdrop) followed by content with 16 dp padding.
         HeroSkeleton(backdropHeight = 220.dp, showActions = false)
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
             Spacer(Modifier.height(16.dp))
@@ -495,8 +495,8 @@ private fun DetailSkeleton() {
 }
 
 /**
- * Hoja inferior de calidad (patrón MiteveMoreSheet): entra desde abajo con
- * animación y se oculta con animación al elegir calidad o cancelar.
+ * Quality bottom sheet (MiteveMoreSheet pattern): enters from the bottom with
+ * animation and hides with animation when choosing quality or canceling.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -554,9 +554,9 @@ private fun QualitySheet(
 }
 
 /**
- * Descarga por episodio en táctil: icono según estado; en curso el
- * porcentaje va DENTRO del botón circular (pausa/reanuda con tap),
- * espejo del texto "Descargando X%" de las películas. Sin botón X.
+ * Per-episode download on touch: icon according to state; in progress the
+ * percentage goes INSIDE the circular button (pause/resume with tap),
+ * mirror of the "Descargando X%" text in movies. No X button.
  */
 @Composable
 private fun EpisodeDownloadButton(
@@ -604,9 +604,9 @@ private fun EpisodeDownloadButton(
 }
 
 /**
- * Botón pill con el icono de pausa y el % al lado DENTRO del mismo botón,
- * letra titleLarge a la altura del icono; mismo swap de colores en
- * pressed/foco que [MiteveCircleIconButton] (gris→blanco invertido).
+ * Pill button with the pause icon and the % next to it INSIDE the same button,
+ * titleLarge lettering at icon height; same color swap on
+ * pressed/focus as [MiteveCircleIconButton] (gray→white inverted).
  */
 @Composable
 private fun EpisodeProgressButton(

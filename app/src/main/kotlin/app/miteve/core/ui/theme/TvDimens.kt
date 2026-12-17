@@ -3,51 +3,51 @@ package app.miteve.core.ui.theme
 import androidx.compose.ui.unit.dp
 
 /**
- * Fundación TV (10 pies). Fase 1 del rediseño TV.
+ * TV foundation (10-foot). Phase 1 of the TV redesign.
  *
- * Reutiliza [MiteveDimens] y la paleta de [Color.kt]: aquí solo viven los
- * tokens que son distintos en TV (distancia de visionado ~3 m):
- * safe-area/overscan, ritmo vertical amplio, focos visibles y targets D-pad.
+ * Reuses [MiteveDimens] and the [Color.kt] palette: only TV-specific
+ * tokens live here (viewing distance ~3 m):
+ * safe-area/overscan, wide vertical rhythm, visible focus rings and D-pad targets.
  *
- * Reglas:
- * - Un solo padding de safe-area por pantalla (en el contenedor raíz).
- *   Los componentes internos (rows, hero) NO repiten overscan.
- * - Todo elemento clicable en TV usa [focusBorderWidth] (anillo, sin escalado).
+ * Rules:
+ * - A single safe-area padding per screen (on the root container).
+ *   Inner components (rows, hero) do NOT repeat overscan.
+ * - Every clickable TV element uses [focusBorderWidth] (ring, no scaling).
  */
 object TvDimens {
-    /** Safe-area horizontal (overscan 5% en 1080p). Alias de [MiteveDimens.OverscanHorizontalTv]. */
+    /** Horizontal safe-area (5% overscan at 1080p). Alias of [MiteveDimens.OverscanHorizontalTv]. */
     val safeAreaHorizontal = MiteveDimens.OverscanHorizontalTv
 
-    /** Safe-area vertical (overscan 5% en 1080p). Alias de [MiteveDimens.OverscanVerticalTv]. */
+    /** Vertical safe-area (5% overscan at 1080p). Alias of [MiteveDimens.OverscanVerticalTv]. */
     val safeAreaVertical = MiteveDimens.OverscanVerticalTv
 
-    /** Separación entre filas/secciones en TV (phone: 12.dp). */
+    /** Spacing between rows/sections on TV (phone: 12.dp). */
     val rowSpacing = 24.dp
 
-    /** Separación entre cards (denso estilo phone: ~6-7 visibles). */
+    /** Spacing between cards (dense phone style: ~6-7 visible). */
     val cardSpacing = 12.dp
 
-    /** Padding vertical de títulos de sección en TV (phone: 8.dp). */
+    /** Vertical padding for section titles on TV (phone: 8.dp). */
     val sectionTitleVertical = 12.dp
 
-    /** Solape de la primera fila sobre el hero (web -mt-16 = 64px). */
+    /** Overlap of the first row over the hero (web -mt-16 = 64px). */
     val heroRowOverlap = 64.dp
 
-    /** Ancho de card en TV. Alias de [MiteveDimens.CardWidthTv]. */
+    /** Card width on TV. Alias of [MiteveDimens.CardWidthTv]. */
     val cardWidth = MiteveDimens.CardWidthTv
 
-    /** Alto del hero en TV (web h-85vh). */
+    /** Hero height on TV (web h-85vh). */
     val heroHeight = 460.dp
 
-    /** Anillo de foco D-pad estilo web (ring-2 blanco). */
+    /** Web-style D-pad focus ring (ring-2 white). */
     val focusBorderWidth = 2.dp
 
-    /** Respiro para que el anillo de foco no se recorte en los bordes. */
+    /** Breathing room so the focus ring is not clipped at the edges. */
     val focusRingPadding = 4.dp
 
-    /** Ancho fijo de la card Top 10 (mantiene su tamaño mayor). */
+    /** Fixed width of the Top 10 card (keeps its larger size). */
     val topTenCardWidth = 232.dp
 
-    /** Target mínimo para D-pad (equivale al mínimo táctil de 48.dp en phone). */
+    /** Minimum D-pad target (equals the 48.dp touch minimum on phone). */
     val minClickableSize = 48.dp
 }

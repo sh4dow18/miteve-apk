@@ -52,12 +52,12 @@ import app.miteve.presentation.components.AuthPill
 import app.miteve.presentation.components.AuthPrimaryButton
 
 /**
- * Registro TV espejo de la web: formulario izquierda (40%) + marketing
- * derecha (60%) sobre fondo casi negro. Usa el ViewModel real (nombre +
- * apellido, email, clave 8+, ojo, términos, submit). Sin autofocus con
- * teclado: el foco inicial va al campo de nombre pero el IME solo abre al
- * pulsar OK (patrón SearchTvScreen). Los links de Términos/Política son texto
- * (sin rutas en el dominio).
+ * TV Register mirroring the web: form left (40%) + marketing
+ * right (60%) on near-black background. Uses the real ViewModel (name +
+ * last name, email, 8+ password, eye, terms, submit). No autofocus with
+ * keyboard: initial focus goes to the name field but the IME only opens when
+ * pressing OK (SearchTvScreen pattern). Términos/Política links are text
+ * (no routes in the domain).
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -89,7 +89,7 @@ fun RegisterTvScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(48.dp),
         ) {
-            // ── Formulario (40%) ──
+            // ── Form (40%) ──
             Column(
                 modifier = Modifier.weight(2f),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -230,7 +230,7 @@ private fun MarketingCheck(text: String) {
     }
 }
 
-/** Fuerza de contraseña en 4 segmentos (cálculo solo UI). */
+/** Password strength in 4 segments (UI-only computation). */
 @Composable
 private fun PasswordStrengthBar(password: String) {
     val level = passwordStrength(password)

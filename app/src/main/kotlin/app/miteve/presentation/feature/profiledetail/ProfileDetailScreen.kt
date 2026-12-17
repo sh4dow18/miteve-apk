@@ -74,10 +74,10 @@ import app.miteve.presentation.navigation.detailRoute
 import coil.compose.AsyncImage
 
 /**
- * Espejo táctil de ProfileDetailTvScreen: héroe con avatar + badge,
- * tarjeta INFORMACIÓN con nombre y editar, tarjeta CONFIGURACIÓN con los
- * 6 ajustes del perfil (mismos textos e intents que TV) e historial como
- * slider horizontal. Sin foco D-pad.
+ * Touch mirror of ProfileDetailTvScreen: hero with avatar + badge,
+ * INFORMACIÓN card with name and edit, CONFIGURACIÓN card with the
+ * 6 profile settings (same texts and intents as TV) and history as
+ * horizontal slider. No D-pad focus.
  */
 @Composable
 fun ProfileDetailScreen(
@@ -303,7 +303,7 @@ private fun ProfileDetailContent(
 
 @Composable
 private fun ProfileDetailSkeleton() {
-    // Skeleton: héroe, secciones de ajustes e historial mientras carga el perfil.
+    // Skeleton: hero, settings sections and history while the profile loads.
     SkeletonPulse {
         Column(
             modifier = Modifier
@@ -336,7 +336,7 @@ private fun ProfileDetailSkeleton() {
     }
 }
 
-/** Héroe táctil espejo del TV: degradado rojo, badge, avatar e iniciales. */
+/** Touch hero mirroring the TV one: red gradient, badge, avatar and initials. */
 @Composable
 private fun ProfileHero(
     name: String,
@@ -404,7 +404,7 @@ private fun profileInitials(name: String): String = name.split(" ").take(2)
     .mapNotNull { it.firstOrNull()?.uppercase() }
     .joinToString("")
 
-/** Tarjeta de sección web: título pequeño + contenido en card con borde. */
+/** Web section card: small title + content in a bordered card. */
 @Composable
 private fun SectionCard(
     title: String,
@@ -430,7 +430,7 @@ private fun SectionCard(
     }
 }
 
-/** Fila de ajuste táctil con switch, mismos textos que TV. */
+/** Touch setting row with switch, same texts as TV. */
 @Composable
 private fun SettingSwitchRow(
     title: String,

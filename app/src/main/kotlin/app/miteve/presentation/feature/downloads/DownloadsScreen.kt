@@ -61,12 +61,12 @@ import app.miteve.presentation.navigation.playerRoute
 import coil.compose.AsyncImage
 
 /**
- * Espejo táctil de DownloadsTvScreen (Fase 6 TV→móvil): misma cabecera
- * (título con letter-spacing + subtítulo), mismo vacío centrado, cuota
- * inline con chips (sin diálogo) y cards web compactas (cover 16:9 del
- * capítulo, título, T1·E2·nombre o Película, descripción, tamaño real en
- * disco sin barra, píldora de acción + papelera táctiles).
- * Reproducir abre el player con `offline=true` (modo offline del VM).
+ * Touch mirror of DownloadsTvScreen (Phase 6 TV→mobile): same header
+ * (title with letter-spacing + subtitle), same centered empty state, inline
+ * quota with chips (no dialog) and compact web cards (16:9 cover of the
+ * episode, title, T1·E2·name or Película, description, real size on
+ * disk without bar, touch action pill + trash).
+ * Reproducir opens the player with `offline=true` (VM offline mode).
  */
 @Composable
 fun DownloadsScreen(
@@ -202,7 +202,7 @@ private fun DownloadsContent(
 
 @Composable
 private fun DownloadsSkeleton() {
-    // Skeleton: cabecera de cuota y filas de descargas mientras carga.
+    // Skeleton: quota header and download rows while loading.
     SkeletonPulse {
         Column(
             modifier = Modifier
@@ -295,11 +295,11 @@ private fun QuotaLine(
 }
 
 /**
- * Card compacta web espejo de la TV: cover 16:9 (del capítulo, con fallback
- * al cover actual), título, `T1 · E2 · nombre` o `Película`, descripción
- * gris, tamaño real en disco ('Calculando…' si DONE aún sin tamaño, línea
- * de estado % solo en curso y sin barra) y fila táctil con píldora de
- * acción + papelera.
+ * Compact web card mirroring TV: 16:9 cover (from the episode, with fallback
+ * to the current cover), title, `T1 · E2 · nombre` or `Película`, gray
+ * description, real size on disk ('Calculando…' if DONE still without size, %
+ * status line only in progress and no bar) and touch row with action
+ * pill + trash.
  */
 @Composable
 private fun DownloadCard(

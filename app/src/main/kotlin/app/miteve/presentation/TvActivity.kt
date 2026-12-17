@@ -14,8 +14,8 @@ import dagger.hilt.android.AndroidEntryPoint
 class TvActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Simétrico a MobileActivity: en teléfono, TvActivity no debe quedar
-        // como ventana de TV; redirigir a MobileActivity.
+        // Symmetric to MobileActivity: on phone, TvActivity must not stay
+        // as a TV window; redirect to MobileActivity.
         if (!isTvDevice(this)) {
             startActivity(
                 Intent(this, MobileActivity::class.java).apply {
@@ -27,16 +27,16 @@ class TvActivity : ComponentActivity() {
             finish()
             return
         }
-        // La app siempre se mantiene despierta (sin sleep ni salvapantallas)
-        // mientras esté en primer plano, en phone y en TV.
+        // The app always stays awake (no sleep or screensaver)
+        // while in the foreground, on both phone and TV.
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        // Solo pasar deep link real (ver MobileActivity): sin data no hay deep link.
+        // Only pass a real deep link (see MobileActivity): without data there is no deep link.
         val deepLinkIntent: Intent? = intent.takeIf { it.data != null }
         val tv = isTvDevice(this)
         setContent {
             if (tv) {
-                // MiteveTheme primero: Scaffold/Snackbar son Material3 y necesitan su scheme oscuro.
-                // TvMiteveTheme encima para los componentes androidx.tv.material3.
+                // MiteveTheme first: Scaffold/Snackbar are Material3 and need its dark scheme.
+                // TvMiteveTheme on top for the androidx.tv.material3 components.
                 MiteveTheme {
                     TvMiteveTheme {
                         MiteveApp(

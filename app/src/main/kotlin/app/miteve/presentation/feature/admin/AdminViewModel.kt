@@ -273,7 +273,7 @@ class AdminViewModel @Inject constructor(
                 message = null,
             )
         }
-        // Prefill de marcadores existentes (best-effort, no bloquea el diálogo).
+        // Prefill of existing bookmarks (best-effort, does not block the dialog).
         viewModelScope.launch {
             when (val r = getEpisodeMetadata(episode.id)) {
                 is ApiResult.Success -> _uiState.update {

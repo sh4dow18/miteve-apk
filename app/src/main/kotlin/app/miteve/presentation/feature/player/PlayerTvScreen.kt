@@ -95,24 +95,24 @@ import kotlinx.coroutines.delay
 
 private const val SEEK_MS = 10_000L
 private const val HIDE_DELAY_MS = 4_000L
-/** Stall real: buffer vacío sostenido más que esto antes de mostrar la ruedita. */
+/** Real stall: empty buffer sustained longer than this before showing the spinner. */
 private const val STALL_DEBOUNCE_MS = 800L
 
-/** Azul Full HD / naranja SD de la web (blue-400 / amber-400). Solo TV. */
+/** Web Full HD blue / SD orange (blue-400 / amber-400). TV only. */
 private val TvQualityBlue = Color(0xFF60A5FA)
 private val TvQualityOrange = Color(0xFFFBBF24)
 
 /**
- * Player TV espejo de PlayerTV web: video a pantalla completa con controles
- * propios (sin controlador nativo): top-bar (volver + píldora de resolución +
- * título), transporte a la izquierda (play, −10s, +10s, mute), píldora de
- * calidad REAL en reproducción (AUTO / SD naranja / Full HD azul) con panel
- * (Automático + SD + Full HD 1080p con bitrate real; SD = override a la
- * variante más baja del manifiesto, sin caps fijos que rompan el decoder),
- * seekbar roja con tiempos en los extremos y título centrado
- * pequeño, e iconos derecha (siguiente si hay, subtítulos, ajustes). 100%
- * D-pad: foco inicial en play, auto-ocultado tras 4s sin teclas, cualquier
- * tecla muestra; BACK sale (o cierra el panel si está abierto).
+ * TV Player mirroring the web PlayerTV: fullscreen video with own
+ * controls (no native controller): top-bar (back + resolution pill +
+ * title), transport on the left (play, −10s, +10s, mute), REAL
+ * quality pill during playback (AUTO / orange SD / blue Full HD) with panel
+ * (Automático + SD + Full HD 1080p with real bitrate; SD = override to the
+ * lowest variant of the manifest, without fixed caps that break the decoder),
+ * red seekbar with times at the ends and small centered
+ * title, and icons on the right (next if available, subtitles, settings). 100%
+ * D-pad: initial focus on play, auto-hidden after 4s without keys, any
+ * key shows it; BACK exits (or closes the panel if open).
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -152,15 +152,15 @@ fun PlayerTvScreen(
 }
 
 /**
- * Carga inicial con layout (no negro vacío): esqueleto decorativo sin
- * click/foco que espeja la chrome del Ready y mantiene el mismo spinner
- * centrado para que la transición a Ready no salte.
+ * Initial load with layout (not empty black): decorative skeleton without
+ * click/focus that mirrors the Ready chrome and keeps the same centered
+ * spinner so the transition to Ready does not jump.
  */
 @Composable
 private fun TvPlayerLoadingSkeleton() {
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         SkeletonPulse {
-            // TOP: misma safe-area que la top bar real.
+            // TOP: same safe-area as the real top bar.
             Row(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
@@ -187,7 +187,7 @@ private fun TvPlayerLoadingSkeleton() {
                     )
                 }
             }
-            // BOTTOM: seekbar en su caja de 40.dp + transporte (4 izq / 3 der).
+            // BOTTOM: seekbar in its 40.dp box + transport (4 left / 3 right).
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -250,9 +250,9 @@ private fun PlayerTvReady(
     var durMs by remember(player) { mutableStateOf(player?.duration?.takeIf { it > 0 } ?: 0L) }
     var bufferedPct by remember(player) { mutableStateOf(player?.bufferedPercentage ?: 0) }
     var waiting by remember(player) { mutableStateOf(true) }
-    // Ruedita SOLO en: carga inicial, seek/skip explícito y stall real.
-    // `isLoading` de ExoPlayer es true en cada fetch de segmentos DASH
-    // (de ahí el parpadeo cada ~6s): no se usa directo.
+    // Spinner ONLY on: initial load, explicit seek/skip and real stall.
+    // ExoPlayer's `isLoading` is true on every DASH segment fetch
+    // (hence the flicker every ~6s): not used directly.
     var seeking by remember(player) { mutableStateOf(true) }
     var stallSince by remember(player) { mutableStateOf(0L) }
     var stalled by remember(player) { mutableStateOf(false) }
@@ -261,14 +261,14 @@ private fun PlayerTvReady(
     var interaction by remember { mutableIntStateOf(0) }
     var qualityOpen by remember { mutableStateOf(false) }
     val skipFocus = remember { FocusRequester() }
-    // Height del formato de video RENDERIZADO ahora mismo (no el máximo del
-    // set ABR): listener + valor inicial, con refresco en el sondeo.
+    // Height of the video format RENDERED right now (not the max of the
+    // ABR set): listener + initial value, with refresh on polling.
     var videoH by remember(player) { mutableStateOf(player?.videoFormat?.height ?: 0) }
-    // Scrub con preview (espejo web): ←/→ mueven una posición previa sin seek;
-    // el seek real solo ocurre en CENTER o al soltar el foco. Mientras hay
-    // preview, barra y tiempos reflejan la previa; al confirmar, seek.
+    // Scrub with preview (web mirror): ←/→ move a prior position without seek;
+    // the real seek only happens on CENTER or when releasing focus. While there is
+    // preview, bar and times reflect the preview; on confirm, seek.
     var scrubPreviewMs by remember(player) { mutableStateOf<Long?>(null) }
-    // Texto del cue actual para subtítulos propios (ver abajo).
+    // Current cue text for own subtitles (see below).
     var cueText by remember(player) { mutableStateOf<String?>(null) }
     val cueHandler = remember { Handler(Looper.getMainLooper()) }
     DisposableEffect(player) {
@@ -285,7 +285,7 @@ private fun PlayerTvReady(
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
-                // Seek o carga inicial resueltos: el player tiene datos.
+                // Seek or initial load resolved: the player has data.
                 if (playbackState == Player.STATE_READY) {
                     seeking = false
                 }
@@ -309,8 +309,8 @@ private fun PlayerTvReady(
                 posMs = p.currentPosition
                 durMs = p.duration.takeIf { it > 0 } ?: 0L
                 bufferedPct = p.bufferedPercentage
-                // Stall real = BUFFERING con buffer vacío sostenido; los
-                // micro-cortes (<800ms) no muestran ruedita.
+                // Real stall = BUFFERING with sustained empty buffer;
+                // micro-cuts (<800ms) do not show the spinner.
                 val emptyBuffer = p.playbackState == Player.STATE_BUFFERING &&
                     p.bufferedPercentage <= 0
                 if (emptyBuffer) {
@@ -332,8 +332,8 @@ private fun PlayerTvReady(
             while (true) {
                 val pos = player?.currentPosition ?: 0
                 val inRange = pos in range.first * 1000..range.second * 1000
-                // Con autoSkip el salto es automático (sin botón); usa los
-                // mismos metadatos begin/end intro del episodio.
+                // With autoSkip the jump is automatic (no button); uses the
+                // same begin/end intro metadata of the episode.
                 showSkip = inRange && !state.autoSkip
                 if (inRange && state.autoSkip) {
                     onIntent(PlayerIntent.SkipIntro)
@@ -351,11 +351,11 @@ private fun PlayerTvReady(
             }
         }
     }
-    // Foco automático al botón de skip visible (Omitir intro/resumen o
-    // Siguiente episodio): el usuario solo pulsa CENTER. Al desaparecer o
-    // ejecutarse, el foco vuelve a play/pausa (patrón del overlay).
-    // No interfiere con el auto-hide (los skip van fuera del overlay con
-    // alpha) ni con el autoskip por prefs (entonces no se muestran).
+    // Automatic focus to the visible skip button (Omitir intro/resumen or
+    // Siguiente episodio): the user only presses CENTER. When it disappears or
+    // executes, focus returns to play/pause (overlay pattern).
+    // Does not interfere with auto-hide (skip buttons go outside the overlay with
+    // alpha) or with autoskip by prefs (then they are not shown).
     LaunchedEffect(showSkip, showCredits, state.nextEpisode) {
         if (showSkip || showCredits) {
             skipFocus.requestFocus()
@@ -363,8 +363,8 @@ private fun PlayerTvReady(
             playFocus.requestFocus()
         }
     }
-    // Auto-ocultar: solo reproduciendo, sin panel abierto ni fin visible. Si se
-    // oculta con preview pendiente, se confirma (intención clara del usuario).
+    // Auto-hide: only while playing, no panel open or end visible. If it
+    // hides with pending preview, it is confirmed (clear user intent).
     LaunchedEffect(interaction, state.isPlaying, qualityOpen, state.ended) {
         if (!state.isPlaying || qualityOpen || state.ended) {
             controlsVisible = true
@@ -395,9 +395,9 @@ private fun PlayerTvReady(
         onIntent(PlayerIntent.Seeked)
     }
 
-    // Scrub con preview (espejo web): ←/→ mueven una posición previa sin seek;
-    // el seek real solo ocurre en CENTER o al soltar el foco. Mientras hay
-    // preview, barra y tiempos reflejan la previa; al confirmar, seek.
+    // Scrub with preview (web mirror): ←/→ move a prior position without seek;
+    // the real seek only happens on CENTER or when releasing focus. While there is
+    // preview, bar and times reflect the preview; on confirm, seek.
     fun scrubBy(deltaMs: Long) {
         val d = durMs.takeIf { it > 0 } ?: return
         scrubPreviewMs = ((scrubPreviewMs ?: posMs) + deltaMs).coerceIn(0, d)
@@ -412,20 +412,20 @@ private fun PlayerTvReady(
     }
     val shownPosMs = scrubPreviewMs ?: posMs
 
-    // Velo de controles animado (250 ms): el degradado inferior y el
-    // transporte se desvanecen juntos al auto-ocultarse, sin saltos.
+    // Animated controls veil (250 ms): the bottom gradient and the
+    // transport fade together on auto-hide, without jumps.
     val overlayAlpha by animateFloatAsState(
         targetValue = if (controlsVisible) 1f else 0f,
         animationSpec = tween(durationMillis = 250),
         label = "overlayAlpha",
     )
-    // Los subtítulos bajan suave con los controles (espejo phone).
+    // Subtitles slide down smoothly with the controls (phone mirror).
     val subBottom by animateDpAsState(
         targetValue = if (controlsVisible) 150.dp else 24.dp,
         animationSpec = tween(durationMillis = 250),
         label = "subBottom",
     )
-    // El skip baja suave a la esquina cuando los controles se ocultan (espejo phone).
+    // Skip slides down smoothly to the corner when controls hide (phone mirror).
     val skipBottom by animateDpAsState(
         targetValue = if (controlsVisible) 150.dp + TvDimens.safeAreaVertical else TvDimens.safeAreaVertical,
         animationSpec = tween(durationMillis = 250),
@@ -435,8 +435,8 @@ private fun PlayerTvReady(
         modifier = Modifier
             .fillMaxSize()
             .background(BackgroundDark)
-            // Cualquier tecla muestra los controles; BACK con el panel
-            // abierto lo cierra en vez de salir.
+            // Any key shows the controls; BACK with the panel
+            // open closes it instead of exiting.
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) {
                     return@onPreviewKeyEvent false
@@ -456,11 +456,11 @@ private fun PlayerTvReady(
             factory = { context ->
                 PlayerView(context).apply {
                     this.player = state.player
-                    // Controles propios estilo web: sin controlador nativo
-                    // (sin volumen/PiP/fullscreen nativos).
+                    // Own web-style controls: no native controller
+                    // (no native volume/PiP/fullscreen).
                     useController = false
-                    // Subtítulos propios en Compose por encima del overlay:
-                    // el SubtitleView nativo queda tapado por el velo.
+                    // Own subtitles in Compose above the overlay:
+                    // the native SubtitleView is covered by the veil.
                     subtitleView?.visibility = View.GONE
                 }
             },
@@ -475,7 +475,7 @@ private fun PlayerTvReady(
             modifier = Modifier.fillMaxSize(),
         )
         if (!state.ended) {
-            // ── TOP BAR: volver + píldora resolución + título ──
+            // ── TOP BAR: back + resolution pill + title ──
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -530,9 +530,9 @@ private fun PlayerTvReady(
                     }
                 }
             }
-            // Subtítulos por encima del overlay (visibles con o sin controles).
-            // Se componen ANTES del Column inferior: el panel de calidad
-            // (dentro de ese Column) queda al frente de los subtítulos.
+            // Subtitles above the overlay (visible with or without controls).
+            // They are composed BEFORE the bottom Column: the quality panel
+            // (inside that Column) stays in front of the subtitles.
             cueText?.let { cues ->
                 Box(
                     modifier = Modifier
@@ -556,9 +556,9 @@ private fun PlayerTvReady(
                     )
                 }
             }
-            // ── BOTTOM: panel calidad + seekbar + tiempos/título + controles ──
-            // Degradado inferior ligado a overlayAlpha: desaparece con los
-            // controles (el skip es hermano de este Column, fuera del velo).
+            // ── BOTTOM: quality panel + seekbar + times/title + controls ──
+            // Bottom gradient tied to overlayAlpha: disappears with the
+            // controls (skip is a sibling of this Column, outside the veil).
             val bottomBrush = Brush.verticalGradient(
                 0f to Color.Transparent,
                 1f to BackgroundDark.copy(alpha = 0.95f * overlayAlpha),
@@ -641,7 +641,7 @@ private fun PlayerTvReady(
                         .padding(top = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    // Transporte a la izquierda como la web: play, −10s, +10s, mute.
+                    // Transport on the left like the web: play, −10s, +10s, mute.
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -677,7 +677,7 @@ private fun PlayerTvReady(
                         )
                     }
                     Spacer(modifier = Modifier.weight(1f))
-                    // Iconos derecha: siguiente (si hay), subtítulos, ajustes.
+                    // Right icons: next (if any), subtitles, settings.
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -705,8 +705,8 @@ private fun PlayerTvReady(
                                 )
                             },
                         )
-                        // En modo offline (una sola calidad en disco) no hay nada
-                        // que cambiar: se oculta el engranaje de calidad.
+                        // In offline mode (a single quality on disk) there is nothing
+                        // to change: the quality gear is hidden.
                         if (!state.isOffline) {
                             TvPlayerIconButton(
                                 onClick = { qualityOpen = !qualityOpen },
@@ -719,8 +719,8 @@ private fun PlayerTvReady(
                 }
                 }
             }
-            // SKIP (intro/resumen/créditos): con controles visibles queda sobre
-            // ellos; al ocultarse baja animado a la esquina inferior derecha.
+            // SKIP (intro/recap/credits): with controls visible it stays above
+            // them; when they hide it slides animated to the bottom-right corner.
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
@@ -787,8 +787,8 @@ private fun PlayerTvReady(
                     }
                 }
             }
-            // (Subtítulos compuestos antes del Column inferior: el panel de
-            // calidad, dentro de ese Column, queda al frente.)
+            // (Subtitles composed before the bottom Column: the quality
+            // panel, inside that Column, stays in front.)
             if (waiting) {
                 CircularProgressIndicator(
                     color = OnBackgroundDark,
@@ -805,7 +805,7 @@ private fun PlayerTvReady(
     }
 }
 
-/** Botón de icono del player: reposo transparente, foco blanco (regla app). */
+/** Player icon button: transparent at rest, white focus (app rule). */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun TvPlayerIconButton(
@@ -853,7 +853,7 @@ private fun TvPlayerIconButton(
     }
 }
 
-/** CC con slash diagonal cuando los subtítulos están desactivados (ref web). */
+/** CC with diagonal slash when subtitles are disabled (web ref). */
 @Composable
 private fun CcIcon(
     enabled: Boolean,
@@ -881,9 +881,9 @@ private fun CcIcon(
     }
 }
 
-/** Píldora de CALIDAD REAL en reproducción: siempre el formato renderizado
- * ahora mismo (>=720 Full HD azul, >0 SD naranja); solo sin frame aún usa el
- * modo como fallback (AUTO neutro). */
+/** REAL QUALITY pill during playback: always the format rendered
+ * right now (>=720 Full HD blue, >0 SD orange); only without a frame yet it uses the
+ * mode as fallback (neutral AUTO). */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun ResolutionPill(
@@ -929,7 +929,7 @@ private fun ResolutionPill(
     }
 }
 
-/** Panel CALIDAD DE VIDEO: Automático + niveles con bitrate real del manifiesto. */
+/** VIDEO QUALITY panel: Automático + levels with real manifest bitrate. */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun QualityPanel(
@@ -1037,10 +1037,10 @@ private fun QualityRow(
     }
 }
 
-/** Seekbar roja con thumb siempre visible y burbuja de preview estilo web
- * (píldora oscura "▶ mm:ss" sobre el thumb). Foco visible: anillo + thumb
- * grande; reposo intacto. ←/→ mueven preview ±10s sin seek; CENTER confirma;
- * al soltar el foco se confirma la preview pendiente. */
+/** Red seekbar with thumb always visible and web-style preview bubble
+ * (dark pill "▶ mm:ss" over the thumb). Visible focus: ring + large
+ * thumb; rest intact. ←/→ move preview ±10s without seek; CENTER confirms;
+ * releasing focus confirms the pending preview. */
 @Composable
 private fun TvSeekBar(
     posMs: Long,
@@ -1059,7 +1059,7 @@ private fun TvSeekBar(
             .onFocusChanged {
                 val wasFocused = focused
                 focused = it.isFocused
-                // Al soltar el foco se confirma la preview pendiente.
+                // Releasing focus confirms the pending preview.
                 if (wasFocused && !it.isFocused && previewMs != null) {
                     onScrubCommit()
                 }
@@ -1089,7 +1089,7 @@ private fun TvSeekBar(
                 }
             },
     ) {
-        // Burbuja: visible con preview (tiempo previo) o con foco (tiempo real).
+        // Bubble: visible with preview (prior time) or with focus (real time).
         if (previewMs != null || focused) {
             Row(modifier = Modifier.fillMaxWidth()) {
                 val weight = progress.coerceIn(0f, 1f)
@@ -1188,14 +1188,14 @@ private fun optionBitrate(player: ExoPlayer?, option: QualityOption): String? {
         repeat(group.length) { i ->
             val format = group.getTrackFormat(i)
             if ((format.sampleMimeType ?: "").startsWith("video") && format.height > 0) {
-                // SD = variante más baja (espejo del pickLowestVariant web).
+                // SD = lowest variant (mirror of the web pickLowestVariant).
                 if (format.height < sdHeight ||
                     (format.height == sdHeight && format.bitrate > 0 && (sdBitrate < 0 || format.bitrate < sdBitrate))
                 ) {
                     sdHeight = format.height
                     sdBitrate = format.bitrate
                 }
-                // HD = tope 1080p: mejor bitrate sin pasarse.
+                // HD = 1080p cap: best bitrate without exceeding it.
                 if (format.height <= 1080 && format.bitrate > hdBitrate) {
                     hdBitrate = format.bitrate
                 }

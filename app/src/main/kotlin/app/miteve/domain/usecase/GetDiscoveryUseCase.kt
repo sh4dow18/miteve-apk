@@ -139,7 +139,7 @@ class SubmitSuggestUseCase @Inject constructor(
 class GetExistingTitlesUseCase @Inject constructor(
     private val repository: ContentRepository,
 ) {
-    /** Títulos del catálogo normalizados, para excluir lo ya existente (web). */
+    /** Catalog titles normalized, to exclude what already exists (web). */
     suspend operator fun invoke(): ApiResult<Set<String>> = when (val result = repository.allContents()) {
         is ApiResult.Success -> ApiResult.Success(result.data.mapTo(mutableSetOf()) { normalizeTitle(it.title) })
         is ApiResult.Error -> result

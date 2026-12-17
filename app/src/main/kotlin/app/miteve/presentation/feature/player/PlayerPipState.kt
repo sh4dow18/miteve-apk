@@ -4,9 +4,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Puente activity ↔ player para Picture-in-Picture.
- * La pantalla avisa al entrar/salir y el ViewModel sincroniza isPlaying;
- * MobileActivity lo lee en onUserLeaveHint (solo phone).
+ * Activity ↔ player bridge for Picture-in-Picture.
+ * The screen notifies on enter/exit and the ViewModel synchronizes isPlaying;
+ * MobileActivity reads it in onUserLeaveHint (phone only).
  */
 @Singleton
 class PlayerPipState @Inject constructor() {

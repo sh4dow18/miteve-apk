@@ -43,8 +43,8 @@ import app.miteve.presentation.components.ContentRow
 import app.miteve.presentation.navigation.browseRoute
 
 /**
- * Espejo táctil de SuggestTvScreen: título + tabs Películas/Series con
- * icono, buscador TMDB con debounce (VM) y sliders por género.
+ * Touch mirror of SuggestTvScreen: title + Películas/Series tabs with
+ * icon, TMDB search with debounce (VM) and sliders per genre.
  */
 @Composable
 fun SuggestScreen(
@@ -152,7 +152,7 @@ private fun SuggestContent(
         }
         if (state.query.trim().length >= 3) {
             if (state.searching) {
-                // Carga: skeleton de la fila "Resultados" con las cards de ContentRow.
+                // Loading: skeleton of the "Resultados" row with ContentRow cards.
                 item {
                     SkeletonPulse {
                         RowCardsSkeleton(
@@ -172,7 +172,7 @@ private fun SuggestContent(
             } else if (state.searchResults.isEmpty()) {
                 item { MiteveEmpty(message = "Sin resultados en TMDB") }
             } else {
-                // Un solo slider con los resultados, como en TV.
+                // A single slider with the results, as on TV.
                 item(key = "results") {
                     val byId =
                         state.searchResults.associateBy { "tmdb:${if (it.movie) "movie" else "tv"}:${it.id}" }
@@ -195,7 +195,7 @@ private fun SuggestContent(
             }
         } else {
             if (state.rowsLoading) {
-                // Carga: skeleton de sliders por género con las cards de ContentRow.
+                // Loading: skeleton of sliders per genre with ContentRow cards.
                 item {
                     SkeletonPulse {
                         Column(

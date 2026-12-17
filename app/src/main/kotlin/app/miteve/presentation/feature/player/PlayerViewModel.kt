@@ -48,14 +48,14 @@ import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 
 /**
- * Continue-watching espejo de `usePlayer.ts` web, compartido phone/TV:
- * - Cuenta segundos de reproducción REAL (avanzando, no pausado).
- * - A los 30s hace el POST inicial UNA sola vez y guarda el id devuelto
- *   (películas sin episodeId; series con el episodeId del capítulo actual).
- * - Después, PUT `continue-watching/{id}/time` cada 30s mientras reproduce.
- * - Guarda además al pausar, al hacer seek (salto detectado o [PlayerIntent.Seeked])
- *   y al terminar. El cambio de capítulo crea un VM nuevo (nueva ruta), con su
- *   propio registro e id, igual que el reset por contenido/episodio de la web.
+ * Continue-watching mirror of the web `usePlayer.ts`, shared phone/TV:
+ * - Counts REAL playback seconds (advancing, not paused).
+ * - At 30s it does the initial POST ONCE and saves the returned id
+ *   (movies without episodeId; series with the current episode's episodeId).
+ * - Then, PUT `continue-watching/{id}/time` every 30s while playing.
+ * - Also saves on pause, on seek (jump detected or [PlayerIntent.Seeked])
+ *   and on finish. Episode change creates a new VM (new route), with its
+ *   own record and id, same as the web's reset by content/episode.
  */
 @HiltViewModel
 class PlayerViewModel @Inject constructor(
@@ -77,8 +77,8 @@ class PlayerViewModel @Inject constructor(
     private val contentId: String = checkNotNull(savedStateHandle["contentId"]) {
         "PlayerViewModel requires contentId"
     }
-    // Capítulo activo: arranca de los args de la ruta; el siguiente capítulo
-    // recarga en el mismo player mutando estas vars (sin salir del player).
+    // Active episode: starts from the route args; the next episode
+    // reloads in the same player by mutating these vars (without leaving the player).
     private var activeSeason: Int = (savedStateHandle.get<String>("season")?.toIntOrNull())
         ?: (savedStateHandle.get<Int>("season") ?: 0)
     private var activeEpisode: Int = (savedStateHandle.get<String>("episode")?.toIntOrNull())
@@ -86,8 +86,8 @@ class PlayerViewModel @Inject constructor(
     private var activeStartTime: Long = (savedStateHandle.get<String>("time")?.toLongOrNull())
         ?: (savedStateHandle.get<Long>("time") ?: 0L)
     /**
-     * Modo offline de la web (`offline=true` en la ruta, solo Descargas):
-     * el player solo lee la descarga, sin red.
+     * Web offline mode (`offline=true` in the route, Downloads only):
+     * the player only reads the download, no network.
      */
     private val offlineArg: Boolean =
         savedStateHandle.get<String>("offline")?.toBooleanStrictOrNull() == true
@@ -106,12 +106,12 @@ class PlayerViewModel @Inject constructor(
 
     private var tvMode: Boolean? = null
     private var pendingInitial: Pair<QualityOption, Boolean>? = null
-    // SD TV: override pendiente a la variante más baja (se aplica al llegar
-    // los tracks; ver applySdLowestTrack).
+    // TV SD: pending override to the lowest variant (applied when
+    // tracks arrive; see applySdLowestTrack).
     private var pendingSdOverride: Boolean = false
     private var pendingFullHdOverride: Boolean = false
 
-    /** La plataforma (TV/phone) la confirma EntryPoint; aplica el mapeo inicial. */
+    /** The platform (TV/phone) is confirmed by EntryPoint; applies the initial mapping. */
     fun setTvMode(tv: Boolean) {
         tvMode = tv
         applyPendingInitial()
@@ -127,20 +127,20 @@ class PlayerViewModel @Inject constructor(
     companion object {
         const val AUTOPLAY_SECONDS = 10
 
-        /** Segundos de reproducción real antes del POST inicial (web: 30). */
+        /** Real playback seconds before the initial POST (web: 30). */
         const val CW_CREATE_AFTER_SECONDS = 30
 
-        /** Cadencia del PUT tras crear el registro (web: 30s). */
+        /** PUT cadence after creating the record (web: 30s). */
         const val CW_PUT_EVERY_SECONDS = 30
 
-        /** Tiempo reportado en el POST inicial (web: literal 30). */
+        /** Time reported in the initial POST (web: literal 30). */
         const val CW_CREATE_TIME_MS = 30_000L
 
-        /** Salto de posición que cuenta como seek y fuerza guardado. */
+        /** Position jump that counts as a seek and forces a save. */
         const val SEEK_SAVE_THRESHOLD_MS = 2_000L
     }
 
-    // ── Continue-watching (paridad web: POST a los 30s una vez + PUT/30s) ──
+    // ── Continue-watching (web parity: POST at 30s once + PUT/30s) ──
     private var tickerJob: Job? = null
     private var playedSeconds: Int = 0
     private var cwId: Long? = null
@@ -203,7 +203,7 @@ class PlayerViewModel @Inject constructor(
         pendingFullHdOverride = false
         viewModelScope.launch {
             _uiState.value = PlayerUiState.Loading
-            // Preferencias del perfil actual: calidad/subtítulos/auto-skip iniciales.
+            // Current profile preferences: initial quality/subtitles/auto-skip.
             val prefs = readPrefs()
             val initialQuality = if (prefs.lowQualitySd) QualityOption.SD else QualityOption.AUTO
             val initialSubs = !prefs.subtitlesOff
@@ -215,11 +215,11 @@ class PlayerViewModel @Inject constructor(
                     var skipRecap: Pair<Long, Long>? = null
                     var skipCredits: Long? = null
                     var nextEp: app.miteve.domain.model.NextEpisode? = null
-                    // Sin temporada/episodio en la ruta (p. ej. Reproducir del
-                    // hero en Series): si el contenido tiene temporadas se
-                    // resuelve el primer capítulo encontrado de la primera
-                    // temporada que posea, igual que en TV. Las películas no
-                    // tienen temporadas y quedan en 0 (URL de película).
+                    // Without season/episode in the route (e.g. Play from the
+                    // hero on Series): if the content has seasons the first
+                    // episode found of the first season it has is resolved,
+                    // same as on TV. Movies do not have seasons and stay at
+                    // 0 (movie URL).
                     var seasons = emptyList<app.miteve.domain.model.Season>()
                     if (activeSeason <= 0 || activeEpisode <= 0) {
                         seasons = (getSeasons(contentId) as? ApiResult.Success)?.data.orEmpty()
@@ -258,16 +258,16 @@ class PlayerViewModel @Inject constructor(
                     } catch (_: Exception) {
                         null
                     }
-                    // Reproducción offline real: si hay descarga completa, el
-                    // MediaItem se limita a los StreamKeys persistidos en el
-                    // DownloadRequest de Media3 (la calidad descargada). El URI
-                    // sigue siendo el manifiesto, pero los segmentos se sirven
-                    // del caché compartido con el DownloadManager (cache-first,
-                    // sin red cuando está offline). Sin StreamKeys guardados se
-                    // usa el manifiesto remoto como antes.
-                    // Límite conocido: la resolución inicial del manifiesto
-                    // puede tocar red si hay conexión; offline se sirve del
-                    // caché de descarga.
+                    // Real offline playback: if there is a complete download, the
+                    // MediaItem is limited to the StreamKeys persisted in
+                    // Media3's DownloadRequest (the downloaded quality). The URI
+                    // is still the manifest, but segments are served
+                    // from the cache shared with the DownloadManager (cache-first,
+                    // no network when offline). Without saved StreamKeys the
+                    // remote manifest is used as before.
+                    // Known limitation: the manifest's initial resolution
+                    // may hit the network if connected; offline it is served from
+                    // the download cache.
                     val offlineItem = try {
                         local?.takeIf { it.localUri.isNotBlank() }?.let { dl ->
                             downloadHolder.manager.downloadIndex.getDownload(dl.key)
@@ -299,9 +299,9 @@ class PlayerViewModel @Inject constructor(
                     if (exoPlayer.isPlaying) {
                         startTicker()
                     }
-                    // La restricción inicial se aplica cuando EntryPoint confirma
-                    // la plataforma (ver setTvMode): así TV usa 360p/1080p y
-                    // phone conserva su mapeo.
+                    // The initial restriction is applied when EntryPoint confirms
+                    // the platform (see setTvMode): so TV uses 360p/1080p and
+                    // phone keeps its mapping.
                     pendingInitial = initialQuality to initialSubs
                     applyPendingInitial()
                     pipState.syncPlaying(true)
@@ -334,10 +334,10 @@ class PlayerViewModel @Inject constructor(
     }
 
     /**
-     * Lee las preferencias del perfil actual. El servidor es la fuente de la
-     * verdad (igual que la web: GET /profiles/{id}); si hay red, sincroniza
-     * y cachea en local; si no, usa el caché local. Si no hay perfil o falla
-     * la lectura, devuelve los valores por defecto.
+     * Reads the current profile preferences. The server is the source of
+     * truth (same as the web: GET /profiles/{id}); if there is network, it syncs
+     * and caches locally; if not, it uses the local cache. If there is no profile or
+     * reading fails, it returns the default values.
      */
     private suspend fun readPrefs(): app.miteve.domain.model.ProfilePrefs {
         val profileKey = try {
@@ -366,11 +366,11 @@ class PlayerViewModel @Inject constructor(
     }
 
     /**
-     * Player 100% offline (web: `offline=true`): solo usa el MediaItem con
-     * uri+streamKeys del DownloadRequest de Media3 sobre el mismo SimpleCache
-     * del DownloadManager. Sin manifiesto remoto, sin calidades (una sola en
-     * disco) y sin auto-resume: si la descarga no existe, error en vez de
-     * caer a streaming. Sin ticker de continue-watching (sin red).
+     * 100% offline player (web: `offline=true`): only uses the MediaItem with
+     * uri+streamKeys from Media3's DownloadRequest over the same SimpleCache
+     * of the DownloadManager. No remote manifest, no qualities (only one on
+     * disk) and no auto-resume: if the download does not exist, error instead of
+     * falling back to streaming. No continue-watching ticker (no network).
      */
     private fun loadOffline() {
         viewModelScope.launch {
@@ -403,8 +403,8 @@ class PlayerViewModel @Inject constructor(
             exoPlayer.play()
             attachEndedListener(exoPlayer)
             pipState.syncPlaying(true)
-            // Prefs también en offline: subtítulos y auto-skip (web también
-            // respeta disableSubtitles/autoSkip; calidad única en disco).
+            // Prefs also offline: subtitles and auto-skip (web also
+            // respects disableSubtitles/autoSkip; single quality on disk).
             val prefs = readPrefs()
             val initialSubs = !prefs.subtitlesOff
             pendingInitial = QualityOption.AUTO to initialSubs
@@ -439,9 +439,9 @@ class PlayerViewModel @Inject constructor(
                 }
             }
             override fun onTracksChanged(tracks: Tracks) {
-                // Manifiesto recién resuelto: aplicar el override pendiente
-                // (SD o Full HD) si lo hay, y la pista de subtítulos si van
-                // activos y aún no hay ninguna seleccionada.
+                // Manifest just resolved: apply the pending override
+                // (SD or Full HD) if any, and the subtitle track if
+                // enabled and none is selected yet.
                 if (pendingSdOverride) {
                     applySdLowestTrack()
                 }
@@ -449,8 +449,8 @@ class PlayerViewModel @Inject constructor(
                     applyFullHdHighestTrack()
                 }
                 ensureSubtitleTrackSelected()
-                // Diagnóstico: volcar pistas para saber si el manifiesto
-                // trae texto y en qué formato/idioma.
+                // Diagnostic: dump tracks to know if the manifest
+                // brings text and in what format/language.
                 try {
                     val sb = StringBuilder("tracks resolved: ")
                     for (g in 0 until tracks.groups.size) {
@@ -489,7 +489,7 @@ class PlayerViewModel @Inject constructor(
         exo.addListener(l)
     }
 
-    /** Resetea el conteo/registro (nuevo contenido o capítulo: nuevo VM/ruta). */
+    /** Resets the count/record (new content or episode: new VM/route). */
     private fun resetContinueWatching() {
         stopTicker()
         playedSeconds = 0
@@ -499,10 +499,10 @@ class PlayerViewModel @Inject constructor(
     }
 
     /**
-     * Ticker de 1s estilo web: cuenta solo segundos de reproducción real.
-     * Arranca al reproducir y muere al pausar/terminar (se reanuda al volver
-     * a reproducir). Romper el bucle al pausar evita colgar tests con
-     * advanceUntilIdle, donde el playback nunca es real.
+     * 1s web-style ticker: counts only real playback seconds.
+     * Starts on play and dies on pause/finish (resumes on playing
+     * again). Breaking the loop on pause avoids hanging tests with
+     * advanceUntilIdle, where playback is never real.
      */
     private fun startTicker() {
         if (tickerJob?.isActive == true) {
@@ -538,9 +538,9 @@ class PlayerViewModel @Inject constructor(
     }
 
     /**
-     * Guarda el tiempo actual: PUT si ya hay registro, POST una sola vez si
-     * no (flag optimista como la web; si falla se reintenta en el siguiente
-     * tick). Películas sin episodeId; series con el del capítulo actual.
+     * Saves the current time: PUT if there is already a record, POST once if
+     * not (optimistic flag like the web; if it fails it retries on the next
+     * tick). Movies without episodeId; series with the current episode's.
      */
     private fun saveNow(timeMs: Long) {
         if (offlineArg || timeMs < 0) {
@@ -703,9 +703,9 @@ class PlayerViewModel @Inject constructor(
     }
 
     /**
-     * Siguiente capítulo sin salir del player: guarda la posición actual,
-     * cambia el capítulo activo y recarga el mismo player desde el segundo 0
-     * (los auto-skips se aplican solos si el perfil los tiene puestos).
+     * Next episode without leaving the player: saves the current position,
+     * changes the active episode and reloads the same player from second 0
+     * (auto-skips apply on their own if the profile has them set).
      */
     private fun playNext() {
         val state = _uiState.value as? PlayerUiState.Ready ?: return
@@ -730,8 +730,8 @@ class PlayerViewModel @Inject constructor(
 
     private fun selectQuality(option: QualityOption, tv: Boolean = false) {
         val state = _uiState.value as? PlayerUiState.Ready ?: return
-        // Re-seleccionar la misma opción reaplica el pin (el ABR puede haber
-        // movido la pista); solo se emite estado si cambió.
+        // Re-selecting the same option reapplies the pin (ABR may have
+        // moved the track); state is only emitted if it changed.
         pendingInitial = null
         if (state.quality != option) {
             _uiState.value = state.copy(quality = option)
@@ -755,9 +755,9 @@ class PlayerViewModel @Inject constructor(
                 pendingFullHdOverride = false
                 params.clearVideoSizeConstraints().clearOverridesOfType(C.TRACK_TYPE_VIDEO)
             }
-            // TV: SD = variante de menor altura del manifiesto (nunca 640x360
-            // fijo: ese cap forzaba una pista que rompe el decoder en TV de
-            // gama baja). Phone conserva su 480p.
+            // TV: SD = lowest-height variant of the manifest (never fixed
+            // 640x360: that cap forced a track that breaks the decoder on
+            // low-end TVs). Phone keeps its 480p.
             QualityOption.SD -> if (tv) {
                 pendingSdOverride = true
                 pendingFullHdOverride = false
@@ -769,9 +769,9 @@ class PlayerViewModel @Inject constructor(
                 pendingFullHdOverride = false
                 params.setMaxVideoSize(854, 480)
             }
-            // Full HD manual fija la variante de MAYOR altura con override
-            // explícito también en móvil (el tope por constraints no bastaba
-            // y el ABR podía dejarlo en SD). Sin tope 720p: el pin manda.
+            // Manual Full HD fixes the HIGHEST-height variant with explicit
+            // override also on mobile (the constraint cap was not enough
+            // and ABR could leave it at SD). No 720p cap: the pin rules.
             QualityOption.HD -> {
                 pendingSdOverride = false
                 pendingFullHdOverride = true
@@ -785,11 +785,11 @@ class PlayerViewModel @Inject constructor(
     }
 
     /**
-     * Aplica solo el flag de subtítulos: las ramas con `return` anticipado
-     * eluden el `setParameters(params.build())` final y lo perderían.
-     * Al activar, además selecciona pista de texto explícita (español >
-     * default > primera): el auto-select de ExoPlayer no elige ninguna si
-     * el manifiesto no la marca por defecto, y por eso no se veía nada.
+     * Applies only the subtitles flag: branches with early `return`
+     * bypass the final `setParameters(params.build())` and would lose it.
+     * When enabling, it also selects an explicit text track (Spanish >
+     * default > first): ExoPlayer's auto-select does not choose any if
+     * the manifest does not mark it by default, and that is why nothing was shown.
      */
     private fun applySubtitleTrack(subtitlesEnabled: Boolean) {
         val selector = trackSelector ?: return
@@ -811,9 +811,9 @@ class PlayerViewModel @Inject constructor(
     }
 
     /**
-     * Garantiza una pista de texto seleccionada cuando los subtítulos están
-     * activos y el manifiesto aún no tenía ninguna elegida. No-op si ya hay
-     * selección o si están desactivados.
+     * Ensures a selected text track when subtitles are
+     * active and the manifest did not have one chosen yet. No-op if there is already a
+     * selection or if disabled.
      */
     private fun ensureSubtitleTrackSelected() {
         val ready = _uiState.value as? PlayerUiState.Ready ?: return
@@ -873,10 +873,10 @@ class PlayerViewModel @Inject constructor(
     }
 
     /**
-     * Override explícito a la variante de menor altura disponible (espejo del
-     * `pickLowestVariant` web: ordena por altura y desempata por bitrate; con
-     * una sola pista la usa). Si los tracks aún no llegaron, queda pendiente
-     * y se aplica en `onTracksChanged`.
+     * Explicit override to the lowest-height variant available (mirror of the
+     * web `pickLowestVariant`: sorts by height and breaks ties by bitrate; with
+     * a single track it uses it). If tracks have not arrived yet, it stays pending
+     * and is applied in `onTracksChanged`.
      */
     private fun applySdLowestTrack() {
         val selector = trackSelector ?: return
@@ -916,10 +916,10 @@ class PlayerViewModel @Inject constructor(
     }
 
     /**
-     * Override explícito a la variante de MAYOR altura disponible (espejo de
-     * [applySdLowestTrack]: ordena por altura y desempata por bitrate; con
-     * una sola pista la usa). Si los tracks aún no llegaron, queda pendiente
-     * en `pendingFullHdOverride` y se aplica en `onTracksChanged`.
+     * Explicit override to the HIGHEST-height variant available (mirror of
+     * [applySdLowestTrack]: sorts by height and breaks ties by bitrate; with
+     * a single track it uses it). If tracks have not arrived yet, it stays pending
+     * in `pendingFullHdOverride` and is applied in `onTracksChanged`.
      */
     private fun applyFullHdHighestTrack() {
         val selector = trackSelector ?: return

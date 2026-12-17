@@ -35,7 +35,7 @@ class AuthRepositoryImpl @Inject constructor(
                 if (userId != null) {
                     try {
                         val main = api.mainProfile(userId)
-                        // No persistir id en blanco: dejaría la sesión sin perfil.
+                        // Do not persist a blank id: it would leave the session without a profile.
                         if (main.stringId.isNotBlank()) {
                             tokenStore.saveProfile(main.stringId, main.name)
                         }
@@ -75,7 +75,7 @@ class AuthRepositoryImpl @Inject constructor(
     }
 
     override suspend fun selectProfile(profile: Profile) {
-        // Ignorar id en blanco en vez de persistirlo (rompería la sesión).
+        // Ignore blank id instead of persisting it (it would break the session).
         if (profile.id.isBlank()) {
             return
         }
@@ -91,7 +91,7 @@ class AuthRepositoryImpl @Inject constructor(
             if (!response.isSuccessful) {
                 ApiResult.Error("No se pudo actualizar el perfil")
             } else {
-                // Refrescar el nombre guardado si es el perfil activo.
+                // Refresh the stored name if it is the active profile.
                 try {
                     val currentId = tokenStore.profileIdFlow().first()
                     if (currentId == id.toString()) {

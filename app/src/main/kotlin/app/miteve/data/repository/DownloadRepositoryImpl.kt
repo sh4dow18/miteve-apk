@@ -170,10 +170,10 @@ class DownloadRepositoryImpl @Inject constructor(
     }
 
     /**
-     * Cuota consistente: usados = suma del tamaño real de cada descarga DONE
-     * (sizeBytes persistido o, si quedó en 0, el índice de Media3);
-     * libres = remanente de la cuota (nunca espacio del dispositivo). La
-     * lógica de límite (checkQuota) no cambia: bloquea al superar la cuota.
+     * Consistent quota: used = sum of actual size of each DONE download
+     * (persisted sizeBytes or, if it was 0, the Media3 index);
+     * free = remaining quota (never device storage). The
+     * limit logic (checkQuota) is unchanged: it blocks when exceeding the quota.
      */
     override suspend fun storageInfo(): DownloadStorage {
         val quota = try {
@@ -196,8 +196,8 @@ class DownloadRepositoryImpl @Inject constructor(
     }
 
     /**
-     * Bytes en disco según el índice de Media3 (cache real). Respaldo para
-     * cards DONE cuyo sizeBytes persistido es 0.
+     * Bytes on disk per the Media3 index (actual cache). Fallback for
+     * DONE cards whose persisted sizeBytes is 0.
      */
     override suspend fun downloadDiskBytes(key: String): Long = try {
         holder.manager.downloadIndex.getDownload(key)?.bytesDownloaded?.coerceAtLeast(0) ?: 0L
@@ -227,9 +227,9 @@ class DownloadRepositoryImpl @Inject constructor(
     }
 
     private fun enqueueWork(key: String, url: String, quality: String = DOWNLOAD_QUALITY_SD) {
-        // Sin requiresCharging: el emulador TV reporta batería ausente/UNKNOWN
-        // (status=1, present=false) y el Work nunca arrancaba (0% eterno).
-        // En TV real siempre hay corriente; se exige solo red no medida.
+        // No requiresCharging: the TV emulator reports battery absent/UNKNOWN
+        // (status=1, present=false) and the Work never started (eternal 0%).
+        // On a real TV there is always power; only unmetered network is required.
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.UNMETERED)
             .build()

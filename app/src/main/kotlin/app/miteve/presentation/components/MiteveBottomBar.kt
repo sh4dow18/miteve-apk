@@ -56,8 +56,8 @@ import app.miteve.presentation.navigation.profileDetailRoute
 import coil.compose.AsyncImage
 
 /**
- * Bottom bar móvil: 4 frecuentes + quinto tab "+Más" que abre la hoja
- * inferior con el resto. Estética Fase 1: sin zoom, colores del plan.
+ * Mobile bottom bar: 4 frequent + fifth tab "+Más" that opens the bottom
+ * sheet with the rest. Phase 1 aesthetic: no zoom, plan colors.
  */
 @Composable
 fun MiteveBottomBar(
@@ -68,8 +68,8 @@ fun MiteveBottomBar(
     onMore: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Sin fondo ni píldora: el tab activo se marca solo con icono y
-    // letras rojas en negrita (el resto queda gris).
+    // No background or pill: the active tab is marked only with icon and
+    // bold red letters (the rest stays gray).
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -98,8 +98,8 @@ fun MiteveBottomBar(
 }
 
 /**
- * Hoja inferior "+Más": Sugerir, Descargas, Perfil (historial, si hay perfil
- * activo) y Cuenta, en ese orden. Guards de sesión intactos en el nav graph.
+ * Bottom sheet "+Más": Sugerir, Descargas, Perfil (history, if a profile is
+ * active) and Cuenta, in that order. Session guards untouched in the nav graph.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -150,9 +150,9 @@ fun MiteveMoreSheet(
             items(destinations, key = { it.route }) { destination ->
                 val isProfileRow = profileId != null &&
                     destination.route == profileDetailRoute(profileId)
-                // currentRoute es el patrón del NavGraph ("profile/{profileId}");
-                // la fila Perfil usa la ruta concreta, así que se compara
-                // también contra el patrón para marcarse activa en su página.
+                // currentRoute is the NavGraph pattern ("profile/{profileId}");
+                // the Perfil row uses the concrete route, so it is also compared
+                // against the pattern to mark itself active on its page.
                 val isCurrent = currentRoute == destination.route ||
                     (isProfileRow && currentRoute == ROUTE_PROFILE_DETAIL)
                 MoreSheetRow(
@@ -186,7 +186,7 @@ private fun MoreSheetRow(
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
             .clip(RoundedCornerShape(12.dp))
-            // Fila activa: fondo azul miteve + icono/texto en blanco.
+            // Active row: miteve blue background + white icon/text.
             .background(if (selected) PrimaryBlue else Color.Transparent)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -224,7 +224,7 @@ private fun MoreSheetAvatar(
     name: String,
     avatarUrl: String?,
 ) {
-    // Avatar del perfil actual: círculo con fondo rojo marca (imagen o iniciales).
+    // Current profile avatar: circle with brand red background (image or initials).
     if (!avatarUrl.isNullOrBlank()) {
         Box(
             modifier = Modifier
@@ -265,7 +265,7 @@ private fun RowScope.MiteveNavItem(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    // Activo: icono y letras azul miteve, etiqueta en negrita. Sin fondo.
+    // Active: miteve blue icon and letters, bold label. No background.
     val tint = if (selected) PrimaryBlue else Gray400
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,

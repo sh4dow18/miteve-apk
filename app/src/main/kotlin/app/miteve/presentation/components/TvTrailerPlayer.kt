@@ -27,17 +27,17 @@ import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.delay
 
 /**
- * Tráiler espejo de la web: los ids crudos de YouTube van en un WebView con el
- * embed `youtube-nocookie/.../embed/ID` (autoplay silenciado, sin controles, en
- * loop); las URLs http(s) directas no-YouTube siguen en ExoPlayer; en vacío no
- * renderiza nada. El WebView no es enfocable ni clicable, consume todos los
- * toques y el iframe lleva `pointer-events:none`: fondo decorativo como en la
- * web, en móvil y TV (el tap del botón nativo de volumen va fuera del WebView
- * y nunca pausa el tráiler). El mute/unmute de héroes y detalle se aplica por
- * JS API; al pedir audio (tap del botón = gesto del usuario) se recarga el
- * embed ya sin mute para que arranque con sonido (la política de autoplay
- * bloquea el sonido sin gesto dentro del documento). Silenciar sí funciona
- * por JS y no recarga.
+ * Trailer mirroring the web: raw YouTube ids go in a WebView with the
+ * embed `youtube-nocookie/.../embed/ID` (muted autoplay, no controls, on
+ * loop); direct non-YouTube http(s) URLs stay in ExoPlayer; when empty it
+ * renders nothing. The WebView is not focusable or clickable, consumes all
+ * touches and the iframe has `pointer-events:none`: decorative background like on
+ * the web, on mobile and TV (the native volume button tap happens outside the WebView
+ * and never pauses the trailer). The hero and detail mute/unmute is applied via
+ * JS API; when audio is requested (button tap = user gesture) the embed is
+ * reloaded already unmuted so it starts with sound (the autoplay policy
+ * blocks sound without a gesture inside the document). Muting does work
+ * via JS and does not reload.
  */
 @Composable
 fun TvTrailerPlayer(
@@ -48,9 +48,9 @@ fun TvTrailerPlayer(
     if (url.isBlank()) {
         return
     }
-    // Arranque diferido (1500ms): en TVs de gama baja deja tiempo a que el
-    // backdrop del hero y la primera ola de pósters terminen de decodificar
-    // antes de crear el WebView/ExoPlayer (lazy start en todos los call sites).
+    // Deferred start (1500ms): on low-end TVs gives the hero
+    // backdrop and first wave of posters time to finish decoding
+    // before creating the WebView/ExoPlayer (lazy start at all call sites).
     var started by remember(url) { mutableStateOf(false) }
     LaunchedEffect(url) {
         delay(1500)
@@ -59,14 +59,14 @@ fun TvTrailerPlayer(
     if (!started) {
         return
     }
-    // El backdrop del caller queda visible hasta que el video renderiza su
-    // primer frame: sin esto, el WebView de YouTube se ve como un hueco
-    // negro en la parte superior del hero durante la carga (el hero parece
-    // empezar más abajo). Alpha 0 no detiene la carga ni el autoplay.
+    // The caller's backdrop stays visible until the video renders its
+    // first frame: without this, the YouTube WebView looks like a black
+    // hole at the top of the hero during load (the hero appears to
+    // start lower). Alpha 0 does not stop loading or autoplay.
     var ready by remember(url) { mutableStateOf(false) }
     val trailerModifier = modifier.alpha(if (ready) 1f else 0f)
-    // YouTube (id crudo o cualquier URL watch/embed/shorts/youtu.be) siempre
-    // al embed sin controles; solo el http(s) directo no-YouTube va a Exo.
+    // YouTube (raw id or any watch/embed/shorts/youtu.be URL) always
+    // to the controls-free embed; only direct non-YouTube http(s) goes to Exo.
     val youTubeId = extractYoutubeId(url)
     if (youTubeId.isNotBlank()) {
         YoutubeEmbedTrailer(
@@ -95,9 +95,9 @@ fun TvTrailerPlayer(
 }
 
 /**
- * Extrae el id de 11 caracteres de un id crudo o de cualquier variante de
- * URL de YouTube (watch?v=, youtu.be/, /embed/, /shorts/, /live/, /v/).
- * Devuelve "" si no hay id válido (entonces no es YouTube).
+ * Extracts the 11-character id from a raw id or any YouTube
+ * URL variant (watch?v=, youtu.be/, /embed/, /shorts/, /live/, /v/).
+ * Returns "" if there is no valid id (then it is not YouTube).
  */
 fun extractYoutubeId(raw: String): String {
     val text = raw.trim()
@@ -135,9 +135,9 @@ private fun YoutubeEmbedTrailer(
         return
     }
     var webView by remember { mutableStateOf<WebView?>(null) }
-    // El tap del botón de volumen es el gesto del usuario: al pedir audio se
-    // recarga el embed ya sin mute para que arranque con sonido. Mutear
-    // después vuelve al embed silenciado (el mute por JS sí funciona).
+    // The volume button tap is the user gesture: when audio is requested the
+    // embed is reloaded unmuted so it starts with sound. Muting
+    // afterward returns to the muted embed (mute via JS does work).
     var startUnmuted by remember(videoId) { mutableStateOf(false) }
     LaunchedEffect(muted) {
         if (muted) {
@@ -161,8 +161,8 @@ private fun YoutubeEmbedTrailer(
             webView = null
         }
     }
-    // key(): al cambiar a/desde sin-mute se recrea el WebView (embed fresco
-    // con el mute inicial que toca); el DisposableEffect destruye el anterior.
+    // key(): when switching to/from unmuted the WebView is recreated (fresh embed
+    // with the right initial mute); DisposableEffect destroys the previous one.
     key(videoId, startUnmuted) {
         AndroidView(
             factory = { ctx ->
@@ -173,9 +173,9 @@ private fun YoutubeEmbedTrailer(
                     settings.loadWithOverviewMode = true
                     settings.useWideViewPort = true
                     setBackgroundColor(AndroidColor.TRANSPARENT)
-                    // Sin foco ni clicks (D-pad y táctil): fondo decorativo.
-                    // isClickable=false no basta: el WebView entrega los toques
-                    // al player HTML (pausa con tap). Se consumen todos aquí.
+                    // No focus or clicks (D-pad and touch): decorative background.
+                    // isClickable=false is not enough: the WebView delivers touches
+                    // to the HTML player (tap pauses). All are consumed here.
                     isFocusable = false
                     isFocusableInTouchMode = false
                     isClickable = false
@@ -188,14 +188,14 @@ private fun YoutubeEmbedTrailer(
                         ): Boolean = true
 
                         override fun onPageFinished(view: WebView?, url: String?) {
-                            // Respaldo: si el iframe nunca emite playing, el
-                            // video se revela igual a los 3s del fin de carga.
+                            // Fallback: if the iframe never emits playing, the
+                            // video is revealed anyway 3s after load finishes.
                             view?.postDelayed({ currentOnReady() }, 3000)
                         }
                     }
-                    // El iframe avisa onReady/playing por postMessage y el
-                    // script de la página lo reenvía aquí: recién entonces el
-                    // caller deja ver el video sobre el backdrop.
+                    // The iframe reports onReady/playing via postMessage and the
+                    // page script forwards it here: only then does the
+                    // caller let the video show over the backdrop.
                     val self = this
                     addJavascriptInterface(
                         object {
@@ -226,9 +226,9 @@ private fun YoutubeEmbedTrailer(
 }
 
 private fun youtubeEmbedHtml(videoId: String, startUnmuted: Boolean = false): String {
-    // mute=1 en la propia URL: el autoplay silenciado arranca solo sin gesto.
-    // controls=0 + disablekb + fs=0 + pointer-events:none + toques consumidos
-    // en el WebView: ningún tap llega al player (no hay pausa ni controles).
+    // mute=1 in the URL itself: muted autoplay starts on its own without a gesture.
+    // controls=0 + disablekb + fs=0 + pointer-events:none + touches consumed
+    // in the WebView: no tap reaches the player (no pause or controls).
     val muteParam = if (startUnmuted) "0" else "1"
     return """
     <!DOCTYPE html>
@@ -252,8 +252,8 @@ private fun youtubeEmbedHtml(videoId: String, startUnmuted: Boolean = false): St
 }
 
 /**
- * Fallback para URLs http(s) directas: ExoPlayer silenciado en loop, sin
- * controles y con shutter transparente (el backdrop queda debajo si falla).
+ * Fallback for direct http(s) URLs: muted looping ExoPlayer, no
+ * controls and with a transparent shutter (the backdrop stays underneath if it fails).
  */
 @Composable
 private fun ExoDirectTrailer(
@@ -300,7 +300,7 @@ private fun ExoDirectTrailer(
             PlayerView(ctx).apply {
                 this.player = player
                 useController = false
-                // Sin interacción: fondo decorativo, igual que el WebView.
+                // No interaction: decorative background, same as the WebView.
                 isFocusable = false
                 isFocusableInTouchMode = false
                 isClickable = false

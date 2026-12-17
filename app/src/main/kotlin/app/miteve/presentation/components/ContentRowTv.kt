@@ -45,14 +45,14 @@ fun ContentRowTv(
             text = title,
             style = MaterialTheme.typography.headlineSmall,
             color = OnBackgroundDark,
-            // Sin padding horizontal: el safe-area vive solo en la raíz (overscan único).
+            // No horizontal padding: the safe-area lives only at the root (single overscan).
             modifier = Modifier.padding(vertical = TvDimens.sectionTitleVertical),
         )
         LazyRow(
-            // Scroll inicial en índice 0: el foco entra siempre por la primera card.
+            // Initial scroll at index 0: focus always enters through the first card.
             state = rememberLazyListState(),
-            // Respiro en ambos bordes (más vertical) para que el anillo de foco
-            // de la primera/última card nunca se recorte contra el viewport.
+            // Breathing room on both edges (more vertical) so the focus ring
+            // of the first/last card is never clipped against the viewport.
             contentPadding = PaddingValues(
                 start = TvDimens.cardSpacing,
                 end = TvDimens.cardSpacing,
@@ -67,9 +67,9 @@ fun ContentRowTv(
             },
         ) {
             items(items, key = { it.id }) { item ->
-                // Seguimiento del foco (patrón BringIntoViewRequester del hero):
-                // al enfocar una card la fila desplaza y queda visible. Si ya
-                // está visible es no-op, así que no interfiere con el resto.
+                // Focus tracking (hero's BringIntoViewRequester pattern):
+                // focusing a card scrolls the row so it stays visible. If already
+                // visible it is a no-op, so it does not interfere with the rest.
                 val cardBiv = remember { BringIntoViewRequester() }
                 ContentCardTv(
                     title = item.title,

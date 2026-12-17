@@ -76,8 +76,8 @@ fun SuggestTvScreen(
         tabsFocus = tabsFocus,
     )
     LaunchedEffect(Unit) {
-        // Foco inicial en la primera tab, no en el input: enfocar el campo
-        // abre el IME y el EditText consume el D-pad (no deja salir).
+        // Initial focus on the first tab, not the input: focusing the field
+        // opens the IME and the EditText consumes the D-pad (does not let it exit).
         tabsFocus.requestFocus()
     }
 }
@@ -92,14 +92,14 @@ private fun SuggestTvContent(
     tabsFocus: FocusRequester,
 ) {
     val focusManager = LocalFocusManager.current
-    // El EditText consume DPAD_DOWN y atrapa el foco: el escape se intercepta
-    // a nivel raíz en preview (el modificador del propio campo no siempre ve
-    // la tecla), solo cuando el foco está en el input. Debajo hay sliders o
-    // el formulario manual según el estado, así que se delega en la búsqueda
-    // espacial normal en vez de un destino fijo.
+    // The EditText consumes DPAD_DOWN and traps focus: the escape is intercepted
+    // at root level in preview (the field's own modifier does not always see
+    // the key), only when focus is in the input. Below there are sliders or
+    // the manual form depending on state, so it is delegated to normal
+    // spatial search instead of a fixed destination.
     var inputFocused by remember { mutableStateOf(false) }
-    // Tint explícito por chip: el icono debe acompañar al texto en cada
-    // estado (fondo blanco en foco/selección → icono oscuro).
+    // Explicit tint per chip: the icon must accompany the text in every
+    // state (white background on focus/selection → dark icon).
     var moviesFocused by remember { mutableStateOf(false) }
     var seriesFocused by remember { mutableStateOf(false) }
     LazyColumn(
@@ -144,10 +144,10 @@ private fun SuggestTvContent(
                         focusedSelectedContainerColor = OnBackgroundDark,
                         focusedSelectedContentColor = BackgroundDark,
                     )
-                    // Píldora única para fondo y borde: el borde por defecto
-                    // usa otra forma y se veía duplicado sobre el fondo.
-                    // Sin borde (transparente): el foco se lee por el fondo
-                    // blanco, igual en ambos chips.
+                    // Single pill for background and border: the default border
+                    // uses another shape and looked duplicated over the background.
+                    // No border (transparent): focus reads through the white
+                    // background, same on both chips.
                     val pill = RoundedCornerShape(50)
                     val noBorder = Border(BorderStroke(0.dp, Color.Transparent), 0.dp, pill)
                     val pillShape = FilterChipDefaults.shape(
@@ -241,7 +241,7 @@ private fun SuggestTvContent(
         }
         if (state.query.trim().length >= 3) {
             if (state.searching) {
-                // Carga: skeleton de la fila "Resultados" con las cards TV de ContentRowTv.
+                // Loading: skeleton of the "Resultados" row with ContentRowTv TV cards.
                 item {
                     SkeletonPulse {
                         RowCardsSkeleton(
@@ -262,7 +262,7 @@ private fun SuggestTvContent(
             } else if (state.searchResults.isEmpty()) {
                 item { MiteveEmptyTv(message = "Sin resultados en TMDB") }
             } else {
-                // Un solo slider con los resultados, como el resto de páginas.
+                // A single slider with the results, like the rest of the pages.
                 item(key = "results") {
                     val byId = state.searchResults.associateBy { "tmdb:${if (it.movie) "movie" else "tv"}:${it.id}" }
                     ContentRowTv(
@@ -284,7 +284,7 @@ private fun SuggestTvContent(
             }
         } else {
             if (state.rowsLoading) {
-                // Carga: skeleton de sliders por género con las cards TV de ContentRowTv.
+                // Loading: skeleton of sliders per genre with ContentRowTv TV cards.
                 item {
                     SkeletonPulse {
                         Column(
@@ -339,7 +339,7 @@ private fun SuggestTvContent(
     }
 }
 
-/** Campo de texto estilo web TV: fondo #061534, borde rojo (foco incluido). */
+/** Web-style TV text field: #061534 background, red border (focus included). */
 @Composable
 private fun SuggestField(
     value: String,

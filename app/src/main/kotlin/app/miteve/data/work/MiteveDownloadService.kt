@@ -61,8 +61,8 @@ class MiteveDownloadService : DownloadService(
         val key = first?.request?.id
         val title = key?.let { DownloadTitleRegistry.titleOf(it) }
             ?: getString(R.string.app_name)
-        // Mismo cálculo que el worker: bytes conocidos o percentDownloaded;
-        // sin longitud se clava en el fallback (5%).
+        // Same calculation as the worker: known bytes or percentDownloaded;
+        // without length it sticks at the fallback (5%).
         val pct = when {
             first != null && first.contentLength > 0 ->
                 ((first.bytesDownloaded * 100) / first.contentLength).toInt()
@@ -77,9 +77,9 @@ class MiteveDownloadService : DownloadService(
         } else {
             MobileActivity::class.java
         }
-        // Intent explícito a la actividad en primer plano según el
-        // dispositivo (evita el selector con las dos activities) + deep link
-        // a la página de Descargas.
+        // Explicit intent to the foreground activity according to the
+        // device (avoids the chooser with both activities) + deep link
+        // to the Downloads page.
         val contentIntent = PendingIntent.getActivity(
             this,
             0,

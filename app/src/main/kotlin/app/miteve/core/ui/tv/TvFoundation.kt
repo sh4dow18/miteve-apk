@@ -14,8 +14,8 @@ import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.theme.TvDimens
 
 /**
- * Foco D-pad estilo Netflix: anillo blanco 2dp, sin escalado ni lavados.
- * Todo clicable TV usa este borde ([TvDimens.focusBorderWidth]).
+ * Netflix-style D-pad focus: 2dp white ring, no scaling or washes.
+ * Every TV clickable uses this border ([TvDimens.focusBorderWidth]).
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 object TvFocus {
@@ -32,8 +32,8 @@ object TvFocus {
     )
 
     /**
-     * Colores explícitos: contenedor transparente en TODOS los estados
-     * (el inverseSurface por defecto pintaba la card de blanco al enfocar).
+     * Explicit colors: transparent container in ALL states
+     * (the default inverseSurface painted the card white on focus).
      */
     @Composable
     fun surfaceColors(): ClickableSurfaceColors = ClickableSurfaceDefaults.colors(
@@ -49,8 +49,8 @@ object TvFocus {
 }
 
 /**
- * Safe-area TV (overscan único). Vive SOLO en el contenedor raíz de cada
- * pantalla TV; los componentes internos (rows, hero, cards) no repiten padding.
+ * TV safe-area (single overscan). Lives ONLY on the root container of each
+ * TV screen; inner components (rows, hero, cards) do not repeat padding.
  */
 fun Modifier.tvSafeArea(): Modifier = padding(
     horizontal = TvDimens.safeAreaHorizontal,

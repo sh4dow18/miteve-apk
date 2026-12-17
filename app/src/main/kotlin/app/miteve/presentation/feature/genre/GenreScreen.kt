@@ -78,7 +78,7 @@ private fun GenreContent(
             }
         }
         when {
-            // Carga: skeleton con la misma rejilla que el contenido.
+            // Loading: skeleton with the same grid as the content.
             state.isLoading -> {
                 val skeletonModifier = Modifier.weight(1f)
                 SkeletonPulse {

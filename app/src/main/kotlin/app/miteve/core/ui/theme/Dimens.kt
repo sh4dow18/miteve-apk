@@ -5,9 +5,9 @@ import androidx.compose.ui.unit.dp
 object MiteveDimens {
     val ScreenPaddingPhone = 16.dp
     val RowSpacing = 12.dp
-    /** Ancho de card en móvil: 3 completas + media visibles en portrait. */
+    /** Card width on mobile: 3 full + half visible in portrait. */
     val CardWidthPhone = 96.dp
-    /** Ancho de card en TV (denso estilo phone: ~7 por fila). */
+    /** Card width on TV (dense phone style: ~7 per row). */
     val CardWidthTv = 120.dp
     val OverscanHorizontalTv = 48.dp
     val OverscanVerticalTv = 27.dp

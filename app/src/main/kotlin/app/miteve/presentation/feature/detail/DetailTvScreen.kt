@@ -161,7 +161,7 @@ private fun DetailTvContent(
         label = "skeleton-detail-tv",
     ) { loading ->
         if (loading) {
-            // Skeleton TV con la silueta real: hero full-bleed, episodios y similares.
+            // TV skeleton with the real silhouette: full-bleed hero, episodes and similars.
             SkeletonPulse { DetailTvSkeleton() }
         } else {
             DetailTvLoadedContent(state, onIntent, onBack, focusRequester)
@@ -188,8 +188,8 @@ private fun DetailTvLoadedContent(
                 modifier = Modifier
                     .fillMaxSize()
                     .focusRequester(focusRequester),
-            // Sin tvSafeArea: el header sangra hasta arriba y ambos bordes
-            // como HeroSectionTv; el inset overscan vive en cada fila.
+            // No tvSafeArea: the header bleeds to the top and both edges
+            // like HeroSectionTv; the overscan inset lives in each row.
             contentPadding = PaddingValues(bottom = TvDimens.safeAreaVertical),
         ) {
             if (state.message != null) {
@@ -416,7 +416,7 @@ private fun DetailTvSkeleton() {
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
     ) {
-        // Hero full-bleed TV (460 dp) con acciones; debajo episodios y similares con overscan.
+        // Full-bleed TV hero (460 dp) with actions; below, episodes and similars with overscan.
         HeroSkeleton(backdropHeight = TvDimens.heroHeight, showActions = true)
         Column(modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal)) {
             Spacer(Modifier.height(16.dp))
@@ -444,11 +444,11 @@ private fun DetailTvSkeleton() {
 }
 
 /**
- * Hero de detalle espejo de DetailTV web: tráiler (mute por defecto,
- * autoplay silenciado) o backdrop full-cover con scrims, atrás + mute
- * visibles arriba y abajo título, metadata y fila de acciones completa
- * (Play / Quitar de continuar viendo / Favorito / Descarga). Tagline,
- * sinopsis, géneros y nota van debajo como contenido con scroll.
+ * Detail hero mirroring web DetailTV: trailer (muted by default,
+ * muted autoplay) or full-cover backdrop with scrims, back + mute
+ * visible on top and below title, metadata and full actions row
+ * (Play / Remove from continue watching / Favorite / Download). Tagline,
+ * synopsis, genres and rating go below as scrollable content.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -471,8 +471,8 @@ private fun DetailTvHeader(
     val art = content.background.ifBlank { content.displayArtwork }
     val trailer = content.trailer
     var muted by rememberSaveable { mutableStateOf(true) }
-    // Con el sonido activado se ocultan slogan y descripción para ver el
-    // tráiler; al reactivar el mute vuelven.
+    // With sound on, slogan and description are hidden to show the
+    // trailer; re-enabling mute brings them back.
     val soundOn = !muted && trailer.isNotBlank()
     var bannerFocused by remember { mutableStateOf(false) }
     var backFocused by remember { mutableStateOf(false) }
@@ -879,8 +879,8 @@ private fun DetailTvHeader(
 }
 
 /**
- * Estrellas web (10 fijas en escala 0-10): espejo de TvHeroStars del hero
- * para que el detalle comparta el mismo lenguaje que el home.
+ * Web stars (10 fixed on a 0-10 scale): mirror of TvHeroStars from the hero
+ * so detail shares the same language as home.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -902,8 +902,8 @@ private fun DetailTvStars(rating: Float) {
 }
 
 /**
- * Diálogo TV de calidad de descarga (D-pad): Full HD o SD antes de encolar.
- * La calidad elegida se persiste en Room y el worker la usa al descargar.
+ * TV download quality dialog (D-pad): Full HD or SD before queuing.
+ * The chosen quality is persisted in Room and the worker uses it when downloading.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -989,8 +989,8 @@ private fun DownloadQualityDialogTv(
 }
 
 /**
- * Espejo TV de DownloadButton de phone: mismos estados y textos, con botones
- * tv enfocables por D-pad.
+ * TV mirror of phone DownloadButton: same states and texts, with TV
+ * buttons focusable by D-pad.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -1079,8 +1079,8 @@ private fun DetailTvDownloadControl(
 }
 
 /**
- * Espejo TV de la descarga masiva de phone: temporada directa y rango por
- * capítulos con campos inline (en TV no hay patrón de diálogo).
+ * TV mirror of phone bulk download: direct season and episode range
+ * with inline fields (on TV there is no dialog pattern).
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable

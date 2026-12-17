@@ -119,14 +119,14 @@ fun OfflineScreen(
 }
 
 /**
- * Auto-salida al recuperar red: re-proba la conectividad activamente (TCP a 8.8.8.8:53)
- * y reutiliza el health-check de mantenimiento.
- * Si el servidor responde → onHealthy (home); si sigue caído → onServerDown
- * (mantenimiento).
+ * Auto-exit on network recovery: actively re-probes connectivity (TCP to 8.8.8.8:53)
+ * and reuses the maintenance health-check.
+ * If the server responds → onHealthy (home); if still down → onServerDown
+ * (maintenance).
  */
-// La sonda activa reemplaza a ConnectivityObserver: sus caps VALIDATED pueden estar
-// obsoletas (valor inicial del StateFlow, wifi virtual del emulador) y sacaban de la
-// pantalla offline sin conexión real.
+// The active probe replaces ConnectivityObserver: its VALIDATED caps can be
+// stale (initial StateFlow value, emulator virtual wifi) and took us out of the
+// offline screen without a real connection.
 @Composable
 internal fun OfflineAutoExit(
     viewModel: MaintenanceViewModel,

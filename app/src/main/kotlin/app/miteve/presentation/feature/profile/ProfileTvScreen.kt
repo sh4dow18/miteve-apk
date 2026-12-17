@@ -60,10 +60,10 @@ import app.miteve.presentation.navigation.ROUTE_SWITCH
 import coil.compose.AsyncImage
 
 /**
- * Réplica TV de ProfilePageTV web para la cuenta actual: héroe con degradado
- * rojo + avatar + badge PERFIL ACTIVO y tarjeta ACCIONES (cambiar perfil,
- * cerrar sesión). La tarjeta CONFIGURACIÓN vive en el detalle del perfil.
- * Ayuda/FAQ/Info/Bug/Sugerir viven en el rail, no se duplican aquí.
+ * TV replica of the web ProfilePageTV for the current account: hero with red
+ * gradient + avatar + PERFIL ACTIVO badge and ACCIONES card (cambiar perfil,
+ * cerrar sesión). The CONFIGURACIÓN card lives in the profile detail.
+ * Ayuda/FAQ/Info/Bug/Sugerir live in the rail, not duplicated here.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -125,9 +125,9 @@ fun ProfileTvScreen(
     }
 }
 
-/** Héroe web: degradado rojo, badge PERFIL ACTIVO, avatar con inicial + nombre.
- * Raíz enfocable sin acción ni indicación (patrón e84378f): ARRIBA llega
- * hasta arriba y el LazyColumn hace scroll al tope. */
+/** Web hero: red gradient, PERFIL ACTIVO badge, avatar with initial + name.
+ * Focusable root without action or indication (pattern e84378f): UP reaches
+ * the top and the LazyColumn scrolls to the top. */
 @Composable
 private fun ProfileHeroTv(
     name: String,
@@ -229,7 +229,7 @@ private fun profileInitials(name: String): String = name.split(" ").take(2)
     .mapNotNull { it.firstOrNull()?.uppercase() }
     .joinToString("")
 
-/** Fila de información web: etiqueta + valor. */
+/** Web info row: label + value. */
 @Composable
 private fun ProfileInfoLineTv(
     label: String,
@@ -260,7 +260,7 @@ private fun ProfileInfoLineTv(
     }
 }
 
-/** Fila de acción web como botón TV: reposo propio, foco blanco. */
+/** Web action row as TV button: own rest state, white focus. */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun TvActionRowTv(
@@ -279,7 +279,7 @@ private fun TvActionRowTv(
             focusedContainerColor = OnBackgroundDark,
             focusedContentColor = BackgroundDark,
         ),
-        // Sin zoom en foco, igual que los ajustes.
+        // No zoom on focus, same as settings.
         scale = ButtonDefaults.scale(focusedScale = 1f),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
         modifier = modifier

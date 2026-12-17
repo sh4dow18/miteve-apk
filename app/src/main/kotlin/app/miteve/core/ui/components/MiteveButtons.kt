@@ -32,11 +32,11 @@ import app.miteve.core.ui.theme.MiteveRed
 import app.miteve.core.ui.theme.OnBackgroundDark
 
 /**
- * Botones táctiles reutilizables, espejo del patrón TV (Fase 1 + Fase A):
- * primario rojo [MiteveRed]→blanco invertido en pressed/foco, secundario
- * gris [GrayOverlay] con el mismo swap. Sin escala, sin lavados.
- * ContentPadding h=32 v=8, altura mínima táctil 44dp (`compact = true`:
- * h=20 v=6, 40dp, texto bodyMedium para filas de una línea como el hero).
+ * Reusable touch buttons, mirror of the TV pattern (Phase 1 + Phase A):
+ * primary red [MiteveRed]→inverted white on pressed/focus, secondary
+ * gray [GrayOverlay] with the same swap. No scale, no washes.
+ * ContentPadding h=32 v=8, minimum touch height 44dp (`compact = true`:
+ * h=20 v=6, 40dp, bodyMedium text for single-line rows like the hero).
  */
 @Composable
 fun MitevePrimaryButton(
@@ -80,7 +80,7 @@ fun MiteveSecondaryButton(
     )
 }
 
-/** Botón circular solo-icono (mute, play compacto): mismo swap en pressed/foco. */
+/** Icon-only circular button (mute, compact play): same swap on pressed/focus. */
 @Composable
 fun MiteveCircleIconButton(
     icon: ImageVector,

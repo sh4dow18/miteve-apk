@@ -31,13 +31,13 @@ import app.miteve.core.ui.theme.SdAmber
 import app.miteve.core.ui.theme.SurfaceVariantDark
 
 /**
- * Píldoras y chips táctiles, espejo de la TV (Fase 1 TV→móvil, sin foco
- * D-pad): píldora de resolución con los colores TV (Full HD [FullHdBlue],
- * SD [SdAmber], AUTO [Gray400], fondo [BackgroundDark] al 50%, borde 1dp,
- * radio 50) y chip con seleccionado [AccentRed].
+ * Touch pills and chips, mirror of TV (Phase 1 TV→mobile, without D-pad
+ * focus): resolution pill with TV colors (Full HD [FullHdBlue],
+ * SD [SdAmber], AUTO [Gray400], background [BackgroundDark] at 50%, 1dp
+ * border, radius 50) and chip with selected [AccentRed].
  */
 
-/** Calidad renderizada, con los mismos cortes y colores que la TV. */
+/** Rendered quality, with the same tiers and colors as TV. */
 enum class MobileResolution {
     FULL_HD,
     SD,
@@ -106,10 +106,10 @@ fun MiteveSelectChip(
     var focused by remember { mutableStateOf(false) }
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    // Espejo del chipColors TV (SuggestTvScreen 134-143): reposo gris neutro
-    // sólido (BackgroundDark al 40% quedaba casi invisible y con tinte frío
-    // sobre fondos oscuros), seleccionado rojo, y foco/pressed en blanco
-    // con contenido oscuro. Sin zoom, sin lavados.
+    // Mirror of TV chipColors (SuggestTvScreen 134-143): idle solid neutral
+    // gray (BackgroundDark at 40% was almost invisible and had a cold tint
+    // over dark backgrounds), selected red, and focus/pressed in white
+    // with dark content. No zoom, no washes.
     val active = pressed || focused
     FilterChip(
         selected = selected,

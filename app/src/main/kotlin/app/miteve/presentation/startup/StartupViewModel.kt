@@ -64,10 +64,10 @@ class StartupViewModel @Inject constructor(
             return
         }
 
-        // Sonda de red primero y sola: Offline mantiene precedencia. Después,
-        // actualización y salud se lanzan en paralelo (cada una con su timeout)
-        // y se aplica la misma precedencia de siempre: actualización obligatoria
-        // gana a mantenimiento; si ambas pasan, la app sigue.
+        // Network probe first and alone: Offline keeps precedence. Then,
+        // update and health are launched in parallel (each with its timeout)
+        // and the same precedence as always is applied: mandatory update
+        // beats maintenance; if both pass, the app continues.
         coroutineScope {
             val updateDeferred = async {
                 withTimeoutOrNull(CHECK_TIMEOUT_MS) {

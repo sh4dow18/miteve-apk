@@ -55,7 +55,7 @@ class LogcatCrashReporter @Inject constructor() : CrashReporter {
             val instance = firebaseInstance() ?: return
             instance.javaClass.getMethod(method, *params).invoke(instance, *args)
         } catch (_: Exception) {
-            // Firebase ausente: se queda en Logcat.
+            // Firebase missing: stays in Logcat.
         }
     }
 
@@ -66,7 +66,7 @@ class LogcatCrashReporter @Inject constructor() : CrashReporter {
                 .getMethod("setCrashlyticsCollectionEnabled", java.lang.Boolean.TYPE)
                 .invoke(instance, value)
         } catch (_: Exception) {
-            // Firebase ausente: nada que hacer.
+            // Firebase missing: nothing to do.
         }
     }
 

@@ -50,7 +50,7 @@ class TokenStore @Inject constructor(
         context.sessionDataStore.edit { it[analyticsKey] = enabled }
     }
 
-    /** Lee [ProfilePrefs] siguiendo el mismo patrón que analyticsEnabled. */
+    /** Reads [ProfilePrefs] following the same pattern as analyticsEnabled. */
     fun profilePrefsFlow(profileId: String): Flow<app.miteve.domain.model.ProfilePrefs> =
         context.sessionDataStore.data.map { prefs ->
             app.miteve.domain.model.ProfilePrefs(
@@ -62,7 +62,7 @@ class TokenStore @Inject constructor(
             )
         }
 
-    /** Persiste [ProfilePrefs] siguiendo el mismo patrón que analyticsEnabled. */
+    /** Persists [ProfilePrefs] following the same pattern as analyticsEnabled. */
     suspend fun saveProfilePrefs(profileId: String, prefs: app.miteve.domain.model.ProfilePrefs) {
         context.sessionDataStore.edit {
             it[prefKey(profileId, "autoskip")] = prefs.autoSkip

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
-    <!-- Sesión (token JWT + perfil): nunca se respalda ni se transfiere -->
+    <!-- Session (JWT token + profile): never backed up nor transferred -->
     <exclude domain="sharedpref" path="miteve_session.preferences_pb" />
     <exclude domain="file" path="datastore/" />
-    <!-- Caché Room y descargas: se reconstruyen desde la red -->
+    <!-- Room cache and downloads: rebuilt from the network -->
     <exclude domain="database" path="miteve.db" />
     <exclude domain="database" path="miteve.db-wal" />
     <exclude domain="database" path="miteve.db-shm" />

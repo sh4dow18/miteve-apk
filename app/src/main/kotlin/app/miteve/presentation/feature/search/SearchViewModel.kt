@@ -147,7 +147,7 @@ class SearchViewModel @Inject constructor(
 
     private fun selectGenre(genreId: Long) {
         if (_uiState.value.selectedGenre?.id == genreId) {
-            // Toggle: limpiar vuelve a recomendaciones/resultados según query.
+            // Toggle: clearing returns to recommendations/results depending on query.
             _uiState.update { it.copy(selectedGenre = null, genreItems = emptyList(), message = null) }
             return
         }

@@ -11,20 +11,20 @@ import androidx.tv.material3.Typography as TvTypography
 import androidx.tv.material3.darkColorScheme as tvDarkColorScheme
 
 /**
- * Bebas-like sin empaquetar fuente (Fase A): SansSerif del sistema con
- * tracking leve para evocar los encabezados condensados de la web.
- * Para usar Bebas Neue real: empaquetar el .ttf (OFL) en res/font y
- * cambiar aquí a `FontFamily(Font(R.font.bebas_neue))`.
+ * Bebas-like without bundling a font (Phase A): system SansSerif with
+ * light tracking to evoke the web's condensed headings.
+ * To use real Bebas Neue: bundle the .ttf (OFL) in res/font and
+ * change here to `FontFamily(Font(R.font.bebas_neue))`.
  */
 val TvDisplayFontFamily = FontFamily.SansSerif
 
 /**
- * Escala tipográfica TV (10 pies, distancia ~3 m).
+ * TV type scale (10-foot, ~3 m distance).
  *
- * Replica la jerarquía de [MiteveTypography] (mismos pesos y roles) con
- * cuerpos ~1.25x para que la TV se lea igual que el phone:
- * mismo orden visual (display > headline > title > body), solo más grande.
- * Encabezados con [TvDisplayFontFamily] (homenaje web a Bebas Neue).
+ * Replicates the [MiteveTypography] hierarchy (same weights and roles) with
+ * ~1.25x sizes so TV reads like the phone:
+ * same visual order (display > headline > title > body), just larger.
+ * Headings use [TvDisplayFontFamily] (web homage to Bebas Neue).
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 val MiteveTvTypography = TvTypography(

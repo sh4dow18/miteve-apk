@@ -54,9 +54,9 @@ import app.miteve.core.ui.theme.StarYellow
 import app.miteve.core.ui.theme.White90
 
 /**
- * Registro táctil espejo de RegisterTvScreen: marketing + formulario con
- * botones Fase 1 y botón Invitado (igual que TV). Sin autofocus con
- * teclado: el foco va al primer campo sin abrir el IME.
+ * Touch Register mirroring RegisterTvScreen: marketing + form with
+ * Phase 1 buttons and Invitado button (same as TV). No autofocus with
+ * keyboard: focus goes to the first field without opening the IME.
  */
 @Composable
 fun RegisterScreen(
@@ -233,7 +233,7 @@ private fun MarketingCheck(text: String) {
     }
 }
 
-/** Fuerza de contraseña en 4 segmentos (cálculo solo UI, espejo TV). */
+/** Password strength in 4 segments (UI-only computation, TV mirror). */
 @Composable
 private fun PasswordStrengthBar(password: String) {
     val level = passwordStrength(password)

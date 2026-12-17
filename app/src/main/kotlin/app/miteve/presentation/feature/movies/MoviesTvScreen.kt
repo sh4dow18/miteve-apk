@@ -58,8 +58,8 @@ fun MoviesTvScreen(
         focusRequester = focusRequester,
         heroFocus = heroFocus,
     )
-    // Igual que Home: el foco inicial lo pide el hero (Reproducir); la raíz
-    // solo es respaldo cuando no hay destacado.
+    // Same as Home: the initial focus is requested by the hero (Reproducir); the root
+    // is only a fallback when there is no featured.
     LaunchedEffect(state.hero?.id) {
         if (state.hero != null) {
             heroFocus.requestFocus()
@@ -84,7 +84,7 @@ private fun MoviesTvContent(
         label = "skeleton-movies-tv",
     ) { loading ->
         if (loading) {
-            // Skeleton mientras carga; Crossfade revela el contenido.
+            // Skeleton while loading; Crossfade reveals the content.
             SkeletonPulse {
                 Column(
                     Modifier
@@ -127,7 +127,7 @@ private fun MoviesTvContent(
                     modifier = Modifier
                         .fillMaxSize()
                         .focusRequester(focusRequester),
-                    // Mismo marco que Home: hero full-bleed, inset overscan por fila.
+                    // Same frame as Home: full-bleed hero, overscan inset per row.
                     contentPadding = PaddingValues(bottom = TvDimens.safeAreaVertical),
                 ) {
                     state.hero?.let { hero ->

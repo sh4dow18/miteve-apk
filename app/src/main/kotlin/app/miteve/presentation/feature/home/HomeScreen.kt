@@ -47,7 +47,7 @@ import app.miteve.presentation.navigation.continueWatchingRoute
 import app.miteve.presentation.navigation.detailRoute
 import app.miteve.presentation.navigation.playerRoute
 
-/** Solape de la primera fila sobre el hero (TV: 64dp sobre 460dp). */
+/** Overlap of the first row over the hero (TV: 64dp over 460dp). */
 private val HeroRowOverlap = 32.dp
 
 @Composable
@@ -56,8 +56,8 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    // Al volver al Inicio (player/detalle → back), refrescar SOLO
-    // continue-watching, espejo de HomeTvScreen.
+    // When returning to Inicio (player/detail → back), refresh ONLY
+    // continue-watching, mirror of HomeTvScreen.
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, viewModel) {
         val observer = LifecycleEventObserver { _, event ->
@@ -68,8 +68,8 @@ fun HomeScreen(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    // Adopción tipográfica acotada a Home (Fase 2): MiteveTheme global
-    // sigue con MiteveTypography hasta que migren las demás pantallas.
+    // Typography adoption scoped to Home (Phase 2): global MiteveTheme
+    // still uses MiteveTypography until the other screens migrate.
     MaterialTheme(
         colorScheme = MaterialTheme.colorScheme,
         typography = MiteveMobileTypography,
@@ -107,7 +107,7 @@ private fun HomeContent(
         label = "skeleton-home",
     ) { loading ->
         if (loading) {
-            // Skeleton mientras carga; Crossfade revela el contenido.
+            // Skeleton while loading; Crossfade reveals the content.
             SkeletonPulse {
                 Column(
                     Modifier
@@ -156,14 +156,14 @@ private fun HomeContent(
                                 content = hero,
                                 onPlay = { onPlay(hero.id) },
                                 onDetail = { onOpenDetail(hero.id) },
-                                // Colchón bajo el hero: la primera fila solapa 32dp
-                                // hacia arriba; con estos 32dp el hueco visible
-                                // queda en 24dp como el resto de filas.
+                                // Cushion under the hero: the first row overlaps 32dp
+                                // upward; with these 32dp the visible gap
+                                // stays at 24dp like the rest of the rows.
                                 modifier = Modifier.padding(bottom = 32.dp),
                             )
                         }
                     }
-                    // La primera fila visible solapa el hero (colchón anti-solape).
+                    // The first visible row overlaps the hero (anti-overlap cushion).
                     val hasCw = state.continueWatching.isNotEmpty()
                     val topTen = state.trending.take(10)
                     if (hasCw) {

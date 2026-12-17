@@ -43,8 +43,8 @@ import app.miteve.presentation.navigation.ROUTE_SWITCH
 import coil.compose.AsyncImage
 
 /**
- * Cuenta táctil espejo de ProfileTvScreen: héroe con avatar + badge y
- * tarjeta ACCIONES (Cambiar perfil, Cerrar sesión) con botones Fase 1.
+ * Touch Account mirroring ProfileTvScreen: hero with avatar + badge and
+ * ACCIONES card (Cambiar perfil, Cerrar sesión) with Phase 1 buttons.
  */
 @Composable
 fun ProfileScreen(
@@ -121,7 +121,7 @@ private fun profileInitials(name: String): String = name.split(" ").take(2)
     .mapNotNull { it.firstOrNull()?.uppercase() }
     .joinToString("")
 
-/** Héroe táctil espejo del TV: degradado rojo, avatar con inicial. */
+/** Touch hero mirroring the TV one: red gradient, avatar with initial. */
 @Composable
 private fun AccountHeroTv(
     name: String,

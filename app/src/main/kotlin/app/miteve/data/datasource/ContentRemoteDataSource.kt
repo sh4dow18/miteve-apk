@@ -20,7 +20,7 @@ import javax.inject.Inject
 class ContentRemoteDataSource @Inject constructor(
     private val api: MiteveApi,
 ) {
-    // El mapeo DTO→dominio se ejecuta en Dispatchers.IO para no bloquear Main.
+    // DTO→domain mapping runs on Dispatchers.IO to avoid blocking Main.
     suspend fun recentContents(): List<Content> = withContext(Dispatchers.IO) {
         api.recentContents().map { it.toDomain() }
     }
@@ -63,12 +63,12 @@ class ContentRemoteDataSource @Inject constructor(
     ): app.miteve.data.api.dto.PageResponseDto<app.miteve.data.api.dto.ContentDto> =
         api.byGenre(genreId, page)
 
-    /** Catálogo completo para excluir lo existente de Sugerir (como la web). */
+    /** Full catalog to exclude what already exists from Suggest (like the web). */
     suspend fun allContents(): List<Content> = withContext(Dispatchers.IO) {
         api.allContents().content.map { it.toDomain() }
     }
 
-    /** true si ya se solicitó este título (deshabilita el botón, como la web). */
+    /** true if this title was already suggested (disables the button, like the web). */
     suspend fun suggestedExists(tmdbId: Long, movie: Boolean): Boolean =
         api.suggestedExists(tmdbId, if (movie) 1 else 2)
 
@@ -102,9 +102,9 @@ class ContentRemoteDataSource @Inject constructor(
     }
 
     /**
-     * POST inicial continue-watching. Devuelve el id del registro (el 201
-     * manual devolvió `447`): acepta objeto `{"id":…}` o cuerpo numérico
-     * pelado. null si no se pudo extraer.
+     * Initial continue-watching POST. Returns the record id (the manual 201
+     * returned `447`): accepts an object `{"id":…}` or a bare numeric
+     * body. null if it could not be extracted.
      */
     suspend fun createContinueWatching(
         profileId: Long,
@@ -167,8 +167,8 @@ class ContentRemoteDataSource @Inject constructor(
                     id = it.id,
                     contentId = it.content.id,
                     title = it.content.title,
-                    // El cover del historial llegaba crudo (ruta relativa TMDB);
-                    // se resuelve igual que el resto de mappers (ver fix 4025eb7).
+                    // The history cover arrived raw (TMDB relative path);
+                    // it is resolved like the rest of the mappers (see fix 4025eb7).
                     cover = tmdbImage(it.content.cover),
                     timeSeconds = it.time,
                     viewedAt = it.viewedAt,
@@ -180,8 +180,8 @@ class ContentRemoteDataSource @Inject constructor(
     suspend fun seasonsByContentId(id: String): List<Season> =
         withContext(Dispatchers.IO) {
             api.seasonsByContentId(id).map { season ->
-                // El listado de temporadas no trae episodios (MiniSeasonResponse);
-                // se completan por temporada con best-effort para no romper la pantalla.
+                // The seasons list does not include episodes (MiniSeasonResponse);
+                // they are completed per season best-effort to avoid breaking the screen.
                 val episodes = try {
                     api.episodesBySeason(season.id)
                 } catch (_: Exception) {
@@ -194,7 +194,7 @@ class ContentRemoteDataSource @Inject constructor(
 
 private val continueWatchingIdRegex = Regex("\"id\"\\s*:\\s*\"?(\\d+)\"?")
 
-/** Extrae el id del registro del POST continue-watching (`{"id":447}` o `447`). */
+/** Extracts the record id from the continue-watching POST (`{"id":447}` or `447`). */
 internal fun parseContinueWatchingId(raw: String): Long? =
     continueWatchingIdRegex.find(raw)?.groupValues?.getOrNull(1)?.toLongOrNull()
         ?: raw.trim().toLongOrNull()

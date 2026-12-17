@@ -70,11 +70,11 @@ import app.miteve.core.ui.tv.tvSafeArea
 import coil.compose.AsyncImage
 
 /**
- * Espejo web de profile/switch: título, fila horizontal centrada de avatares
- * cuadrados con degradado rojo (token CtaGradientColors), iniciales blancas
- * y nombre debajo; tarjeta de Agregar y alta inline (sin modal en TV).
- * Foco = borde blanco grueso sin zoom ni cambio de fondo. Mismos textos e
- * intents que phone.
+ * Web mirror of profile/switch: title, centered horizontal row of square
+ * avatars with red gradient (CtaGradientColors token), white initials
+ * and name below; Agregar card and inline creation (no modal on TV).
+ * Focus = thick white border without zoom or background change. Same texts and
+ * intents as phone.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -86,15 +86,15 @@ fun ProfilesTvScreen(
     val focusRequester = remember { FocusRequester() }
     var initialFocusDone by rememberSaveable { mutableStateOf(false) }
     val errorMessage = state.message
-    // Navegación por estado (no solo por callback): al confirmarse la
-    // selección en DataStore se observa el id y se sale a HOME.
+    // State-based navigation (not only callback): when the
+    // selection is confirmed in DataStore the id is observed and it exits to HOME.
     LaunchedEffect(state.selectedProfileId) {
         if (state.selectedProfileId != null) {
             onDone()
         }
     }
-    // El foco inicial va al primer avatar (la Column raíz no es enfocable,
-    // pedirle foco era no-op y dejaba al D-pad sin nada que mover).
+    // Initial focus goes to the first avatar (the root Column is not focusable,
+    // requesting focus from it was a no-op and left the D-pad with nothing to move).
     LaunchedEffect(state.profiles) {
         if (!initialFocusDone && state.profiles.isNotEmpty()) {
             initialFocusDone = true
@@ -129,8 +129,8 @@ fun ProfilesTvScreen(
                 if (state.profiles.isEmpty()) {
                     MiteveEmptyTv(message = "Sin perfiles")
                 }
-                // Fila horizontal centrada estilo web: avatares cuadrados con
-                // degradado rojo, iniciales centradas y nombre DEBAJO.
+                // Centered horizontal web-style row: square avatars with
+                // red gradient, centered initials and name BELOW.
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(
                         TvDimens.cardSpacing,
@@ -232,7 +232,7 @@ fun ProfilesTvScreen(
 
 @Composable
 private fun ProfilesTvSkeleton() {
-    // Skeleton: título y fila de avatares mientras cargan los perfiles en TV.
+    // Skeleton: title and avatar row while profiles load on TV.
     SkeletonPulse {
         Column(
             modifier = Modifier
@@ -248,8 +248,8 @@ private fun ProfilesTvSkeleton() {
     }
 }
 
-/** Avatar estilo web: cuadrado 160dp redondeado con degradado rojo e inicial;
- * nombre debajo en texto claro. Foco = borde blanco grueso, sin zoom. */
+/** Web-style avatar: 160dp rounded square with red gradient and initial;
+ * name below in light text. Focus = thick white border, no zoom. */
 @Composable
 private fun ProfileAvatarTv(
     name: String,
@@ -273,9 +273,9 @@ private fun ProfileAvatarTv(
                     color = if (focused) OnBackgroundDark else Color.Transparent,
                     shape = RoundedCornerShape(16.dp),
                 )
-                // Un solo target de foco+click (patrón del rail): con
-                // focusable()+clickable() anidados el CENTER no llegaba al
-                // onClick y el foco se perdía. Sin zoom ni cambio de fondo.
+                // Single focus+click target (rail pattern): with
+                // nested focusable()+clickable() CENTER did not reach
+                // onClick and focus was lost. No zoom or background change.
                 .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },

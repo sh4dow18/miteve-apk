@@ -62,8 +62,8 @@ fun playerRoute(
 }
 
 /**
- * Ruta de reproducción para una entrada de Continuar viendo: las series
- * necesitan temporada+episodio (la web hace lo mismo), las películas solo tiempo.
+ * Playback route for a Continue watching entry: series
+ * need season+episode (the web does the same), movies only time.
  */
 fun continueWatchingRoute(
     contentId: String,
@@ -141,7 +141,7 @@ val MORE_DESTINATION = AppDestination(
     showInBottomBar = true,
 )
 
-/** Rutas que viven en la hoja "+Más" (el tab Más se marca activo en ellas). */
+/** Routes that live in the "+Más" sheet (the Más tab is marked active on them). */
 val MORE_SHEET_ROUTES = setOf(
     ROUTE_DOWNLOADS,
     ROUTE_PROFILE,

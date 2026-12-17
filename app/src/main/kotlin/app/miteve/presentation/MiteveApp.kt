@@ -113,9 +113,9 @@ fun MiteveApp(
             }
         }
     }
-    // Paridad app: con más de un perfil en la cuenta, cada arranque en frío
-    // pasa por el selector de perfil (aunque ya hubiera uno activo). Los
-    // deep links se respetan para no romper la entrada directa a contenido.
+    // App parity: with more than one profile on the account, every cold start
+    // goes through the profile picker (even if one was already active). Deep
+    // links are respected so direct entry to content is not broken.
     LaunchedEffect(
         gateState,
         sessionState.isReady,
@@ -168,15 +168,15 @@ fun MiteveApp(
                 }
                 val backStackEntry by navController.currentBackStackEntryAsState()
                 val currentRoute = backStackEntry?.destination?.route
-                // Nav bloqueada solo mientras se muestra la propia pantalla del
-                // gate; al recuperar (home) o ir a descargas el nav vuelve.
+                // Nav blocked only while the gate's own screen is shown;
+                // once recovered (home) or going to downloads, nav returns.
                 val gateBlocksNav =
                     (gate is StartupGateState.Offline && currentRoute == ROUTE_OFFLINE) ||
                         (gate is StartupGateState.Maintenance &&
                             currentRoute == ROUTE_MAINTENANCE)
                 var showMoreSheet by remember { mutableStateOf(false) }
-                // Bottom bar: 4 frecuentes + "+Más" (Sugerir, Descargas, Perfil y Cuenta
-                // viven en la hoja). TV usa el rail, intacto.
+                // Bottom bar: 4 frequent + "+Más" (Sugerir, Descargas, Perfil y Cuenta
+                // live in the sheet). TV uses the rail, untouched.
                 val barDestinations = BOTTOM_BAR_DESTINATIONS.take(4)
                 val moreSelected = currentRoute in MORE_SHEET_ROUTES ||
                     currentRoute?.startsWith("profile/") == true
@@ -197,11 +197,11 @@ fun MiteveApp(
                     currentRoute == ROUTE_MAINTENANCE ||
                     currentRoute == ROUTE_OFFLINE ||
                     currentRoute == ROUTE_NOT_FOUND
-                // Nav global móvil: visible en todo el contenido (detalle, browse,
-                // género, buscar, sugerir, descargas, perfiles, cuenta); oculta solo en
-                // el player y en flujos pre-sesión/sistema (login, registro, switch,
-                // maintenance, not-found: sin sesión los tabs rebotan en guards y esas
-                // pantallas tienen su propio flujo). TV intacta: usa isFullscreen.
+                // Mobile global nav: visible across all content (detail, browse,
+                // genre, search, suggest, downloads, profiles, account); hidden only in
+                // the player and pre-session/system flows (login, register, switch,
+                // maintenance, not-found: without a session tabs bounce off guards and those
+                // screens have their own flow). TV untouched: uses isFullscreen.
                 val hideBottomBar = currentRoute == ROUTE_PLAYER ||
                     currentRoute == ROUTE_LOGIN ||
                     currentRoute == ROUTE_REGISTER ||
@@ -213,12 +213,12 @@ fun MiteveApp(
                 Scaffold(
                     snackbarHost = { SnackbarHost(snackbarHostState) },
                     bottomBar = {
-                        // Tween barato cubre transiciones player/perfil-switch.
+                        // Cheap tween covers player/profile-switch transitions.
                         AnimatedVisibility(
                             visible = !isTv && !hideBottomBar && !gateBlocksNav &&
                                 currentRoute != null,
-                            // Solo fade (200 ms), igual que el rail TV: el
-                            // expand/shrink re-layoutaba toda la pantalla.
+                            // Fade only (200 ms), same as the TV rail: the
+                            // expand/shrink re-laid out the whole screen.
                             enter = fadeIn(tween(200)),
                             exit = fadeOut(tween(200)),
                         ) {
@@ -248,8 +248,8 @@ fun MiteveApp(
                                 .fillMaxSize()
                                 .padding(padding),
                         ) {
-                            // Solo fade (200 ms): expand/shrink relayoutaba
-                            // toda la página en cada frame durante el NavHost.
+                            // Fade only (200 ms): expand/shrink re-laid out
+                            // the whole page on every frame during the NavHost.
                             AnimatedVisibility(
                                 visible = currentRoute != null && !isFullscreen && !gateBlocksNav,
                                 enter = fadeIn(tween(200)),
@@ -296,7 +296,7 @@ fun MiteveApp(
 
 @Composable
 private fun StartupLoading(isTv: Boolean) {
-    // Respiración infinita: logo escala 1→1.06 y glow pulsa alpha 0.75→1.
+    // Infinite breathing: logo scales 1→1.06 and glow pulses alpha 0.75→1.
     val transition = rememberInfiniteTransition(label = "splashBreath")
     val scale by transition.animateFloat(
         initialValue = 1f,
@@ -328,8 +328,8 @@ private fun StartupLoading(isTv: Boolean) {
                 .align(Alignment.Center)
                 .alpha(glowAlpha),
         )
-        // Logo grande y adaptable: el alto se calcula desde el ancho
-        // disponible para que nunca se rompa en pantallas angostas.
+        // Large, adaptive logo: height is computed from the available
+        // width so it never breaks on narrow screens.
         BoxWithConstraints(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center,
@@ -349,7 +349,7 @@ private fun StartupLoading(isTv: Boolean) {
                     },
                 )
                 Spacer(Modifier.height(24.dp))
-                // Chip outline con la versión: fondo transparente, borde y letras azules.
+                // Outline chip with the version: transparent background, border and blue letters.
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))

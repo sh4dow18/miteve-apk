@@ -53,13 +53,13 @@ import app.miteve.presentation.navigation.detailRoute
 import app.miteve.presentation.navigation.playerRoute
 
 /**
- * Espejo TV de [SearchScreen]: campo, chips de géneros (filtran en el mismo
- * sitio, sin navegar) y un único slider horizontal [ContentRowTv], igual que
- * los sliders de Home/Películas/Series: recomendaciones sin query, resultados
- * con query, o la lista del género elegido. El foco inicial va al campo: en TV
- * pulsar OK abre el IME del sistema (adaptación D-pad; sin botón limpiar: el
- * teclado ya trae borrado). Al volver de un resultado el foco retorna al campo
- * (recomposición + foco inicial).
+ * TV mirror of [SearchScreen]: field, genre chips (filter in the same
+ * place, without navigating) and a single horizontal slider [ContentRowTv], same as
+ * the Home/Películas/Series sliders: recommendations without query, results
+ * with query, or the selected genre's list. Initial focus goes to the field: on TV
+ * pressing OK opens the system IME (D-pad adaptation; no clear button: the
+ * keyboard already has delete). When returning from a result focus returns to the field
+ * (recomposition + initial focus).
  */
 @Composable
 fun SearchTvScreen(
@@ -78,8 +78,8 @@ fun SearchTvScreen(
         chipsFocus = chipsFocus,
     )
     LaunchedEffect(Unit) {
-        // Optimista: si los chips ya están, foco al primero sin pasar por
-        // el input (enfocarlo abre el IME y atrapa el D-pad).
+        // Optimistic: if the chips are already there, focus the first one without passing through
+        // the input (focusing it opens the IME and traps the D-pad).
         chipsFocus.requestFocus()
     }
     LaunchedEffect(state.genres.isNotEmpty()) {
@@ -101,10 +101,10 @@ private fun SearchTvContent(
 ) {
     val errorMessage = state.message
     val focusManager = LocalFocusManager.current
-    // El EditText consume DPAD_DOWN y atrapa el foco: el salto al primer chip
-    // se intercepta a nivel raíz en preview (el modificador del propio campo
-    // no siempre ve la tecla), solo cuando el foco está en el input. Los
-    // chips y el slider usan búsqueda espacial normal.
+    // The EditText consumes DPAD_DOWN and traps focus: the jump to the first chip
+    // is intercepted at root level in preview (the field's own modifier
+    // does not always see the key), only when focus is in the input. The
+    // chips and slider use normal spatial search.
     var inputFocused by remember { mutableStateOf(false) }
     Column(
         modifier = Modifier
@@ -125,14 +125,14 @@ private fun SearchTvContent(
                 }
             },
     ) {
-        // Título visible como en mobile (el Text TV sin color salía negro).
+        // Visible title as on mobile (the TV Text without color came out black).
         TvText(
             text = "Buscar",
             style = MaterialTheme.typography.titleLarge,
             color = OnBackgroundDark,
         )
-        // Form web: alto 56dp, borde rojo, fondo #061534. El borde rojo
-        // también es el indicador de foco (1dp tenue → 2dp pleno).
+        // Web form: 56dp height, red border, #061534 background. The red border
+        // is also the focus indicator (faint 1dp → full 2dp).
         OutlinedTextField(
             value = state.query,
             onValueChange = { onIntent(SearchIntent.QueryChange(it)) },
@@ -155,8 +155,8 @@ private fun SearchTvContent(
                 .height(56.dp)
                 .focusRequester(focusRequester)
                 .onFocusChanged { inputFocused = it.isFocused }
-                // Respaldo declarativo por si la tecla sí propaga: el siguiente
-                // foco hacia abajo es el primer chip.
+                // Declarative fallback in case the key does propagate: the next
+                // focus down is the first chip.
                 .focusProperties { down = chipsFocus },
         )
         if (state.genres.isNotEmpty()) {
@@ -181,12 +181,12 @@ private fun SearchTvContent(
                 }
             }
         }
-        // El VM no marca isLoading en la carga inicial (géneros + recomendaciones/
-        // tendencias); sin datos aún y sin interacción se trata como carga.
+        // The VM does not mark isLoading on initial load (genres + recommendations/
+        // trending); with no data yet and no interaction it is treated as loading.
         val initialLoading = !state.hasSubmitted && state.selectedGenre == null &&
             state.defaultItems.isEmpty() && state.results.isEmpty() && state.message == null
         when {
-            // Carga: skeleton de fila con las mismas cards TV que el slider.
+            // Loading: row skeleton with the same TV cards as the slider.
             state.isLoading || initialLoading -> SkeletonPulse {
                 RowCardsSkeleton(
                     cardWidth = TvDimens.cardWidth,
@@ -208,8 +208,8 @@ private fun SearchTvContent(
                 onRetry = { onIntent(SearchIntent.Retry) },
             )
             state.selectedGenre != null -> {
-                // Género elegido: el slider muestra su lista (título = género).
-                // Limpiar el chip vuelve a recomendaciones/resultados.
+                // Selected genre: the slider shows its list (title = genre).
+                // Clearing the chip returns to recommendations/results.
                 if (state.genreItems.isEmpty()) {
                     MiteveEmptyTv(message = "No hay títulos en este género")
                 } else {
@@ -224,8 +224,8 @@ private fun SearchTvContent(
                 if (state.defaultItems.isEmpty()) {
                     MiteveEmptyTv(message = "Escribe al menos 3 letras para buscar")
                 } else {
-                    // Sin query: slider de recomendaciones, mismo componente
-                    // que Home/Películas/Series (título "Recomendado para ti").
+                    // Without query: recommendations slider, same component
+                    // as Home/Películas/Series (title "Recomendado para ti").
                     ContentRowTv(
                         title = state.defaultTitle,
                         items = state.defaultItems,
@@ -234,7 +234,7 @@ private fun SearchTvContent(
                 }
             }
             state.results.isEmpty() -> MiteveEmptyTv(message = "No encontramos resultados")
-            // Con query: el mismo slider muestra los resultados.
+            // With query: the same slider shows the results.
             else -> ContentRowTv(
                 title = state.resultLabel,
                 items = state.results,

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Solo permite cleartext a los hosts de desarrollo local (backend en el host).
-     Release sigue exigiendo HTTPS en todo lo demás. -->
+<!-- Only allows cleartext to local development hosts (backend on the host).
+     Release still requires HTTPS for everything else. -->
 <network-security-config>
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="false">10.0.2.2</domain>

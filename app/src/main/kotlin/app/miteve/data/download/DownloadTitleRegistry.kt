@@ -3,10 +3,10 @@ package app.miteve.data.download
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Título visible de cada descarga en curso, solo en memoria (mismo proceso
- * que el worker y el servicio). El DownloadRequest de Media3 no guarda
- * título, y la notificación foreground lo necesita sin bloquear el hilo
- * principal con Room.
+ * Visible title of each in-progress download, in memory only (same process
+ * as the worker and the service). Media3's DownloadRequest does not store a
+ * title, and the foreground notification needs it without blocking the main
+ * thread with Room.
  */
 object DownloadTitleRegistry {
     private val titles = ConcurrentHashMap<String, String>()

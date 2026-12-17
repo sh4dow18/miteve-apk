@@ -33,7 +33,7 @@ import app.miteve.core.ui.theme.Gray400
 import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.theme.SurfaceVariantDark
 
-/** Tarjeta de sección web: título pequeño + contenido en card con borde. */
+/** Web section card: small title + content in a bordered card. */
 @Composable
 fun TvSectionCard(
     title: String,
@@ -57,7 +57,7 @@ fun TvSectionCard(
     }
 }
 
-/** Toggle estilo switch web en fila enfocable TV. */
+/** Web switch-style toggle in a TV focusable row. */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 fun TvSettingRowTv(
@@ -75,8 +75,8 @@ fun TvSettingRowTv(
             focusedContainerColor = OnBackgroundDark,
             focusedContentColor = BackgroundDark,
         ),
-        // Sin zoom en foco: solo fondo blanco (el escalado por defecto
-        // agrandaba fila y switch). Cards y resto intactos.
+        // No zoom on focus: white background only (the default scaling
+        // enlarged row and switch). Cards and the rest untouched.
         scale = ButtonDefaults.scale(focusedScale = 1f),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
         modifier = Modifier

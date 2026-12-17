@@ -44,13 +44,13 @@ class HomeViewModel @Inject constructor(
 
             val recent = recentDeferred.await()
             val trending = trendingDeferred.await()
-            // El hero depende del contenido elegido: se pide en paralelo
-            // mientras comingSoon sigue en vuelo. Los detalles de recent
-            // suelen venir sin tráiler; los de trending sí traen, así que el
-            // pool mezcla ambas filas y se prefieren detalles con tráiler e
-            // imágenes. Hasta 6 detalles en paralelo: la profundidad de red
-            // sigue siendo 1 RTT tras recent/trending, igual que antes, así
-            // que el primer pintado no se retrasa.
+            // The hero depends on the chosen content: it is requested in parallel
+            // while comingSoon is still in flight. recent details
+            // usually come without a trailer; trending ones do bring one, so the
+            // pool mixes both rows and details with a trailer and
+            // images are preferred. Up to 6 details in parallel: network depth
+            // remains 1 RTT after recent/trending, same as before, so
+            // the first paint is not delayed.
             val heroDeferred = async {
                 val recentPool = (recent as? ApiResult.Success)?.data.orEmpty()
                 val trendingPool = (trending as? ApiResult.Success)?.data.orEmpty()
@@ -89,9 +89,9 @@ class HomeViewModel @Inject constructor(
             val comingSoonItems = (comingSoon as? ApiResult.Success)?.data.orEmpty()
             val trendingItems = (trending as? ApiResult.Success)?.data.orEmpty()
 
-            // Primera emisión: en cuanto las filas núcleo (hero/tendencias/
-            // recientes/próximamente) están listas se oculta el skeleton; las
-            // filas personalizadas llegan en una segunda actualización.
+            // First emission: as soon as the core rows (hero/trending/
+            // recent/coming soon) are ready the skeleton is hidden; the
+            // personalized rows arrive in a second update.
             _uiState.update {
                 it.copy(
                     isLoading = false,
@@ -129,8 +129,8 @@ class HomeViewModel @Inject constructor(
                     emptyList()
                 }
             }
-            // Todas las filas personalizadas se piden en paralelo; si alguna
-            // falla devuelve lista vacía sin tocar lo ya pintado del núcleo.
+            // All personalized rows are requested in parallel; if any
+            // fails it returns an empty list without touching what was already painted from the core.
             val (rec, fav, again) = awaitAll(recDeferred, favDeferred, againDeferred)
             val cw = cwDeferred.await()
             val personalizedRecs = personalizedRecsDeferred.await()
@@ -148,10 +148,10 @@ class HomeViewModel @Inject constructor(
     }
 
     /**
-     * Recarga SOLO continue-watching (TV la invoca en ON_RESUME al volver al
-     * Inicio): hero/containers/recomendados no se tocan. Relee también el flag
-     * personalizedRecs por si cambió en Cuenta; la lista de recomendados queda
-     * intacta.
+     * Reloads ONLY continue-watching (TV invokes it on ON_RESUME when returning to
+     * Inicio): hero/containers/recommendations are not touched. Also re-reads the
+     * personalizedRecs flag in case it changed in Cuenta; the recommendations list remains
+     * intact.
      */
     fun refreshContinueWatching() {
         viewModelScope.launch {

@@ -32,15 +32,15 @@ import androidx.compose.ui.unit.dp
 import app.miteve.core.ui.theme.SurfaceVariantDark
 
 /**
- * Primitivas de skeleton loading compartidas phone/TV. Un solo pulso infinito
- * por subárbol ([SkeletonPulse]) y cajas estáticas que leen la opacidad vía
- * [LocalSkeletonAlpha]; sin animaciones por caja ni Lazy*.
+ * Shared phone/TV skeleton loading primitives. A single infinite pulse
+ * per subtree ([SkeletonPulse]) and static boxes that read opacity via
+ * [LocalSkeletonAlpha]; no per-box animations or Lazy*.
  */
 internal val LocalSkeletonAlpha = compositionLocalOf { 0.6f }
 
 /**
- * Envuelve un bloque de skeletons y comparte una única transición infinita de
- * opacidad (0.35 ↔ 0.85, 900 ms, reverso) entre todas las cajas hijas.
+ * Wraps a block of skeletons and shares a single infinite opacity
+ * transition (0.35 ↔ 0.85, 900 ms, reverse) among all child boxes.
  */
 @Composable
 fun SkeletonPulse(content: @Composable () -> Unit) {
@@ -59,7 +59,7 @@ fun SkeletonPulse(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalSkeletonAlpha provides alpha) { content() }
 }
 
-/** Bloque gris de carga con esquinas redondeadas ([cornerRadius]). */
+/** Gray loading block with rounded corners ([cornerRadius]). */
 @Composable
 fun SkeletonBox(
     modifier: Modifier = Modifier,
@@ -73,7 +73,7 @@ fun SkeletonBox(
     )
 }
 
-/** Placeholder circular (avatares, iconos) equivalente a [SkeletonBox] con radio mitad. */
+/** Circular placeholder (avatars, icons) equivalent to [SkeletonBox] with half radius. */
 @Composable
 fun SkeletonCircle(
     size: Dp,
@@ -86,8 +86,8 @@ fun SkeletonCircle(
 }
 
 /**
- * Hero de detalle: backdrop de [backdropHeight] más 90 dp de margen inferior
- * donde se solapan título, subtítulo y, si [showActions], dos píldoras.
+ * Detail hero: [backdropHeight] backdrop plus 90 dp bottom margin
+ * where title, subtitle and, if [showActions], two pills overlap.
  */
 @Composable
 fun HeroSkeleton(
@@ -126,8 +126,8 @@ fun HeroSkeleton(
 }
 
 /**
- * Fila de carrusel: título + tarjetas del ancho/alto indicados. El número de
- * tarjetas se calcula según el ancho disponible (entre 2 y 6).
+ * Carousel row: title + cards of the given width/height. The number of
+ * cards is computed from the available width (between 2 and 6).
  */
 @Composable
 fun RowCardsSkeleton(
@@ -161,7 +161,7 @@ fun RowCardsSkeleton(
     }
 }
 
-/** Rejilla de pósters (columnas × filas) con línea de título bajo cada tarjeta. */
+/** Poster grid (columns × rows) with a title line under each card. */
 @Composable
 fun PosterGridSkeleton(
     modifier: Modifier = Modifier,
@@ -195,8 +195,8 @@ fun PosterGridSkeleton(
 }
 
 /**
- * Lista de filas con miniatura, dos líneas de texto y acción circular. Con
- * [showProgress] añade barra de progreso fina bajo cada fila.
+ * Row list with thumbnail, two text lines and circular action. With
+ * [showProgress] adds a thin progress bar under each row.
  */
 @Composable
 fun ListRowsSkeleton(
@@ -244,7 +244,7 @@ fun ListRowsSkeleton(
     }
 }
 
-/** Filas de ajustes: etiqueta a la izquierda y toggle a la derecha. */
+/** Settings rows: label on the left and toggle on the right. */
 @Composable
 fun ToggleRowsSkeleton(
     modifier: Modifier = Modifier,
@@ -265,7 +265,7 @@ fun ToggleRowsSkeleton(
     }
 }
 
-/** Fila de avatares circulares centrados con nombre debajo de cada uno. */
+/** Row of centered circular avatars with a name under each one. */
 @Composable
 fun AvatarRowSkeleton(
     modifier: Modifier = Modifier,

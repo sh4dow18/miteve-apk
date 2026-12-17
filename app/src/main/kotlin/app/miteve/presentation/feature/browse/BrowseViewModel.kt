@@ -110,7 +110,7 @@ class BrowseViewModel @Inject constructor(
     }
 
     private fun submit() {
-        // Motivo opcional como la web; vacío → texto por defecto con el TMDB id.
+        // Optional reason like the web; empty → default text with the TMDB id.
         val text = _uiState.value.message.trim().ifBlank {
             val id = tmdbId ?: return
             "Solicitud de contenido TMDB #$id"

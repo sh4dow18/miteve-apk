@@ -21,9 +21,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Observador de conectividad app-scoped (espejo del online/offline de la web).
- * Estado inicial desde las capabilities de la red activa; los cambios llegan
- * por [ConnectivityManager.NetworkCallback] en un [StateFlow].
+ * App-scoped connectivity observer (mirror of the web's online/offline).
+ * Initial state from the active network's capabilities; changes arrive
+ * via [ConnectivityManager.NetworkCallback] in a [StateFlow].
  */
 @Singleton
 class ConnectivityObserver @Inject constructor(
@@ -57,7 +57,7 @@ class ConnectivityObserver @Inject constructor(
         try {
             connectivityManager.registerDefaultNetworkCallback(callback)
         } catch (_: RuntimeException) {
-            // Sin permiso o manager no disponible: conserva el valor inicial.
+            // No permission or manager unavailable: keeps the initial value.
         }
     }
 }
@@ -75,7 +75,7 @@ interface ConnectivityObserverEntryPoint {
     fun connectivityObserver(): ConnectivityObserver
 }
 
-/** Collect del estado online para composables fuera de un ViewModel. */
+/** Collects online state for composables outside a ViewModel. */
 @Composable
 fun rememberIsOnline(): Boolean {
     if (LocalInspectionMode.current) return false
