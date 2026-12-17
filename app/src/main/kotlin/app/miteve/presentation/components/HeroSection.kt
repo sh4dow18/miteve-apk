@@ -10,12 +10,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,8 +34,10 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.vercel.miteve.twa.R
 import app.miteve.core.ui.components.MiteveCircleIconButton
 import app.miteve.core.ui.components.MiteveStars
 import app.miteve.core.ui.theme.BackgroundDark
@@ -68,6 +74,8 @@ fun HeroSection(
             AsyncImage(
                 model = art,
                 contentDescription = content.title,
+                placeholder = painterResource(R.drawable.ic_image_placeholder),
+                error = painterResource(R.drawable.ic_image_placeholder),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
@@ -131,7 +139,7 @@ fun HeroSection(
         content.tagline?.takeIf { it.isNotBlank() }?.let {
             Text(
                 text = "\"$it\"",
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -152,7 +160,15 @@ fun HeroSection(
                 enabled = !content.comingSoon,
                 modifier = Modifier.padding(end = 8.dp),
             ) {
-                Text(text = if (content.comingSoon) "Próximamente" else "Reproducir")
+                Icon(
+                    imageVector = Icons.Filled.PlayArrow,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
+                Text(
+                    text = if (content.comingSoon) "Próximamente" else "Reproducir",
+                    modifier = Modifier.padding(start = 8.dp),
+                )
             }
             Button(
                 onClick = onDetail,
@@ -165,7 +181,15 @@ fun HeroSection(
                 ),
                 modifier = Modifier.onFocusChanged { infoFocused = it.isFocused },
             ) {
-                Text(text = "Más información")
+                Icon(
+                    imageVector = Icons.Filled.Info,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
+                Text(
+                    text = "Más información",
+                    modifier = Modifier.padding(start = 8.dp),
+                )
             }
             }
         }

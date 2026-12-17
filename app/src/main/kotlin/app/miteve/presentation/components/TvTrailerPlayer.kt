@@ -2,6 +2,7 @@ package app.miteve.presentation.components
 
 import android.graphics.Color as AndroidColor
 import android.view.ViewGroup
+import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -12,8 +13,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
@@ -21,6 +24,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
+import kotlinx.coroutines.delay
 
 /**
  * Tráiler espejo de la web: los ids crudos de YouTube van en un WebView con el
@@ -44,6 +48,23 @@ fun TvTrailerPlayer(
     if (url.isBlank()) {
         return
     }
+    // Arranque diferido (1500ms): en TVs de gama baja deja tiempo a que el
+    // backdrop del hero y la primera ola de pósters terminen de decodificar
+    // antes de crear el WebView/ExoPlayer (lazy start en todos los call sites).
+    var started by remember(url) { mutableStateOf(false) }
+    LaunchedEffect(url) {
+        delay(1500)
+        started = true
+    }
+    if (!started) {
+        return
+    }
+    // El backdrop del caller queda visible hasta que el video renderiza su
+    // primer frame: sin esto, el WebView de YouTube se ve como un hueco
+    // negro en la parte superior del hero durante la carga (el hero parece
+    // empezar más abajo). Alpha 0 no detiene la carga ni el autoplay.
+    var ready by remember(url) { mutableStateOf(false) }
+    val trailerModifier = modifier.alpha(if (ready) 1f else 0f)
     // YouTube (id crudo o cualquier URL watch/embed/shorts/youtu.be) siempre
     // al embed sin controles; solo el http(s) directo no-YouTube va a Exo.
     val youTubeId = extractYoutubeId(url)
@@ -51,18 +72,25 @@ fun TvTrailerPlayer(
         YoutubeEmbedTrailer(
             videoId = youTubeId,
             muted = muted,
-            modifier = modifier,
+            modifier = trailerModifier,
+            onReady = { ready = true },
         )
         return
     }
     if (url.startsWith("http://") || url.startsWith("https://")) {
-        ExoDirectTrailer(url = url, muted = muted, modifier = modifier)
+        ExoDirectTrailer(
+            url = url,
+            muted = muted,
+            modifier = trailerModifier,
+            onReady = { ready = true },
+        )
         return
     }
     YoutubeEmbedTrailer(
         videoId = url.trim().substringBefore("&").substringBefore("?").takeIf { it.length == YOUTUBE_ID_LENGTH }.orEmpty(),
         muted = muted,
-        modifier = modifier,
+        modifier = trailerModifier,
+        onReady = { ready = true },
     )
 }
 
@@ -100,7 +128,9 @@ private fun YoutubeEmbedTrailer(
     videoId: String,
     muted: Boolean,
     modifier: Modifier = Modifier,
+    onReady: () -> Unit = {},
 ) {
+    val currentOnReady by rememberUpdatedState(onReady)
     if (videoId.isBlank()) {
         return
     }
@@ -156,7 +186,26 @@ private fun YoutubeEmbedTrailer(
                             view: WebView?,
                             request: WebResourceRequest?,
                         ): Boolean = true
+
+                        override fun onPageFinished(view: WebView?, url: String?) {
+                            // Respaldo: si el iframe nunca emite playing, el
+                            // video se revela igual a los 3s del fin de carga.
+                            view?.postDelayed({ currentOnReady() }, 3000)
+                        }
                     }
+                    // El iframe avisa onReady/playing por postMessage y el
+                    // script de la página lo reenvía aquí: recién entonces el
+                    // caller deja ver el video sobre el backdrop.
+                    val self = this
+                    addJavascriptInterface(
+                        object {
+                            @JavascriptInterface
+                            fun onPlaying() {
+                                self.post { currentOnReady() }
+                            }
+                        },
+                        "TrailerBridge",
+                    )
                     layoutParams = ViewGroup.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT,
@@ -194,6 +243,10 @@ private fun youtubeEmbedHtml(videoId: String, startUnmuted: Boolean = false): St
       if(!f||!f.contentWindow||!f.contentWindow.postMessage){return;}
       try{f.contentWindow.postMessage(JSON.stringify({event:'command',
         func:m?'mute':'unMute',args:[]}),'*');}catch(e){}}
+    window.addEventListener('message',function(e){
+      try{var d=typeof e.data==='string'?JSON.parse(e.data):e.data;
+        if(d&&(d.event==='onReady'||(d.event==='onStateChange'&&d.info===1))&&window.TrailerBridge){window.TrailerBridge.onPlaying();}}catch(err){}
+    });
     </script></body></html>
     """.trimIndent()
 }
@@ -207,8 +260,10 @@ private fun ExoDirectTrailer(
     url: String,
     muted: Boolean,
     modifier: Modifier = Modifier,
+    onReady: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val currentOnReady by rememberUpdatedState(onReady)
     var failed by remember { mutableStateOf(false) }
     val player = remember(url) {
         ExoPlayer.Builder(context).build().apply {
@@ -219,6 +274,14 @@ private fun ExoDirectTrailer(
                 object : Player.Listener {
                     override fun onPlayerError(error: PlaybackException) {
                         failed = true
+                    }
+
+                    override fun onRenderedFirstFrame() {
+                        currentOnReady()
+                    }
+
+                    override fun onPlaybackStateChanged(state: Int) {
+                        if (state == Player.STATE_READY) currentOnReady()
                     }
                 },
             )

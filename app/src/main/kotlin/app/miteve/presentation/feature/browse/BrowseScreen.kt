@@ -1,22 +1,33 @@
 package app.miteve.presentation.feature.browse
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,9 +47,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.miteve.core.ui.components.MiteveCircleIconButton
 import app.miteve.core.ui.components.MiteveEmpty
 import app.miteve.core.ui.components.MiteveError
-import app.miteve.core.ui.components.MiteveLoading
 import app.miteve.core.ui.components.MitevePrimaryButton
 import app.miteve.core.ui.components.MiteveStars
+import app.miteve.core.ui.components.RowCardsSkeleton
+import app.miteve.core.ui.components.SkeletonBox
+import app.miteve.core.ui.components.SkeletonPulse
 import app.miteve.core.ui.theme.BackgroundDark
 import app.miteve.core.ui.theme.Gray400
 import app.miteve.core.ui.theme.MiteveMobileTypography
@@ -56,6 +69,7 @@ import coil.compose.AsyncImage
  * tráiler + mute, scrims, botón Solicitar → motivo → Enviar → 'Ya se
  * solicitó' y slider de Similares. Sin cadena de foco D-pad.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BrowseScreen(
     onBack: () -> Unit,
@@ -73,6 +87,54 @@ fun BrowseScreen(
             onBack = onBack,
             onOpenBrowse = onOpenBrowse,
         )
+        // Formulario de solicitud como hoja inferior (igual que el menú Más):
+        // sube desde abajo con el campo de motivo y el botón de enviar.
+        if (state.showForm && !state.sent && !state.alreadyRequested) {
+            val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+            ModalBottomSheet(
+                onDismissRequest = { viewModel.onIntent(BrowseIntent.ToggleForm) },
+                sheetState = sheetState,
+                containerColor = SurfaceVariantDark,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .padding(top = 8.dp, bottom = 24.dp),
+                ) {
+                    Text(
+                        text = "¿Por qué lo quieres ver? (opcional)",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = OnBackgroundDark,
+                    )
+                    OutlinedTextField(
+                        value = state.message,
+                        onValueChange = { viewModel.onIntent(BrowseIntent.Message(it.take(2000))) },
+                        label = { Text(text = "Motivo (máx. 2000)") },
+                        minLines = 2,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 12.dp),
+                    )
+                    state.error?.let {
+                        Text(
+                            text = it,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
+                    MitevePrimaryButton(
+                        text = if (state.sending) "Enviando…" else "Enviar solicitud",
+                        onClick = { viewModel.onIntent(BrowseIntent.Submit) },
+                        enabled = !state.sending,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 12.dp),
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -83,8 +145,28 @@ private fun BrowseContent(
     onBack: () -> Unit,
     onOpenBrowse: (TmdbTitle) -> Unit,
 ) {
+    Crossfade(
+        targetState = state.isLoading,
+        animationSpec = tween(150),
+        label = "skeleton-browse",
+    ) { loading ->
+        if (loading) {
+            // Skeleton con la silueta del héroe (backdrop 260 dp), meta, CTA y similares.
+            SkeletonPulse { BrowseSkeleton() }
+        } else {
+            BrowseLoadedContent(state, onIntent, onBack, onOpenBrowse)
+        }
+    }
+}
+
+@Composable
+private fun BrowseLoadedContent(
+    state: BrowseUiState,
+    onIntent: (BrowseIntent) -> Unit,
+    onBack: () -> Unit,
+    onOpenBrowse: (TmdbTitle) -> Unit,
+) {
     when {
-        state.isLoading -> MiteveLoading()
         state.detail == null -> MiteveError(
             message = state.error ?: "No se pudo cargar",
             onRetry = { onIntent(BrowseIntent.Retry) },
@@ -102,44 +184,7 @@ private fun BrowseContent(
                     onToggleForm = { onIntent(BrowseIntent.ToggleForm) },
                 )
             }
-            if (state.showForm && !state.sent && !state.alreadyRequested) {
-                item(key = "request") {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                    ) {
-                        Text(
-                            text = "¿Por qué lo quieres ver? (opcional)",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = OnBackgroundDark,
-                        )
-                        OutlinedTextField(
-                            value = state.message,
-                            onValueChange = { onIntent(BrowseIntent.Message(it.take(2000))) },
-                            label = { Text(text = "Motivo (máx. 2000)") },
-                            minLines = 2,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 8.dp),
-                        )
-                        state.error?.let {
-                            Text(
-                                text = it,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.padding(top = 8.dp),
-                            )
-                        }
-                        MitevePrimaryButton(
-                            text = if (state.sending) "Enviando…" else "Enviar solicitud",
-                            onClick = { onIntent(BrowseIntent.Submit) },
-                            enabled = !state.sending,
-                            modifier = Modifier.padding(top = 8.dp),
-                        )
-                    }
-                }
-            } else if (state.sent) {
+            if (state.sent) {
                 item(key = "sent") {
                     Text(
                         text = "¡Solicitud enviada! Gracias.",
@@ -150,7 +195,15 @@ private fun BrowseContent(
                 }
             }
             if (state.similarLoading) {
-                item { MiteveLoading() }
+                item {
+                    SkeletonPulse {
+                        RowCardsSkeleton(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            cardWidth = 96.dp,
+                            cardHeight = 144.dp,
+                        )
+                    }
+                }
             } else if (state.similar.isNotEmpty()) {
                 item(key = "similar") {
                     ContentRow(
@@ -179,6 +232,44 @@ private fun BrowseContent(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun BrowseSkeleton() {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+    ) {
+        // Backdrop full-bleed de 260 dp como BrowseHero.
+        SkeletonBox(
+            modifier = Modifier.fillMaxWidth().height(260.dp),
+            cornerRadius = 0.dp,
+        )
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            SkeletonBox(modifier = Modifier.width(220.dp).height(26.dp), cornerRadius = 6.dp)
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SkeletonBox(modifier = Modifier.width(120.dp).height(18.dp), cornerRadius = 6.dp)
+                SkeletonBox(modifier = Modifier.width(60.dp).height(18.dp), cornerRadius = 6.dp)
+            }
+            Spacer(Modifier.height(8.dp))
+            SkeletonBox(modifier = Modifier.width(150.dp).height(14.dp), cornerRadius = 6.dp)
+            Spacer(Modifier.height(8.dp))
+            SkeletonBox(modifier = Modifier.fillMaxWidth().height(14.dp), cornerRadius = 6.dp)
+            Spacer(Modifier.height(6.dp))
+            SkeletonBox(modifier = Modifier.fillMaxWidth(0.7f).height(14.dp), cornerRadius = 6.dp)
+            Spacer(Modifier.height(12.dp))
+            SkeletonBox(modifier = Modifier.width(200.dp).height(44.dp), cornerRadius = 22.dp)
+        }
+        Spacer(Modifier.height(12.dp))
+        RowCardsSkeleton(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            cardWidth = 96.dp,
+            cardHeight = 144.dp,
+        )
+        Spacer(Modifier.height(24.dp))
     }
 }
 
@@ -310,6 +401,7 @@ private fun BrowseHero(
                             text = "Ya se solicitó",
                             onClick = {},
                             enabled = false,
+                            leadingIcon = Icons.AutoMirrored.Filled.Send,
                             modifier = Modifier.padding(top = 12.dp),
                         )
                     }
@@ -317,6 +409,7 @@ private fun BrowseHero(
                         MitevePrimaryButton(
                             text = if (sending) "Enviando…" else "Solicitar contenido",
                             onClick = onToggleForm,
+                            leadingIcon = Icons.AutoMirrored.Filled.Send,
                             modifier = Modifier.padding(top = 12.dp),
                         )
                     }

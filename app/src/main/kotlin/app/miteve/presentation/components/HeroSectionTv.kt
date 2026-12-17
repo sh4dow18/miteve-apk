@@ -1,6 +1,11 @@
 package app.miteve.presentation.components
 
-import android.util.Log
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -43,6 +48,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Button
@@ -50,6 +56,7 @@ import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import app.vercel.miteve.twa.R
 import app.miteve.core.ui.theme.AccentRed
 import app.miteve.core.ui.theme.BackgroundDark
 import app.miteve.core.ui.theme.Gray400
@@ -81,12 +88,14 @@ fun HeroSectionTv(
 ) {
     val art = content.background.ifBlank { content.displayArtwork }
     val trailer = content.trailer
-    Log.d("HeroTv", "build=hero-web-v2 art blank=${art.isBlank()} trailer=${trailer.isNotBlank()}")
     val playFocus = focusRequester ?: remember { FocusRequester() }
     var initialFocusDone by rememberSaveable { mutableStateOf(false) }
     var playFocused by remember { mutableStateOf(false) }
     var infoFocused by remember { mutableStateOf(false) }
     var muted by rememberSaveable { mutableStateOf(true) }
+    // Con el sonido activado se oculta la descripción para ver el tráiler;
+    // al reactivar el mute vuelve.
+    val soundOn = !muted && trailer.isNotBlank()
     var muteFocused by remember { mutableStateOf(false) }
     val heroBiv = remember { BringIntoViewRequester() }
     val scope = rememberCoroutineScope()
@@ -120,6 +129,8 @@ fun HeroSectionTv(
             AsyncImage(
                 model = art,
                 contentDescription = null,
+                placeholder = painterResource(R.drawable.ic_image_placeholder),
+                error = painterResource(R.drawable.ic_image_placeholder),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
@@ -221,20 +232,26 @@ fun HeroSectionTv(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                text = content.description,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    shadow = Shadow(
-                        color = Color.Black.copy(alpha = 0.95f),
-                        offset = Offset(2f, 3f),
-                        blurRadius = 8f,
+            AnimatedVisibility(
+                visible = !soundOn,
+                enter = fadeIn(tween(250)) + expandVertically(tween(250)),
+                exit = fadeOut(tween(250)) + shrinkVertically(tween(250)),
+            ) {
+                Text(
+                    text = content.description,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        shadow = Shadow(
+                            color = Color.Black.copy(alpha = 0.95f),
+                            offset = Offset(2f, 3f),
+                            blurRadius = 8f,
+                        ),
                     ),
-                ),
-                color = White90,
-                maxLines = 4,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 8.dp),
-            )
+                    color = White90,
+                    maxLines = 4,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(top = 8.dp),
@@ -299,6 +316,7 @@ fun HeroSectionTv(
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = 8.dp),
                     )
                 }
                 Button(

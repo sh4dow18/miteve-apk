@@ -1,5 +1,7 @@
 package app.miteve.presentation.feature.detail
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -7,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,13 +21,17 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDownload
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
@@ -61,13 +68,17 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.miteve.core.ui.components.HeroSkeleton
+import app.miteve.core.ui.components.ListRowsSkeleton
 import app.miteve.core.ui.components.MiteveCircleIconButton
 import app.miteve.core.ui.components.MiteveEmpty
 import app.miteve.core.ui.components.MiteveError
-import app.miteve.core.ui.components.MiteveLoading
 import app.miteve.core.ui.components.MitevePrimaryButton
 import app.miteve.core.ui.components.MiteveSecondaryButton
 import app.miteve.core.ui.components.MiteveSelectChip
+import app.miteve.core.ui.components.RowCardsSkeleton
+import app.miteve.core.ui.components.SkeletonBox
+import app.miteve.core.ui.components.SkeletonPulse
 import app.miteve.core.ui.theme.BackgroundDark
 import app.miteve.core.ui.theme.Gray300
 import app.miteve.core.ui.theme.Gray400
@@ -138,20 +149,34 @@ private fun DetailContent(
             onIntent(DetailIntent.MessageConsumed)
         }
     }
+    Crossfade(
+        targetState = state.isLoading,
+        animationSpec = tween(150),
+        label = "skeleton-detail",
+    ) { loading ->
+        if (loading) {
+            // Skeleton con la silueta real del detalle: hero, acciones, episodios y similares.
+            SkeletonPulse { DetailSkeleton() }
+        } else {
+            DetailLoadedContent(state, onIntent, onBack, snackbarHostState)
+        }
+    }
+}
+
+@Composable
+private fun DetailLoadedContent(
+    state: DetailUiState,
+    onIntent: (DetailIntent) -> Unit,
+    onBack: () -> Unit,
+    snackbarHostState: SnackbarHostState,
+) {
     when {
-        state.isLoading -> MiteveLoading()
         state.content == null -> MiteveError(
             message = state.message ?: "No se pudo cargar",
             onRetry = { onIntent(DetailIntent.Retry) },
         )
         else -> Box(modifier = Modifier.fillMaxSize()) {
             val listState = rememberLazyListState()
-            // "Más información" de la grilla: gris claro + letras negras en
-            // reposo y en foco (mismo patrón que HeroSection).
-            val infoInteraction = remember { MutableInteractionSource() }
-            val infoPressed by infoInteraction.collectIsPressedAsState()
-            var infoFocused by remember { mutableStateOf(false) }
-            val infoActive = infoPressed || infoFocused
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
@@ -201,53 +226,23 @@ private fun DetailContent(
                             .padding(horizontal = 16.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        // Grilla 2x2 del hero: dos filas de dos, mismo ancho
-                        // por columna; cada botón lleva su icono heredando el
-                        // color del botón en reposo y en foco.
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        // Botón Reproducir a ancho completo; conserva el icono
+                        // a la izquierda del texto.
+                        Button(
+                            onClick = { onIntent(DetailIntent.Play(state.content.id)) },
+                            enabled = !content.comingSoon,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Button(
-                                onClick = { onIntent(DetailIntent.Play(state.content.id)) },
-                                enabled = !content.comingSoon,
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                                modifier = Modifier.weight(1f),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.PlayArrow,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                                Text(
-                                    text = if (content.comingSoon) "Próximamente" else "Reproducir",
-                                    modifier = Modifier.padding(start = 8.dp),
-                                )
-                            }
-                            Button(
-                                onClick = {},
-                                interactionSource = infoInteraction,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (infoActive) OnBackgroundDark else Gray300,
-                                    contentColor = BackgroundDark,
-                                    disabledContainerColor = Gray300.copy(alpha = 0.4f),
-                                    disabledContentColor = BackgroundDark.copy(alpha = 0.6f),
-                                ),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .onFocusChanged { infoFocused = it.isFocused },
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Info,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                                Text(
-                                    text = "Más información",
-                                    modifier = Modifier.padding(start = 8.dp),
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Filled.PlayArrow,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Text(
+                                text = if (content.comingSoon) "Próximamente" else "Reproducir",
+                                modifier = Modifier.padding(start = 8.dp),
+                            )
                         }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -255,8 +250,13 @@ private fun DetailContent(
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             MiteveSecondaryButton(
-                                text = if (state.isFavorite) "★ Favorito" else "☆ Favorito",
+                                text = "Favorito",
                                 onClick = { onIntent(DetailIntent.ToggleFavorite) },
+                                leadingIcon = if (state.isFavorite) {
+                                    Icons.Filled.Favorite
+                                } else {
+                                    Icons.Filled.FavoriteBorder
+                                },
                                 compact = true,
                                 modifier = Modifier.weight(1f),
                             )
@@ -286,18 +286,10 @@ private fun DetailContent(
                             text = if (state.removingCw) "Quitando…" else "Quitar de Continuar viendo",
                             onClick = { onIntent(DetailIntent.RemoveContinueWatching) },
                             enabled = !state.removingCw,
+                            leadingIcon = Icons.Filled.Close,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp, vertical = 8.dp),
-                        )
-                    }
-                }
-                if (state.content.tagline?.isNotBlank() == true) {
-                    item(key = "tagline") {
-                        Text(
-                            text = "\"${state.content.tagline}\"",
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                         )
                     }
                 }
@@ -459,6 +451,45 @@ private fun DetailContent(
                     onDismiss = { onIntent(DetailIntent.DismissQuality) },
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun DetailSkeleton() {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+    ) {
+        // Hero full-bleed (220 dp de backdrop) seguido del contenido con padding de 16 dp.
+        HeroSkeleton(backdropHeight = 220.dp, showActions = false)
+        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+            Spacer(Modifier.height(16.dp))
+            SkeletonBox(modifier = Modifier.width(220.dp).height(22.dp), cornerRadius = 6.dp)
+            Spacer(Modifier.height(10.dp))
+            SkeletonBox(modifier = Modifier.width(150.dp).height(14.dp), cornerRadius = 6.dp)
+            Spacer(Modifier.height(8.dp))
+            SkeletonBox(modifier = Modifier.fillMaxWidth().height(14.dp), cornerRadius = 6.dp)
+            Spacer(Modifier.height(6.dp))
+            SkeletonBox(modifier = Modifier.fillMaxWidth(0.7f).height(14.dp), cornerRadius = 6.dp)
+            Spacer(Modifier.height(16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                SkeletonBox(modifier = Modifier.width(150.dp).height(44.dp), cornerRadius = 22.dp)
+                SkeletonBox(modifier = Modifier.width(120.dp).height(44.dp), cornerRadius = 22.dp)
+            }
+            Spacer(Modifier.height(24.dp))
+            SkeletonBox(modifier = Modifier.width(140.dp).height(20.dp), cornerRadius = 6.dp)
+            Spacer(Modifier.height(12.dp))
+            ListRowsSkeleton(count = 4, rowHeight = 108.dp, thumbSize = 79.dp)
+            Spacer(Modifier.height(24.dp))
+            RowCardsSkeleton(
+                modifier = Modifier.fillMaxWidth(),
+                titleWidth = 140.dp,
+                cardWidth = 96.dp,
+                cardHeight = 144.dp,
+            )
+            Spacer(Modifier.height(24.dp))
         }
     }
 }

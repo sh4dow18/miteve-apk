@@ -1,6 +1,12 @@
 package app.miteve.presentation.feature.detail
 
-import android.util.Log
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
@@ -23,14 +29,19 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
@@ -72,8 +83,12 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.OutlinedButtonDefaults
 import androidx.tv.material3.Text
+import app.miteve.core.ui.components.HeroSkeleton
+import app.miteve.core.ui.components.ListRowsSkeleton
 import app.miteve.core.ui.components.MiteveErrorTv
-import app.miteve.core.ui.components.MiteveLoadingTv
+import app.miteve.core.ui.components.RowCardsSkeleton
+import app.miteve.core.ui.components.SkeletonBox
+import app.miteve.core.ui.components.SkeletonPulse
 import app.miteve.core.ui.theme.AccentRed
 import app.miteve.core.ui.theme.BackgroundDark
 import app.miteve.core.ui.theme.Gray400
@@ -140,8 +155,29 @@ private fun DetailTvContent(
     onBack: () -> Unit,
     focusRequester: FocusRequester,
 ) {
+    Crossfade(
+        targetState = state.isLoading,
+        animationSpec = tween(150),
+        label = "skeleton-detail-tv",
+    ) { loading ->
+        if (loading) {
+            // Skeleton TV con la silueta real: hero full-bleed, episodios y similares.
+            SkeletonPulse { DetailTvSkeleton() }
+        } else {
+            DetailTvLoadedContent(state, onIntent, onBack, focusRequester)
+        }
+    }
+}
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun DetailTvLoadedContent(
+    state: DetailUiState,
+    onIntent: (DetailIntent) -> Unit,
+    onBack: () -> Unit,
+    focusRequester: FocusRequester,
+) {
     when {
-        state.isLoading -> MiteveLoadingTv()
         state.content == null -> MiteveErrorTv(
             message = state.message ?: "No se pudo cargar",
             onRetry = { onIntent(DetailIntent.Retry) },
@@ -373,6 +409,40 @@ private fun DetailTvContent(
     }
 }
 
+@Composable
+private fun DetailTvSkeleton() {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+    ) {
+        // Hero full-bleed TV (460 dp) con acciones; debajo episodios y similares con overscan.
+        HeroSkeleton(backdropHeight = TvDimens.heroHeight, showActions = true)
+        Column(modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal)) {
+            Spacer(Modifier.height(16.dp))
+            SkeletonBox(modifier = Modifier.width(220.dp).height(22.dp), cornerRadius = 6.dp)
+            Spacer(Modifier.height(10.dp))
+            SkeletonBox(modifier = Modifier.width(150.dp).height(14.dp), cornerRadius = 6.dp)
+            Spacer(Modifier.height(8.dp))
+            SkeletonBox(modifier = Modifier.fillMaxWidth().height(14.dp), cornerRadius = 6.dp)
+            Spacer(Modifier.height(6.dp))
+            SkeletonBox(modifier = Modifier.fillMaxWidth(0.7f).height(14.dp), cornerRadius = 6.dp)
+            Spacer(Modifier.height(24.dp))
+            SkeletonBox(modifier = Modifier.width(140.dp).height(20.dp), cornerRadius = 6.dp)
+            Spacer(Modifier.height(12.dp))
+            ListRowsSkeleton(count = 4, rowHeight = 117.dp, thumbSize = 101.dp)
+            Spacer(Modifier.height(24.dp))
+            RowCardsSkeleton(
+                modifier = Modifier.fillMaxWidth(),
+                titleWidth = 140.dp,
+                cardWidth = TvDimens.cardWidth,
+                cardHeight = 180.dp,
+            )
+            Spacer(Modifier.height(TvDimens.safeAreaVertical))
+        }
+    }
+}
+
 /**
  * Hero de detalle espejo de DetailTV web: tráiler (mute por defecto,
  * autoplay silenciado) o backdrop full-cover con scrims, atrás + mute
@@ -401,12 +471,14 @@ private fun DetailTvHeader(
     val art = content.background.ifBlank { content.displayArtwork }
     val trailer = content.trailer
     var muted by rememberSaveable { mutableStateOf(true) }
+    // Con el sonido activado se ocultan slogan y descripción para ver el
+    // tráiler; al reactivar el mute vuelven.
+    val soundOn = !muted && trailer.isNotBlank()
     var bannerFocused by remember { mutableStateOf(false) }
     var backFocused by remember { mutableStateOf(false) }
     var playFocused by remember { mutableStateOf(false) }
     var downloadFocused by remember { mutableStateOf(false) }
     var muteFocused by remember { mutableStateOf(false) }
-    Log.d("HeroTv", "detail art blank=${art.isBlank()} trailer=${trailer.isNotBlank()}")
     val heroBiv = remember { BringIntoViewRequester() }
     val scope = rememberCoroutineScope()
     val showFullHero: () -> Unit = { scope.launch { heroBiv.bringIntoView() } }
@@ -594,24 +666,37 @@ private fun DetailTvHeader(
                     modifier = Modifier.padding(start = 8.dp),
                 )
             }
-            content.tagline?.takeIf { it.isNotBlank() }?.let { tagline ->
+            val tagline = content.tagline?.takeIf { it.isNotBlank() }
+            AnimatedVisibility(
+                visible = !soundOn && tagline != null,
+                enter = fadeIn(tween(250)) + expandVertically(tween(250)),
+                exit = fadeOut(tween(250)) + shrinkVertically(tween(250)),
+            ) {
+                tagline?.let { tagline ->
+                    Text(
+                        text = "\"$tagline\"",
+                        style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic),
+                        color = White90,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+            }
+            AnimatedVisibility(
+                visible = !soundOn,
+                enter = fadeIn(tween(250)) + expandVertically(tween(250)),
+                exit = fadeOut(tween(250)) + shrinkVertically(tween(250)),
+            ) {
                 Text(
-                    text = "\"$tagline\"",
-                    style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic),
+                    text = content.description,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = White90,
-                    maxLines = 2,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 8.dp),
                 )
             }
-            Text(
-                text = content.description,
-                style = MaterialTheme.typography.bodyMedium,
-                color = White90,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 8.dp),
-            )
             if (content.genres.isNotEmpty()) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -687,11 +772,17 @@ private fun DetailTvHeader(
                             .heightIn(min = 40.dp)
                             .then(heroFocus),
                     ) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
                         Text(
                             text = if (removingCw) "Quitando…" else "Quitar de Continuar viendo",
                             style = MaterialTheme.typography.bodyMedium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(start = 8.dp),
                         )
                     }
                 }
@@ -708,11 +799,21 @@ private fun DetailTvHeader(
                         .heightIn(min = 40.dp)
                         .then(heroFocus),
                 ) {
+                    Icon(
+                        imageVector = if (isFavorite) {
+                            Icons.Filled.Favorite
+                        } else {
+                            Icons.Filled.FavoriteBorder
+                        },
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
                     Text(
-                        text = if (isFavorite) "★ Favorito" else "☆ Favorito",
+                        text = "Favorito",
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = 8.dp),
                     )
                 }
                 if (!content.comingSoon && content.type == "movie") {

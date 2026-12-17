@@ -1,20 +1,32 @@
 package app.miteve.presentation.feature.browse
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material3.Icon
@@ -37,6 +49,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.AlertDialog
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
@@ -46,8 +59,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.miteve.core.ui.components.MiteveEmptyTv
 import app.miteve.core.ui.components.MiteveErrorTv
-import app.miteve.core.ui.components.MiteveLoadingTv
 import app.miteve.core.ui.components.MiteveStars
+import app.miteve.core.ui.components.RowCardsSkeleton
+import app.miteve.core.ui.components.SkeletonBox
+import app.miteve.core.ui.components.SkeletonPulse
 import app.miteve.core.ui.theme.AccentRed
 import app.miteve.core.ui.theme.BackgroundDark
 import app.miteve.core.ui.theme.Gray400
@@ -81,7 +96,6 @@ fun BrowseTvScreen(
     val focusRequester = remember { FocusRequester() }
     val requestFocus = remember { FocusRequester() }
     val motivoFocus = remember { FocusRequester() }
-    val enviarFocus = remember { FocusRequester() }
     BrowseTvContent(
         state = state,
         onIntent = viewModel::onIntent,
@@ -89,9 +103,68 @@ fun BrowseTvScreen(
         onBack = onBack,
         focusRequester = focusRequester,
         requestFocus = requestFocus,
-        motivoFocus = motivoFocus,
-        enviarFocus = enviarFocus,
     )
+    // Diálogo centrado de motivo (TV): aparece al tocar Solicitar, con el
+    // campo y los botones siempre visibles dentro del área segura.
+    if (state.showForm && !state.sent && !state.alreadyRequested) {
+        LaunchedEffect(state.showForm) {
+            runCatching { motivoFocus.requestFocus() }
+        }
+        AlertDialog(
+            onDismissRequest = { viewModel.onIntent(BrowseIntent.ToggleForm) },
+            title = {
+                Text(
+                    text = "¿Por qué lo quieres ver? (opcional)",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = OnBackgroundDark,
+                )
+            },
+            text = {
+                Column {
+                    androidx.compose.material3.OutlinedTextField(
+                        value = state.message,
+                        onValueChange = { viewModel.onIntent(BrowseIntent.Message(it.take(2000))) },
+                        label = { androidx.compose.material3.Text(text = "Motivo (máx. 2000)") },
+                        minLines = 2,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .focusRequester(motivoFocus),
+                    )
+                    state.error?.let {
+                        Text(
+                            text = it,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = { viewModel.onIntent(BrowseIntent.Submit) },
+                    enabled = !state.sending,
+                    colors = ButtonDefaults.colors(
+                        containerColor = AccentRed,
+                        contentColor = OnBackgroundDark,
+                        focusedContainerColor = OnBackgroundDark,
+                        focusedContentColor = BackgroundDark,
+                    ),
+                    contentPadding = PaddingValues(horizontal = 32.dp, vertical = 12.dp),
+                    modifier = Modifier.heightIn(min = 52.dp),
+                ) {
+                    Text(text = if (state.sending) "Enviando…" else "Solicitar")
+                }
+            },
+            dismissButton = {
+                Button(
+                    onClick = { viewModel.onIntent(BrowseIntent.ToggleForm) },
+                ) {
+                    Text(text = "Cancelar")
+                }
+            },
+        )
+    }
     // Foco inicial en Solicitar cuando hay detalle; si no, raíz.
     LaunchedEffect(detail?.id) {
         if (detail != null) {
@@ -111,8 +184,38 @@ private fun BrowseTvContent(
     onBack: () -> Unit,
     focusRequester: FocusRequester,
     requestFocus: FocusRequester,
-    motivoFocus: FocusRequester,
-    enviarFocus: FocusRequester,
+) {
+    Crossfade(
+        targetState = state.isLoading,
+        animationSpec = tween(150),
+        label = "skeleton-browse-tv",
+    ) { loading ->
+        if (loading) {
+            // Skeleton TV: hero full-bleed 460 dp, meta, CTA y fila de similares.
+            SkeletonPulse { BrowseTvSkeleton() }
+        } else {
+            BrowseTvLoadedContent(
+                state = state,
+                onIntent = onIntent,
+                onOpenBrowse = onOpenBrowse,
+                onBack = onBack,
+                focusRequester = focusRequester,
+                requestFocus = requestFocus,
+
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun BrowseTvLoadedContent(
+    state: BrowseUiState,
+    onIntent: (BrowseIntent) -> Unit,
+    onOpenBrowse: (TmdbTitle) -> Unit,
+    onBack: () -> Unit,
+    focusRequester: FocusRequester,
+    requestFocus: FocusRequester,
 ) {
     val detail = state.detail
     val heroBiv = remember { BringIntoViewRequester() }
@@ -122,7 +225,6 @@ private fun BrowseTvContent(
     var muted by rememberSaveable { mutableStateOf(true) }
     var muteFocused by remember { mutableStateOf(false) }
     when {
-        state.isLoading -> MiteveLoadingTv()
         detail == null -> MiteveErrorTv(
             message = state.error ?: "No se pudo cargar",
             onRetry = { onIntent(BrowseIntent.Retry) },
@@ -135,6 +237,9 @@ private fun BrowseTvContent(
             contentPadding = PaddingValues(bottom = TvDimens.safeAreaVertical),
         ) {
             item(key = "hero") {
+                // Con el sonido activado se oculta la descripción para ver el
+                // tráiler; al reactivar el mute vuelve.
+                val soundOn = !muted && detail.trailerKey.isNotBlank()
                 // Full-bleed como HeroSectionTv y el resto de heros: sin
                 // insets laterales/superiores, mismos scrims y layout.
                 Box(
@@ -295,14 +400,20 @@ private fun BrowseTvContent(
                                 modifier = Modifier.padding(top = 4.dp),
                             )
                         }
-                        Text(
-                            text = detail.overview.ifBlank { "Sin descripción" },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = OnBackgroundDark,
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(top = 8.dp),
-                        )
+                        AnimatedVisibility(
+                            visible = !soundOn,
+                            enter = fadeIn(tween(250)) + expandVertically(tween(250)),
+                            exit = fadeOut(tween(250)) + shrinkVertically(tween(250)),
+                        ) {
+                            Text(
+                                text = detail.overview.ifBlank { "Sin descripción" },
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = OnBackgroundDark,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(top = 8.dp),
+                            )
+                        }
                         when {
                             state.sent || state.alreadyRequested -> {
                                 Button(
@@ -313,19 +424,22 @@ private fun BrowseTvContent(
                                         .padding(top = 16.dp)
                                         .heightIn(min = 44.dp),
                                 ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.Send,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(20.dp),
+                                    )
                                     Text(
                                         text = "Ya se solicitó",
                                         textAlign = TextAlign.Center,
-                                        modifier = Modifier.align(Alignment.CenterVertically),
+                                        modifier = Modifier
+                                            .align(Alignment.CenterVertically)
+                                            .padding(start = 8.dp),
                                     )
                                 }
                             }
                             else -> {
-                                // Cadena explícita Solicitar → Motivo: cuando el
-                                // panel está visible el D-pad baja al campo; si
-                                // no, búsqueda espacial normal.
-                                val formVisible =
-                                    state.showForm && !state.sent && !state.alreadyRequested
+                                // Solicitar abre el diálogo centrado de motivo.
                                 Button(
                                     onClick = { onIntent(BrowseIntent.ToggleForm) },
                                     colors = ButtonDefaults.colors(
@@ -339,21 +453,21 @@ private fun BrowseTvContent(
                                         .padding(top = 16.dp)
                                         .heightIn(min = 44.dp)
                                         .focusRequester(requestFocus)
-                                        .focusProperties {
-                                            down = if (formVisible) {
-                                                motivoFocus
-                                            } else {
-                                                FocusRequester.Default
-                                            }
-                                        }
                                         .onFocusChanged {
                                             if (it.isFocused) showFullHero()
                                         },
                                 ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.Send,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(20.dp),
+                                    )
                                     Text(
                                         text = "Solicitar",
                                         textAlign = TextAlign.Center,
-                                        modifier = Modifier.align(Alignment.CenterVertically),
+                                        modifier = Modifier
+                                            .align(Alignment.CenterVertically)
+                                            .padding(start = 8.dp),
                                     )
                                 }
                             }
@@ -361,64 +475,7 @@ private fun BrowseTvContent(
                     }
                 }
             }
-            if (state.showForm && !state.sent && !state.alreadyRequested) {
-                item(key = "request") {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(
-                                horizontal = TvDimens.safeAreaHorizontal,
-                                vertical = 12.dp,
-                            ),
-                    ) {
-                        Text(
-                            text = "¿Por qué lo quieres ver? (opcional)",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = OnBackgroundDark,
-                        )
-                        androidx.compose.material3.OutlinedTextField(
-                            value = state.message,
-                            onValueChange = { onIntent(BrowseIntent.Message(it.take(2000))) },
-                            label = { androidx.compose.material3.Text(text = "Motivo (máx. 2000)") },
-                            minLines = 2,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 8.dp)
-                                .focusRequester(motivoFocus)
-                                .focusProperties {
-                                    up = requestFocus
-                                    down = enviarFocus
-                                },
-                        )
-                        state.error?.let {
-                            Text(
-                                text = it,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.padding(top = 8.dp),
-                            )
-                        }
-                        Button(
-                            onClick = { onIntent(BrowseIntent.Submit) },
-                            enabled = !state.sending,
-                            colors = ButtonDefaults.colors(
-                                containerColor = AccentRed,
-                                contentColor = OnBackgroundDark,
-                                focusedContainerColor = OnBackgroundDark,
-                                focusedContentColor = BackgroundDark,
-                            ),
-                            contentPadding = PaddingValues(horizontal = 32.dp, vertical = 12.dp),
-                            modifier = Modifier
-                                .padding(top = 8.dp)
-                                .heightIn(min = 52.dp)
-                                .focusRequester(enviarFocus)
-                                .focusProperties { up = motivoFocus },
-                        ) {
-                            Text(text = if (state.sending) "Enviando…" else "Enviar solicitud")
-                        }
-                    }
-                }
-            } else if (state.sent) {
+            if (state.sent) {
                 item(key = "sent") {
                     Text(
                         text = "¡Solicitud enviada! Gracias.",
@@ -432,7 +489,15 @@ private fun BrowseTvContent(
                 }
             }
             if (state.similarLoading) {
-                item { MiteveLoadingTv() }
+                item {
+                    SkeletonPulse {
+                        RowCardsSkeleton(
+                            modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal),
+                            cardWidth = TvDimens.cardWidth,
+                            cardHeight = 180.dp,
+                        )
+                    }
+                }
             } else if (state.similar.isNotEmpty()) {
                 item(key = "similar") {
                     ContentRowTv(
@@ -462,6 +527,45 @@ private fun BrowseTvContent(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun BrowseTvSkeleton() {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+    ) {
+        // Hero full-bleed TV (460 dp) seguido de meta, CTA y fila de similares con overscan.
+        SkeletonBox(
+            modifier = Modifier.fillMaxWidth().height(TvDimens.heroHeight),
+            cornerRadius = 0.dp,
+        )
+        Column(
+            modifier = Modifier.padding(
+                start = TvDimens.safeAreaHorizontal + 8.dp,
+                end = TvDimens.safeAreaHorizontal,
+                top = 24.dp,
+            ),
+        ) {
+            SkeletonBox(modifier = Modifier.width(280.dp).height(32.dp), cornerRadius = 6.dp)
+            Spacer(Modifier.height(12.dp))
+            SkeletonBox(modifier = Modifier.width(180.dp).height(16.dp), cornerRadius = 6.dp)
+            Spacer(Modifier.height(10.dp))
+            SkeletonBox(modifier = Modifier.fillMaxWidth().height(14.dp), cornerRadius = 6.dp)
+            Spacer(Modifier.height(6.dp))
+            SkeletonBox(modifier = Modifier.fillMaxWidth(0.7f).height(14.dp), cornerRadius = 6.dp)
+            Spacer(Modifier.height(16.dp))
+            SkeletonBox(modifier = Modifier.width(200.dp).height(48.dp), cornerRadius = 24.dp)
+        }
+        Spacer(Modifier.height(24.dp))
+        RowCardsSkeleton(
+            modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal),
+            cardWidth = TvDimens.cardWidth,
+            cardHeight = 180.dp,
+        )
+        Spacer(Modifier.height(TvDimens.safeAreaVertical))
     }
 }
 
