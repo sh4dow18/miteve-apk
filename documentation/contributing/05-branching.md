@@ -1,12 +1,12 @@
-# Estrategia de Ramas
+# Branching Strategy
 
-> Naming convention y flujo de branching en MiTeVe-APK (igual que dh-vimax).
+> Naming convention and branching flow in MiTeVe-APK (same as dh-vimax).
 
 ---
 
-## Rama base
+## Base branch
 
-La rama principal de desarrollo es **`develop`**. Todas las ramas nacen desde `develop` y se fusionan de vuelta a ella.
+The main development branch is **`develop`**. All branches start from `develop` and merge back into it.
 
 ```text
 develop ─────●─────●─────●─────●─────●─────●─────●──────
@@ -19,32 +19,32 @@ develop ─────●─────●─────●─────●
 
 ## Naming convention
 
-### Formato general
+### General format
 
 ```text
-Tipo/<issue>-descripción-corta
+Type/<issue>-short-description
 ```
 
-### Tipos de ramas
+### Branch types
 
-| Tipo | Propósito | Ejemplo |
-| ---- | --------- | ------- |
-| `Feature/` | Nuevas funcionalidades | `Feature/123-player-offline-downloads` |
-| `Fix/` | Corrección de bugs | `Fix/124-tv-focus-player-controls` |
-| `Refactor/` | Refactorización | `Refactor/125-migrate-nav-graph-tv` |
-| `Docs/` | Solo documentación | `Docs/126-update-contributing-apk` |
+| Type | Purpose | Example |
+| ---- | ------- | ------- |
+| `Feature/` | New features | `Feature/123-player-offline-downloads` |
+| `Fix/` | Bug fixes | `Fix/124-tv-focus-player-controls` |
+| `Refactor/` | Refactoring | `Refactor/125-migrate-nav-graph-tv` |
+| `Docs/` | Documentation only | `Docs/126-update-contributing-apk` |
 
-> **Nota Docs:** en ramas `Docs/123-...` solo se permiten commits `#123 docs: ...`.
+> **Docs note:** in `Docs/123-...` branches only `#123 docs: ...` commits are allowed.
 
-### Reglas de naming
+### Naming rules
 
-1. **Siempre incluir el número de issue**.
-2. Descripción corta: máximo 4-5 palabras.
-3. Separador: guión `-` entre palabras.
-4. Sin caracteres especiales: solo letras, números y guiones.
-5. Minúsculas en la descripción.
+1. **Always include the issue number**.
+2. Short description: maximum 4-5 words.
+3. Separator: hyphen `-` between words.
+4. No special characters: only letters, numbers and hyphens.
+5. Lowercase in the description.
 
-### Ejemplos reales del proyecto
+### Real project examples
 
 ```text
 Feature/123-player-offline-downloads
@@ -57,18 +57,18 @@ Feature/128-downloads-manager-wifi-only
 
 ---
 
-## Crear una rama
+## Create a branch
 
 ```bash
 git checkout develop
 git pull origin develop
 git checkout -b Feature/123-player-offline-downloads
-git branch  # debe mostrar * Feature/123-player-offline-downloads
+git branch  # should show * Feature/123-player-offline-downloads
 ```
 
 ---
 
-## Sincronizar con develop
+## Sync with develop
 
 ```bash
 git checkout develop
@@ -77,7 +77,7 @@ git checkout Feature/123-player-offline-downloads
 git merge develop
 ```
 
-O con rebase:
+Or with rebase:
 
 ```bash
 git checkout Feature/123-player-offline-downloads
@@ -86,7 +86,7 @@ git rebase develop
 
 ---
 
-## Después del merge
+## After the merge
 
 ```bash
 git checkout develop
@@ -97,42 +97,42 @@ git push origin --delete Feature/123-player-offline-downloads
 
 ---
 
-## Validación automática
+## Automatic validation
 
-Misma regex que dh-vimax, `^(Feature|Fix|Refactor|Docs)/[0-9]+-[a-z0-9-]+$`:
+Same regex as dh-vimax, `^(Feature|Fix|Refactor|Docs)/[0-9]+-[a-z0-9-]+$`:
 
-| Dónde | Archivo | Cuándo valida |
-| ----- | ------- | ------------- |
-| Remoto (GitHub) | `.github/workflows/branch-lint.yml` | En cada `create`/`push`/`pull_request` |
-| Remoto (GitHub) | `.github/workflows/commitlint.yml` | Al abrir/actualizar PR (además valida correlación rama↔commit) |
+| Where | File | When it validates |
+| ----- | ---- | ----------------- |
+| Remote (GitHub) | `.github/workflows/branch-lint.yml` | On every `create`/`push`/`pull_request` |
+| Remote (GitHub) | `.github/workflows/commitlint.yml` | When opening/updating a PR (also validates branch↔commit correlation) |
 
 ```bash
 ^(Feature|Fix|Refactor|Docs)/[0-9]+-[a-z0-9-]+$
-# Válido:   Feature/123-player-offline
-# Inválido: feature/123-player (tipo minúscula), Feature/player (falta 123), Feature/#123-player (con #)
+# Valid:   Feature/123-player-offline
+# Invalid: feature/123-player (lowercase type), Feature/player (missing 123), Feature/#123-player (with #)
 ```
 
-Exentas: `main`, `develop`, `release/*`, `hotfix/*`.
+Exempt: `main`, `develop`, `release/*`, `hotfix/*`.
 
-Renombrar sin perder commits: `git branch -m Vieja Nueva && git push -u origin Nueva && git push origin --delete Vieja` (si ya hay PR, abrir uno nuevo).
-
----
-
-## Ramas protegidas
-
-| Rama | Protección |
-| ---- | ---------- |
-| `develop` | PR + al menos 1 aprobación |
-| `main` | PR desde `develop` + 2 aprobaciones |
-| `release/*` | Solo por hotfix + 2 aprobaciones |
+Rename without losing commits: `git branch -m Old New && git push -u origin New && git push origin --delete Old` (if a PR already exists, open a new one).
 
 ---
 
-## Errores comunes
+## Protected branches
 
-| Error | Solución |
-| ----- | -------- |
-| Crear rama desde main | `git checkout -b Feature/123-desc develop` |
-| Olvidar el número de issue | Renombrar: `git branch -m Feature/desc Feature/123-desc` |
-| Conflicto con develop | Merge o rebase de develop primero |
-| Push sin upstream | `git push -u origin Feature/123-desc` |
+| Branch | Protection |
+| ------ | ---------- |
+| `develop` | PR + at least 1 approval |
+| `main` | PR from `develop` + 2 approvals |
+| `release/*` | Hotfix only + 2 approvals |
+
+---
+
+## Common mistakes
+
+| Mistake | Fix |
+| ------- | --- |
+| Creating branch from main | `git checkout -b Feature/123-desc develop` |
+| Forgetting the issue number | Rename: `git branch -m Feature/desc Feature/123-desc` |
+| Conflict with develop | Merge or rebase develop first |
+| Push without upstream | `git push -u origin Feature/123-desc` |

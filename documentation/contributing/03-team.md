@@ -1,3 +1,3 @@
-# Equipo de Desarrollo
+# Development Team
 
-> MiTeVe-APK: sh4dow18 (owner), MiTeVe Team, QA y Usuario. Roles: phone, TV y backend new-api.
+> MiTeVe-APK: sh4dow18 (owner), MiTeVe Team, QA and User. Roles: phone, TV and new-api backend.

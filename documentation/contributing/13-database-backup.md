@@ -1,3 +1,3 @@
 # Backup
 
-> Export Room y WorkManager. Ver room-sync.
+> Room and WorkManager export. See room-sync.

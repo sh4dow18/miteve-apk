@@ -1,24 +1,24 @@
-# Estilo de Código
+# Code Style
 
-> Convenciones Kotlin + Compose para MiTeVe-APK (single APK, phone + TV).
-
----
-
-## Reglas base
-
-- **ktfmt** como formateador (ver skill `kotlin-format-android`): import order, naming, sin wildcard salvo Compose.
-- Tipos explícitos en APIs públicas; `val` por defecto; funciones pequeñas de una sola responsabilidad.
-- Código y comentarios en **inglés**; docs e issues en **español**.
-- Sin `!!` salvo justificado; prefiere `Result<T>` + `ErrorHandler` con Snackbar (ver `error-handling-android`).
+> Kotlin + Compose conventions for MiTeVe-APK (single APK, phone + TV).
 
 ---
 
-## Estructura Compose (ver `compose-structure`)
+## Base rules
 
-Toda Screen sigue **ruta → estado → ViewModel → contenido**:
+- **ktfmt** as formatter (see skill `kotlin-format-android`): import order, naming, no wildcards except Compose.
+- Explicit types in public APIs; `val` by default; small single-responsibility functions.
+- Code and comments in **English**; docs and issues in **Spanish**.
+- No `!!` unless justified; prefer `Result<T>` + `ErrorHandler` with Snackbar (see `error-handling-android`).
+
+---
+
+## Compose structure (see `compose-structure`)
+
+Every Screen follows **route → state → ViewModel → content**:
 
 ```kotlin
-// Route + UiState + Intent en feature/downloads/
+// UiState + Intent in feature/downloads/
 data class DownloadsUiState(
   val items: List<DownloadItem> = emptyList(),
   val isLoading: Boolean = false,
@@ -33,65 +33,96 @@ sealed interface DownloadsIntent {
 
 ```kotlin
 @Composable
-fun DownloadsRoute(
-  viewModel: DownloadsViewModel = hiltViewModel(),
-  onOpenItem: (String) -> Unit
+fun DownloadsScreen(
+  onNavigate: (String) -> Unit,
+  viewModel: DownloadsViewModel = hiltViewModel()
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
-  DownloadsScreen(state = state, onIntent = viewModel::onIntent)
+  DownloadsContent(state = state, onIntent = viewModel::onIntent, ...)
 }
+
+@Composable
+private fun DownloadsContent(
+  state: DownloadsUiState,
+  onIntent: (DownloadsIntent) -> Unit,
+  ...
+) { /* content */ }
 ```
 
-- La **Screen** solo renderiza `UiState`; el **ViewModel** posee el estado y los `Intent`.
-- El mismo `ViewModel` + `UiState` se comparte entre `DownloadsScreen` (Mobile, touch)
-  y `TvDownloadsScreen` (TV, D-pad). Solo cambia la capa de presentación.
+- The **Screen** only renders `UiState`; the **ViewModel** owns the state and the `Intent`s.
+- The same `ViewModel` + `UiState` is shared between `DownloadsScreen` (Mobile, touch)
+  and `DownloadsTvScreen` (TV, D-pad). Only the presentation layer changes.
 
 ---
 
-## Theming (ver `compose-theming`)
+## Theming (see `compose-theming`)
 
-- Material3 dark theme paridad con miteve-web (`#141414`), tokens centralizados en `core/ui/theme/`.
-- Nada de colores hardcodeados en features; usar `MaterialTheme.colorScheme` + tokens.
-
----
-
-## TV (ver `compose-tv-pattern`)
-
-- `androidx.tv` foundation/material; foco siempre visible (`onFocusChanged` + borde/escala).
-- Navegación 100% D-pad: verificar arriba/abajo/izquierda/derecha + OK + Back en cada pantalla.
-- Respetar **overscan** (márgenes seguros ~5% / 27dp) y banner `android:banner` en `TvActivity`.
-- Ejemplo: `TvPlayerScreen` usa los mismos controles que `PlayerScreen` pero con
-  `TvButton` enfocables y `focusRequester` inicial en Play/Pause.
+- Material3 dark theme parity with miteve-web (`#141414`), centralized tokens in `core/ui/theme/`.
+- No hardcoded colors in features; use `MaterialTheme.colorScheme` + tokens.
 
 ---
 
-## Arquitectura (ver `player-offline`, `room-sync`)
+## TV (see `compose-tv-pattern`)
+
+- `androidx.tv` foundation/material; focus always visible (`onFocusChanged` + border/scale).
+- 100% D-pad navigation: verify up/down/left/right + OK + Back on every screen.
+- Respect **overscan** (safe margins ~5% / 27dp) and the `android:banner` on `TvActivity`.
+- Example: `PlayerTvScreen` uses the same controls as `PlayerMobileScreen` but with
+  focusable `TvButton`s and initial `focusRequester` on Play/Pause.
+
+---
+
+## Architecture (see `player-offline`, `room-sync`)
 
 ```text
 presentation (Mobile + TV) ──▶ domain ◀── data
 ```
 
-- `presentation/`: Activities (`MobileActivity`, `TvActivity`), nav graphs, Screens, ViewModels.
-- `domain/`: casos de uso + modelos (sin dependencias Android).
+- `presentation/`: Activities (`MobileActivity`, `TvActivity`), the shared nav graph (`MiteveNavGraph`), Screens, ViewModels.
+- `domain/`: use cases + models (no Android dependencies).
 - `data/`: Retrofit (`BuildConfig.API_HOST`), Room, DataStore, Media3, WorkManager.
 
-Ejemplo offline (`player-offline` + `room-sync` + `download-manager-ux`):
+Offline example (`player-offline` + `room-sync` + `download-manager-ux`):
 
 ```kotlin
-// domain: StartDownloadUseCase → data: DownloadRepository (Room + WorkManager + Media3)
-class StartDownloadUseCase @Inject constructor(
+// domain: EnqueueMovieDownloadUseCase / EnqueueEpisodeDownloadUseCase → data: DownloadRepository (Room + WorkManager + Media3)
+class EnqueueMovieDownloadUseCase @Inject constructor(
   private val repository: DownloadRepository
 ) {
-  suspend operator fun invoke(mediaId: String): Result<Unit> =
-    repository.enqueueDownload(mediaId, requireUnmetered = true, requireCharging = true)
+  suspend operator fun invoke(
+    contentId: String,
+    title: String,
+    cover: String,
+    remoteUrl: String = "",
+    quality: String = DOWNLOAD_QUALITY_SD,
+    description: String = ""
+  ): ApiResult<Unit> =
+    repository.enqueueMovie(contentId, title, cover, remoteUrl, quality, description)
+}
+
+class EnqueueEpisodeDownloadUseCase @Inject constructor(
+  private val repository: DownloadRepository
+) {
+  suspend operator fun invoke(
+    contentId: String,
+    title: String,
+    cover: String,
+    remoteUrl: String,
+    season: Int,
+    episode: Int,
+    episodeTitle: String,
+    quality: String = DOWNLOAD_QUALITY_SD,
+    description: String = ""
+  ): ApiResult<Unit> =
+    repository.enqueueEpisode(contentId, title, cover, remoteUrl, season, episode, episodeTitle, quality, description)
 }
 ```
 
 ---
 
-## Checklist antes de commitear
+## Checklist before committing
 
-- [ ] ktfmt aplicado, sin warnings nuevos
-- [ ] Paridad phone/TV verificada (o justificación según `parity-phone-tv`)
-- [ ] Foco D-pad + overscan OK en TV
-- [ ] `./gradlew app:assembleDevDebug` en verde
+- [ ] ktfmt applied, no new warnings
+- [ ] Phone/TV parity verified (or justification per `parity-phone-tv`)
+- [ ] D-pad focus + overscan OK on TV
+- [ ] `./gradlew app:assembleDevDebug` green

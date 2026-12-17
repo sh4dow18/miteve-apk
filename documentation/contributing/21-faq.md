@@ -1,110 +1,111 @@
-# Preguntas Frecuentes
+# Frequently Asked Questions
 
-> Problemas comunes y soluciones en MiTeVe-APK nativa.
+> Common problems and solutions in native MiTeVe-APK.
 
 ---
 
-## Build y Gradle
+## Build and Gradle
 
-### `assembleDevDebug` falla: "SDK location not found"
+### `assembleDevDebug` fails: "SDK location not found"
 
-Crear `local.properties` (no commitear) con:
+Create `local.properties` (do not commit) with:
 
 ```properties
 sdk.dir=C\:\\Users\\tu-usuario\\AppData\\Local\\Android\\Sdk
 ```
 
-### `Keystore file not set` en release
+### `Keystore file not set` on release
 
-Agregar a `local.properties` `storeFile/storePassword/keyAlias/keyPassword`
-(ver [Primeros Pasos](02-getting-started.md)). `devDebug` no necesita keystore.
+Add to `local.properties` `store.file/store.password/key.alias/key.password`
+(see [Getting Started](02-getting-started.md)). `devDebug` does not need a keystore.
 
 ### Error: "compileSdk 36 not installed"
 
-Instalar API 36 + build-tools 36.0.0 desde SDK Manager (o deja que CI lo instale).
+Install API 36 + build-tools 36.0.0 from SDK Manager (or let CI install it).
 
 ---
 
-## Emuladores phone / TV
+## Phone / TV emulators
 
-### No veo `TvActivity` en el emulador phone (o viceversa)
+### I don't see `TvActivity` in the phone emulator (or vice versa)
 
-Es lo esperado: `MobileActivity` solo aparece en launchers phone, `TvActivity`
-(sola con `LEANBACK_LAUNCHER`) solo en Android TV. Usa el emulador correspondiente.
+Expected: `MobileActivity` only appears in phone launchers, `TvActivity`
+(only with `LEANBACK_LAUNCHER`) only on Android TV. Use the corresponding emulator.
 
-### El foco se pierde en TV
+### Focus is lost on TV
 
-Verificar: cada pantalla TV debe tener un `focusRequester` inicial y orden de foco
-lógico con D-pad. Probar arriba/abajo/izq/der + OK + Back. Ver `compose-tv-pattern`.
+Verify: every TV screen must have an initial `focusRequester` and logical
+D-pad focus order. Test up/down/left/right + OK + Back. See `compose-tv-pattern`.
 
-### La UI TV se recorta en los bordes
+### TV UI is cropped at the edges
 
-Respetar overscan (márgenes seguros). Verificar `android:banner` en `TvActivity`.
+Respect overscan (safe margins). Verify `android:banner` in `TvActivity`.
 
 ---
 
-## Player y descargas
+## Player and downloads
 
-### ExoPlayer no reproduce offline
+### ExoPlayer does not play offline
 
-Verificar: descarga completada en Room (`Download` con estado DONE), archivo en
-almacenamiento interno/app-specific y red apagada. Ver `player-offline`.
+Verify: completed download in Room (`Download` with DONE status), file in
+internal/app-specific storage, and network off. See `player-offline`.
 
-### WorkManager descarga con datos móviles
+### WorkManager downloads over mobile data
 
-Los constraints deben ser `requireUnmetered + requireCharging`. Ver `download-manager-ux`.
+The code sets only `NetworkType.UNMETERED` (charging was deliberately removed,
+see `DownloadRepositoryImpl.kt`). See `download-manager-ux`.
 
 ---
 
 ## Backend / Auth
 
-### `401` contra `BuildConfig.API_HOST`
+### `401` against `BuildConfig.API_HOST`
 
-Verificar flavor (`dev` → `https://dev-api.miteve.vercel.app`) y refresh del JWT.
-Ver `api-client-auth`. Nunca hardcodear hosts: solo `BuildConfig.API_HOST`.
-
----
-
-## Git y PRs
-
-### Commit rechazado por formato
-
-Usar `#<issue> <tipo>: <desc>` en inglés (ej: `#123 feat: add offline downloads`).
-El `#` debe coincidir con la rama. Ver [Commits](06-commits.md).
-
-### PR sin sección Phone vs TV
-
-Completarla con screenshots reales phone + TV y el comando
-`./gradlew app:assembleDevDebug` en verde. Ver [Pull Requests](07-pull-requests.md).
-
-### CI rojo en `connectedDevDebugAndroidTest`
-
-Ese paso es tolerante (`continue-on-error`): si no hay emulador en CI avisa con
-warning y no bloquea, pero debe quedar registrado en el PR. El resto (assemble, lint,
-commitlint, branch-lint) sí bloquea.
+Check flavor (`dev` → `https://dev-api.miteve.vercel.app`) and JWT refresh.
+See `api-client-auth`. Never hardcode hosts: only `BuildConfig.API_HOST`.
 
 ---
 
-## Versiones y releases
+## Git and PRs
 
-### Play rechaza el AAB (`version code already used`)
+### Commit rejected for format
 
-Subir `versionCode` (+1) en `app/build.gradle` y alinear `versionName` con web+api.
-Ver [Versioning](10-versioning.md).
+Use `#<issue> <type>: <desc>` in English (e.g.: `#123 feat: add offline downloads`).
+The `#` must match the branch. See [Commits](06-commits.md).
 
-### ¿Dónde va el banner TV?
+### PR without Phone vs TV section
 
-`android:banner` en el `TvActivity` del `AndroidManifest.xml` + screenshots TV en la
-ficha de Play. Ver [Releases](11-releases.md).
+Complete it with real phone + TV screenshots and the command
+`./gradlew app:assembleDevDebug` green. See [Pull Requests](07-pull-requests.md).
+
+### CI red on `connectedDevDebugAndroidTest`
+
+That step is tolerant (`continue-on-error`): if there is no emulator in CI it warns
+and does not block, but it must be recorded in the PR. The rest (assemble, lint,
+commitlint, branch-lint) does block.
 
 ---
 
-## Dónde buscar ayuda
+## Versions and releases
 
-| Recurso | Dónde |
-| ------- | ----- |
+### Play rejects the AAB (`version code already used`)
+
+Bump `versionCode` (+1) in `app/build.gradle.kts` and align `versionName` with web+api.
+See [Versioning](10-versioning.md).
+
+### Where does the TV banner go?
+
+`android:banner` in `TvActivity` in `AndroidManifest.xml` + TV screenshots in the
+Play listing. See [Releases](11-releases.md).
+
+---
+
+## Where to find help
+
+| Resource | Where |
+| -------- | ----- |
 | Issues | https://github.com/sh4dow18/miteve-apk/issues |
-| Guía | [CONTRIBUTING.md](../../CONTRIBUTING.md) |
+| Guide | [CONTRIBUTING.md](../../CONTRIBUTING.md) |
 | Board | Project `MiTeVe-APK` (Auto-add) |
-| Docs Android | https://developer.android.com |
-| Docs Compose TV | https://developer.android.com/tv/compose |
+| Android Docs | https://developer.android.com |
+| Compose TV Docs | https://developer.android.com/tv/compose |

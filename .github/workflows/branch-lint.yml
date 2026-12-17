@@ -32,11 +32,11 @@ jobs:
               ;;
           esac
           if ! echo "$BRANCH" | grep -qE '^(Feature|Fix|Refactor|Docs)/[0-9]+-[a-z0-9-]+$'; then
-            echo "❌ Nombre de rama inválido: $BRANCH"
-            echo "Formato: Tipo/<issue>-descripcion-corta"
-            echo "Tipos: Feature | Fix | Refactor | Docs"
-            echo "Ejemplo: Feature/123-player-offline-downloads"
-            echo "Ver: documentation/contributing/05-branching.md"
+            echo "❌ Invalid branch name: $BRANCH"
+            echo "Format: Type/<issue>-short-description"
+            echo "Types: Feature | Fix | Refactor | Docs"
+            echo "Example: Feature/123-player-offline-downloads"
+            echo "See: documentation/contributing/05-branching.md"
             exit 1
           fi
           echo "✅ Branch name valid"

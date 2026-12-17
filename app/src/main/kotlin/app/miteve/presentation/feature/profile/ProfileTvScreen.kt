@@ -1,0 +1,316 @@
+package app.miteve.presentation.feature.profile
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Login
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.tv.material3.Button
+import androidx.tv.material3.ButtonDefaults
+import androidx.tv.material3.ExperimentalTvMaterial3Api
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
+import app.miteve.core.ui.theme.AccentRed
+import app.miteve.core.ui.theme.AccentRedDark
+import app.miteve.core.ui.theme.BackgroundDark
+import app.miteve.core.ui.theme.Gray400
+import app.miteve.core.ui.theme.OnBackgroundDark
+import app.miteve.core.ui.theme.SurfaceVariantDark
+import app.miteve.core.ui.tv.tvSafeArea
+import app.miteve.presentation.components.TvSectionCard
+import app.miteve.presentation.navigation.ROUTE_HOME
+import app.miteve.presentation.navigation.ROUTE_SWITCH
+import coil.compose.AsyncImage
+
+/**
+ * TV replica of the web ProfilePageTV for the current account: hero with red
+ * gradient + avatar + PERFIL ACTIVO badge and ACCIONES card (cambiar perfil,
+ * cerrar sesión). The CONFIGURACIÓN card lives in the profile detail.
+ * Ayuda/FAQ/Info/Bug/Sugerir live in the rail, not duplicated here.
+ */
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+fun ProfileTvScreen(
+    onNavigate: (String) -> Unit,
+    viewModel: ProfileViewModel = hiltViewModel(),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val focusRequester = remember { FocusRequester() }
+    viewModel.onLogout = {
+        onNavigate(ROUTE_HOME)
+    }
+    viewModel.onSwitch = {
+        onNavigate(ROUTE_SWITCH)
+    }
+    LaunchedEffect(Unit) {
+        focusRequester.requestFocus()
+    }
+    val profile = state.session.profile
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .tvSafeArea()
+            .focusRequester(focusRequester),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
+    ) {
+        item(key = "header") {
+            ProfileHeroTv(
+                name = profile?.name ?: "Invitado",
+                avatarUrl = profile?.avatar,
+                badgeVisible = profile != null,
+            )
+        }
+        item(key = "cards") {
+            TvSectionCard(
+                title = "Acciones",
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        TvActionRowTv(
+                            icon = Icons.Filled.Refresh,
+                            title = "Cambiar perfil",
+                            subtitle = "Seleccionar otro perfil",
+                            onClick = { viewModel.onIntent(ProfileIntent.Switch) },
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (state.session.isLoggedIn) {
+                            TvActionRowTv(
+                                icon = Icons.AutoMirrored.Filled.Login,
+                                title = "Cerrar sesión",
+                                subtitle = "Salir de la cuenta",
+                                onClick = { viewModel.onIntent(ProfileIntent.Logout) },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
+        }
+    }
+}
+
+/** Web hero: red gradient, PERFIL ACTIVO badge, avatar with initial + name.
+ * Focusable root without action or indication (pattern e84378f): UP reaches
+ * the top and the LazyColumn scrolls to the top. */
+@Composable
+private fun ProfileHeroTv(
+    name: String,
+    avatarUrl: String?,
+    badgeVisible: Boolean,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .focusable()
+            .clip(RoundedCornerShape(16.dp))
+            .border(1.dp, Gray400.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
+            .background(SurfaceVariantDark.copy(alpha = 0.45f)),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(140.dp)
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            AccentRed.copy(alpha = 0.4f),
+                            AccentRedDark.copy(alpha = 0.25f),
+                            BackgroundDark.copy(alpha = 0.85f),
+                        ),
+                    ),
+                )
+                .padding(20.dp),
+            contentAlignment = Alignment.TopStart,
+        ) {
+            if (badgeVisible) {
+                Text(
+                    text = "PERFIL ACTIVO",
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                    color = AccentRed,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .border(1.dp, AccentRed.copy(alpha = 0.6f), RoundedCornerShape(50))
+                        .background(BackgroundDark.copy(alpha = 0.4f))
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                )
+            }
+        }
+        Row(
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
+            modifier = Modifier.padding(horizontal = 24.dp),
+        ) {
+            if (avatarUrl.isNullOrBlank()) {
+                Box(
+                    modifier = Modifier
+                        .offset(y = -28.dp)
+                        .size(112.dp)
+                        .clip(CircleShape)
+                        .border(4.dp, BackgroundDark, CircleShape)
+                        .background(
+                            Brush.linearGradient(listOf(AccentRed, AccentRedDark)),
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = profileInitials(name),
+                        style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
+                        color = OnBackgroundDark,
+                    )
+                }
+            } else {
+                AsyncImage(
+                    model = avatarUrl,
+                    contentDescription = name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .offset(y = -28.dp)
+                        .size(112.dp)
+                        .clip(CircleShape)
+                        .border(4.dp, BackgroundDark, CircleShape),
+                )
+            }
+            Column(modifier = Modifier.padding(bottom = 20.dp)) {
+                Text(
+                    text = name,
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = OnBackgroundDark,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = "Perfil seleccionado actualmente",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Gray400,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+        }
+    }
+}
+
+private fun profileInitials(name: String): String = name.split(" ").take(2)
+    .mapNotNull { it.firstOrNull()?.uppercase() }
+    .joinToString("")
+
+/** Web info row: label + value. */
+@Composable
+private fun ProfileInfoLineTv(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .border(1.dp, Gray400.copy(alpha = 0.2f), RoundedCornerShape(12.dp))
+            .background(BackgroundDark.copy(alpha = 0.4f))
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+    ) {
+        Text(
+            text = label.uppercase(),
+            style = MaterialTheme.typography.bodySmall,
+            color = Gray400,
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleMedium,
+            color = OnBackgroundDark,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+    }
+}
+
+/** Web action row as TV button: own rest state, white focus. */
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun TvActionRowTv(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var focused by remember { mutableStateOf(false) }
+    Button(
+        onClick = onClick,
+        colors = ButtonDefaults.colors(
+            containerColor = if (focused) OnBackgroundDark else SurfaceVariantDark,
+            contentColor = if (focused) BackgroundDark else OnBackgroundDark,
+            focusedContainerColor = OnBackgroundDark,
+            focusedContentColor = BackgroundDark,
+        ),
+        // No zoom on focus, same as settings.
+        scale = ButtonDefaults.scale(focusedScale = 1f),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 40.dp)
+            .onFocusChanged { focused = it.isFocused },
+    ) {
+        androidx.compose.material3.Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = if (focused) BackgroundDark else Gray400,
+            modifier = Modifier.size(32.dp),
+        )
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 12.dp),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (focused) BackgroundDark else Gray400,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}

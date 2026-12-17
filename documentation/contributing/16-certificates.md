@@ -1,3 +1,3 @@
-# Certificados
+# Certificates
 
-> Play signing con keystore en local.properties. Ver gradle-build-run-apk.
+> Play signing with keystore in local.properties. See gradle-build-run-apk.

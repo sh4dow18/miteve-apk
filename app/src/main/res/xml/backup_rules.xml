@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Session (JWT token + profile): never backed up nor transferred -->
+    <exclude domain="sharedpref" path="miteve_session.preferences_pb" />
+    <exclude domain="file" path="datastore/" />
+    <!-- Room cache and downloads: rebuilt from the network -->
+    <exclude domain="database" path="miteve.db" />
+    <exclude domain="database" path="miteve.db-wal" />
+    <exclude domain="database" path="miteve.db-shm" />
+</full-backup-content>

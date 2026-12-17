@@ -1,10 +1,10 @@
-# Primeros Pasos
+# Getting Started
 
-> Cómo clonar, configurar y ejecutar MiTeVe-APK nativa por primera vez.
+> How to clone, configure and run native MiTeVe-APK for the first time.
 
 ---
 
-## Clonar el repositorio
+## Clone the repository
 
 ```bash
 git clone https://github.com/sh4dow18/miteve-apk.git
@@ -14,79 +14,79 @@ git checkout develop
 
 ---
 
-## Abrir en Android Studio
+## Open in Android Studio
 
-1. Abrir Android Studio → **Open** → carpeta `miteve-apk`.
-2. Dejar que Gradle sincronice (AGP 8.9.1, `compileSdk 36`).
-3. Verificar que existan los módulos y los launchers:
-   - `MobileActivity` (launcher phone: `LAUNCHER`, sin `LEANBACK_LAUNCHER`)
-   - `TvActivity` (launcher TV: `LEANBACK_LAUNCHER` + `android:banner`)
+1. Open Android Studio → **Open** → `miteve-apk` folder.
+2. Let Gradle sync (AGP 8.9.1, `compileSdk 36`).
+3. Verify that the modules and launchers exist:
+   - `MobileActivity` (phone launcher: `LAUNCHER`, no `LEANBACK_LAUNCHER`)
+   - `TvActivity` (TV launcher: `LEANBACK_LAUNCHER` + `android:banner`)
 
 ---
 
-## Flavors dev / prod
+## dev / prod flavors
 
-El proyecto usa dos flavors (ver `app/build.gradle`):
+The project uses two flavors (see `app/build.gradle.kts`):
 
-| Flavor | `applicationIdSuffix` | `BuildConfig.API_HOST` | Uso |
-| ------ | --------------------- | ---------------------- | --- |
-| `dev` | `.dev` | `https://dev-api.miteve.vercel.app` | Desarrollo diario, QA |
-| `prod` | (ninguno) | `https://api.miteve.vercel.app` | Release / Play Store |
+| Flavor | `applicationIdSuffix` | `BuildConfig.API_HOST` | Usage |
+| ------ | --------------------- | ---------------------- | ----- |
+| `dev` | `.dev` (debug builds add `.debug` → `app.miteve.dev.debug`) | `https://dev-api.miteve.vercel.app` (overridable via `api.host.dev` in `local.properties`) | Daily development, QA |
+| `prod` | (none) | `https://miteve.ddnsfree.com/new-api` | Release / Play Store |
 
-Comandos:
+Commands:
 
 ```bash
-# Compilar variante dev (la de todos los días)
+# Build dev variant (the everyday one)
 ./gradlew app:assembleDevDebug
 
-# Instalar en emulador phone
+# Install on phone emulator
 ./gradlew app:installDevDebug
 
-# Compilar release prod (firmada, ver keystore abajo)
+# Build prod release (signed, see keystore below)
 ./gradlew app:assembleProdRelease
 ./gradlew app:bundleProdRelease
 ```
 
-> Todos los ejemplos de esta guía usan `devDebug` salvo que se indique lo contrario.
+> All examples in this guide use `devDebug` unless stated otherwise.
 
 ---
 
-## `local.properties` y keystore (fix)
+## `local.properties` and keystore (fix)
 
-**Nunca commitear `local.properties` ni el keystore.** Si el release falla con
-`Keystore file not set` o `signingConfig`, aplicar este fix:
+**Never commit `local.properties` or the keystore.** If the release fails with
+`Keystore file not set` or `signingConfig`, apply this fix:
 
 ```properties
-# local.properties (NO commitear)
+# local.properties (DO NOT commit)
 sdk.dir=C\:\\Users\\tu-usuario\\AppData\\Local\\Android\\Sdk
-storeFile=C\:/Users/tu-usuario/keystores/miteve-release.jks
-storePassword=****
-keyAlias=miteve
-keyPassword=****
+store.file=C\:/Users/tu-usuario/keystores/miteve-release.jks
+store.password=****
+key.alias=miteve
+key.password=****
 ```
 
-1. Crear el keystore una sola vez:
+1. Create the keystore only once:
    ```bash
    keytool -genkeypair -v -keystore miteve-release.jks -alias miteve -keyalg RSA -keysize 2048 -validity 10000
    ```
-2. Guardarlo **fuera del repo** y apuntar `storeFile` a esa ruta.
-3. `app/build.gradle` lee estas propiedades solo en `prodRelease`; `devDebug` firma con la clave debug automática.
+2. Store it **outside the repo** and point `store.file` to that path.
+3. `app/build.gradle.kts` applies the release signing config to the whole `release` build type (`prodRelease` and `devRelease`), falling back to the debug key when `store.file` is blank; `devDebug` signs with the automatic debug key.
 
-Ver [Releases](11-releases.md) para el flujo Play Store completo.
-
----
-
-## Ejecutar phone + TV
-
-1. Levantar el emulador **phone** → Run `app` (variante `devDebug`) → abre `MobileActivity`.
-2. Levantar el emulador **TV** → Run `app` (variante `devDebug`) → abre `TvActivity` (Leanback).
-3. Probar login contra el backend `dev` y navegar con touch (phone) y D-pad (TV).
+See [Releases](11-releases.md) for the full Play Store flow.
 
 ---
 
-## Verificar que funciona
+## Run phone + TV
 
-1. La app abre sin crash en ambos emuladores.
-2. El player reproduce con Media3/ExoPlayer (ver `player-offline`).
-3. No hay errores en Logcat (filtro `MiTeVe`).
-4. `./gradlew app:assembleDevDebug` termina en verde.
+1. Start the **phone** emulator → Run `app` (`devDebug` variant) → opens `MobileActivity`.
+2. Start the **TV** emulator → Run `app` (`devDebug` variant) → opens `TvActivity` (Leanback).
+3. Test login against the `dev` backend and navigate with touch (phone) and D-pad (TV).
+
+---
+
+## Verify it works
+
+1. The app opens without crashing on both emulators.
+2. The player plays with Media3/ExoPlayer (see `player-offline`).
+3. No errors in Logcat (tags `MiteveCrash` and `PlayerSubs`).
+4. `./gradlew app:assembleDevDebug` finishes green.
