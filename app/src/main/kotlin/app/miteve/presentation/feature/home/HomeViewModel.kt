@@ -8,6 +8,7 @@ import app.miteve.domain.repository.ContentRepository
 import app.miteve.domain.session.SessionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -42,8 +43,43 @@ class HomeViewModel @Inject constructor(
             val trendingDeferred = async { repository.topWatched() }
 
             val recent = recentDeferred.await()
-            val comingSoon = comingSoonDeferred.await()
             val trending = trendingDeferred.await()
+            // El hero depende del contenido elegido: se pide en paralelo
+            // mientras comingSoon sigue en vuelo. Los detalles de recent
+            // suelen venir sin tráiler; los de trending sí traen, así que el
+            // pool mezcla ambas filas y se prefieren detalles con tráiler e
+            // imágenes. Hasta 6 detalles en paralelo: la profundidad de red
+            // sigue siendo 1 RTT tras recent/trending, igual que antes, así
+            // que el primer pintado no se retrasa.
+            val heroDeferred = async {
+                val recentPool = (recent as? ApiResult.Success)?.data.orEmpty()
+                val trendingPool = (trending as? ApiResult.Success)?.data.orEmpty()
+                val pool = (recentPool + trendingPool)
+                    .distinctBy { it.id }
+                    .shuffled()
+                if (pool.isEmpty()) {
+                    null
+                } else {
+                    val candidates = pool.take(6)
+                    val details = candidates
+                        .map { candidate ->
+                            async {
+                                (repository.contentById(candidate.id) as? ApiResult.Success)?.data
+                            }
+                        }
+                        .awaitAll()
+                    val paired = candidates.zip(details)
+                    paired.firstOrNull { (_, detail) ->
+                        detail != null && detail.trailer.isNotBlank() && detail.hasImages
+                    }?.second
+                        ?: paired.firstOrNull { (_, detail) -> detail?.hasImages == true }?.second
+                        ?: paired.firstOrNull { (_, detail) -> detail != null }?.second
+                        ?: candidates.firstOrNull { it.hasImages }
+                        ?: candidates.firstOrNull()
+                }
+            }
+            val comingSoon = comingSoonDeferred.await()
+            val hero = heroDeferred.await()
 
             val error = (recent as? ApiResult.Error)?.message
                 ?: (comingSoon as? ApiResult.Error)?.message
@@ -52,35 +88,10 @@ class HomeViewModel @Inject constructor(
             val recentItems = (recent as? ApiResult.Success)?.data.orEmpty()
             val comingSoonItems = (comingSoon as? ApiResult.Success)?.data.orEmpty()
             val trendingItems = (trending as? ApiResult.Success)?.data.orEmpty()
-            val randomRecent = recentItems.randomOrNull()
-            val hero = if (randomRecent != null) {
-                (repository.contentById(randomRecent.id) as? ApiResult.Success)?.data
-                    ?: randomRecent
-            } else {
-                null
-            }
 
-            val sessionProfileId = readSessionProfileId()
-            val profileId = sessionProfileId?.toLongOrNull()
-            val personalizedRecs = readPersonalizedRecs(sessionProfileId)
-
-            val cw = readContinueWatching(profileId)
-            val rec = if (profileId != null) {
-                (repository.recommendations(profileId) as? ApiResult.Success)?.data.orEmpty()
-            } else {
-                emptyList()
-            }
-            val fav = if (profileId != null) {
-                (repository.favorites(profileId) as? ApiResult.Success)?.data.orEmpty()
-            } else {
-                emptyList()
-            }
-            val again = if (profileId != null) {
-                (repository.watchAgain(profileId) as? ApiResult.Success)?.data.orEmpty()
-            } else {
-                emptyList()
-            }
-
+            // Primera emisión: en cuanto las filas núcleo (hero/tendencias/
+            // recientes/próximamente) están listas se oculta el skeleton; las
+            // filas personalizadas llegan en una segunda actualización.
             _uiState.update {
                 it.copy(
                     isLoading = false,
@@ -89,12 +100,48 @@ class HomeViewModel @Inject constructor(
                     comingSoon = comingSoonItems,
                     trending = trendingItems,
                     hero = hero,
+                    message = if (recentItems.isEmpty() && comingSoonItems.isEmpty()) error else null,
+                )
+            }
+
+            val sessionProfileId = readSessionProfileId()
+            val profileId = sessionProfileId?.toLongOrNull()
+            val personalizedRecsDeferred = async { readPersonalizedRecs(sessionProfileId) }
+            val cwDeferred = async { readContinueWatching(profileId) }
+            val recDeferred = async {
+                if (profileId != null) {
+                    (repository.recommendations(profileId) as? ApiResult.Success)?.data.orEmpty()
+                } else {
+                    emptyList()
+                }
+            }
+            val favDeferred = async {
+                if (profileId != null) {
+                    (repository.favorites(profileId) as? ApiResult.Success)?.data.orEmpty()
+                } else {
+                    emptyList()
+                }
+            }
+            val againDeferred = async {
+                if (profileId != null) {
+                    (repository.watchAgain(profileId) as? ApiResult.Success)?.data.orEmpty()
+                } else {
+                    emptyList()
+                }
+            }
+            // Todas las filas personalizadas se piden en paralelo; si alguna
+            // falla devuelve lista vacía sin tocar lo ya pintado del núcleo.
+            val (rec, fav, again) = awaitAll(recDeferred, favDeferred, againDeferred)
+            val cw = cwDeferred.await()
+            val personalizedRecs = personalizedRecsDeferred.await()
+
+            _uiState.update {
+                it.copy(
                     continueWatching = cw,
                     recommendations = rec,
                     favorites = fav,
                     watchAgain = again,
                     personalizedRecs = personalizedRecs,
-                    message = if (recentItems.isEmpty() && comingSoonItems.isEmpty()) error else null,
                 )
             }
         }

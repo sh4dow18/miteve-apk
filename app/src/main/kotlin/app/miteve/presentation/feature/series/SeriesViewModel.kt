@@ -52,6 +52,9 @@ class SeriesViewModel @Inject constructor(
                             ?.takeIf { it.hasImages }
                             ?: pick.takeIf { it.hasImages }
                     } ?: containers.asSequence().flatMap { it.items }.firstOrNull { it.hasImages }
+                    // Una sola emisión con hero incluido: si las filas se
+                    // pintan antes, el hero se inserta tarde arriba y
+                    // desplaza todo el contenido (salto visible al entrar).
                     _uiState.update {
                         it.copy(
                             isLoading = false,

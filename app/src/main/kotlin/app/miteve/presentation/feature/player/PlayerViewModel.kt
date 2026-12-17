@@ -215,8 +215,27 @@ class PlayerViewModel @Inject constructor(
                     var skipRecap: Pair<Long, Long>? = null
                     var skipCredits: Long? = null
                     var nextEp: app.miteve.domain.model.NextEpisode? = null
+                    // Sin temporada/episodio en la ruta (p. ej. Reproducir del
+                    // hero en Series): si el contenido tiene temporadas se
+                    // resuelve el primer capítulo encontrado de la primera
+                    // temporada que posea, igual que en TV. Las películas no
+                    // tienen temporadas y quedan en 0 (URL de película).
+                    var seasons = emptyList<app.miteve.domain.model.Season>()
+                    if (activeSeason <= 0 || activeEpisode <= 0) {
+                        seasons = (getSeasons(contentId) as? ApiResult.Success)?.data.orEmpty()
+                        val firstSeason = seasons
+                            .filter { it.episodes.isNotEmpty() }
+                            .minByOrNull { it.seasonNumber }
+                        val firstEpisode = firstSeason?.episodes?.firstOrNull()
+                        if (firstSeason != null && firstEpisode != null) {
+                            activeSeason = firstSeason.seasonNumber
+                            activeEpisode = firstEpisode.episodeNumber
+                        }
+                    }
                     if (activeSeason > 0 && activeEpisode > 0) {
-                        val seasons = (getSeasons(contentId) as? ApiResult.Success)?.data.orEmpty()
+                        if (seasons.isEmpty()) {
+                            seasons = (getSeasons(contentId) as? ApiResult.Success)?.data.orEmpty()
+                        }
                         val ep = seasons.find { it.seasonNumber == activeSeason }
                             ?.episodes?.find { it.episodeNumber == activeEpisode }
                         epId = ep?.id
