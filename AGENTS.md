@@ -27,9 +27,9 @@ Kotlin + Compose + Compose TV, single APK dual launcher (phone/TV). Flavors `dev
 
 - Branch from `develop`: `Tipo/<issue>-short-description`, types `Feature|Fix|Refactor|Docs` (capitalized). Exempt: `main`, `develop`, `release/*`, `hotfix/*`.
 - Commit: `#<issue> <type>: <desc>` in lowercase English, types `feat|fix|refactor|docs|style|test|chore`. The `#` must match the branch; `Docs/*` only accepts `docs:`.
-- PR: title = exact branch name; base `develop`; complete template + `Phone vs TV` (Mobile PASS + TV PASS with focus + command). Merges: `develop` 1 approval, `main`/`release/*` 2. Auto reviewer: `sh4dow18`.
+- PR: title = exact branch name (`release/*`/`hotfix/*` PRs: `vX.Y.Z`); base `develop`; complete template + `Phone vs TV` (Mobile PASS + TV PASS with focus + command). Merges: `develop` 1 approval, `main`/`release/*` 2. Auto reviewer: `sh4dow18`.
 
 ## Do-not-touch rules
 
-- Version only in `release/*`/`hotfix/*`: `versionCode` (+1 always) + `versionName` (`X.Y.Z`) in `app/build.gradle.kts`, in sync with miteve-web (`package.json`) and miteve-api. Tags/releases only from GitHub UI (`vX.Y.Z`), never local.
+- Version only in `release/*`/`hotfix/*`: `versionCode` (+1 always) + `versionName` (`X.Y.Z`) in `app/build.gradle.kts`, in sync with miteve-web (`package.json`) and miteve-api. Tags/releases (`vX.Y.Z`) from the GitHub UI or `gh release create`, never local (`git tag`).
 - Full contributor docs: `documentation/contributing/` (numbered guides) + `CONTRIBUTING.md`. Do not touch `.opencode/skills`.
