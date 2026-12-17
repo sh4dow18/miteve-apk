@@ -12,8 +12,8 @@ val localProps = Properties().apply {
     rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
 }
 
-// Firebase solo si existe google-services.json (se crea en la consola de Firebase).
-// Sin ese archivo el build sigue verde y el crash reporting queda en Logcat.
+// Firebase only if google-services.json exists (created in the Firebase console).
+// Without that file the build stays green and crash reporting falls back to Logcat.
 val hasGoogleServices = rootProject.file("app/google-services.json").exists()
 if (hasGoogleServices) {
     apply(plugin = "com.google.gms.google-services")
@@ -69,18 +69,18 @@ android {
         create("dev") {
             dimension = "env"
             applicationIdSuffix = ".dev"
-            // Override local con api.host.dev / stream.host.dev en local.properties.
-            // 10.0.2.2 solo existe dentro del emulador: en hardware real es
-            // inalcanzable y ExoPlayer falla con 2001/2002, por eso el default
-            // es el stream público de ddnsfree (igual que prod).
+            // Local override with api.host.dev / stream.host.dev in local.properties.
+            // 10.0.2.2 only exists inside the emulator: on real hardware it is
+            // unreachable and ExoPlayer fails with 2001/2002, so the default
+            // is the public ddnsfree stream (same as prod).
             buildConfigField("String", "API_HOST", "\"${(localProps.getProperty("api.host.dev") ?: "").ifBlank { "https://dev-api.miteve.vercel.app" }}\"")
             buildConfigField("String", "STREAM_HOST", "\"${(localProps.getProperty("stream.host.dev") ?: "").ifBlank { "https://miteve.ddnsfree.com/stream" }}\"")
             buildConfigField("String", "TMDB_API_KEY", "\"${localProps.getProperty("tmdb.api.key").orEmpty()}\"")
         }
         create("prod") {
             dimension = "env"
-            // ddnsfree: el nginx recorta un /new-api al proxear, por eso API_HOST incluye /new-api.
-            // Si se corrige el proxy_pass del servidor, quitar el sufijo /new-api de API_HOST.
+            // ddnsfree: nginx strips /new-api when proxying, hence API_HOST includes /new-api.
+            // If the server's proxy_pass gets fixed, remove the /new-api suffix from API_HOST.
             buildConfigField("String", "API_HOST", "\"https://miteve.ddnsfree.com/new-api\"")
             buildConfigField("String", "STREAM_HOST", "\"https://miteve.ddnsfree.com/stream\"")
             buildConfigField("String", "TMDB_API_KEY", "\"${localProps.getProperty("tmdb.api.key").orEmpty()}\"")

@@ -34,14 +34,14 @@ jobs:
       - name: Assemble devDebug
         run: ./gradlew app:assembleDevDebug --stacktrace
 
-      - name: Instrumented tests (emulador, permitido fallar sin emulador)
+      - name: Instrumented tests (emulator; allowed to fail without one)
         id: instrumented
         continue-on-error: true
         run: ./gradlew app:connectedDevDebugAndroidTest --stacktrace
 
-      - name: Aviso si tests instrumentados no corrieron
+      - name: Notice if instrumented tests did not run
         if: steps.instrumented.outcome == 'failure'
-        run: echo "⚠️ connectedDevDebugAndroidTest falló o no hay emulador. Revisar log; no bloquea el merge pero debe quedar registrado en el PR."
+        run: echo "⚠️ connectedDevDebugAndroidTest failed or no emulator is available. Check the log; it does not block the merge but must be recorded in the PR."
 
       - name: Lint
         run: ./gradlew app:lintDevDebug --stacktrace

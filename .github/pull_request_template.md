@@ -1,40 +1,40 @@
 # Pull Request
 
-## Historia de Usuario
+## User Story
 
-**Como** <!-- Rol del usuario (ej: perfil adulto, perfil infantil, admin, etc.) -->
-**Quiero** <!-- Funcionalidad o acción deseada -->
-**Para** <!-- Beneficio o propósito -->
+**As** <!-- User role (e.g. adult profile, kid profile, admin, etc.) -->
+**I want** <!-- Desired feature or action -->
+**So that** <!-- Benefit or purpose -->
 
-## Descripción
+## Description
 
-<!-- Descripción detallada de los cambios realizados -->
+<!-- Detailed description of the changes made -->
 
-## Cambios realizados
+## Changes made
 
-- <!-- Cambio 1 -->
-- <!-- Cambio 2 -->
+- <!-- Change 1 -->
+- <!-- Change 2 -->
 
-## Cómo probar
+## How to test
 
-1. <!-- Paso 1 -->
-2. <!-- Paso 2 -->
-3. <!-- Paso 3 -->
+1. <!-- Step 1 -->
+2. <!-- Step 2 -->
+3. <!-- Step 3 -->
 
-## Criterios de Aceptación
+## Acceptance Criteria
 
-- [ ] <!-- Criterio 1 -->
-- [ ] <!-- Criterio 2 -->
-- [ ] <!-- Criterio 3 -->
+- [ ] <!-- Criterion 1 -->
+- [ ] <!-- Criterion 2 -->
+- [ ] <!-- Criterion 3 -->
 
-## Capturas (si aplica)
+## Screenshots (if applicable)
 
-<!-- Agregar screenshots del cambio (phone + TV) -->
+<!-- Add screenshots of the change (phone + TV) -->
 
 ## Phone vs TV
 
-<!-- Evidencia obligatoria de paridad phone + TV en cada PR -->
+<!-- Mandatory phone + TV parity evidence on every PR -->
 
-- [ ] Mobile PASS (screenshot adjunto)
-- [ ] TV PASS (screenshot + notas de foco D-pad, sin recortes por overscan)
-- [ ] Comando automatizado: `./gradlew app:assembleDevDebug` en verde (y `app:connectedDevDebugAndroidTest` si aplica)
+- [ ] Mobile PASS (screenshot attached)
+- [ ] TV PASS (screenshot + D-pad focus notes, nothing cropped by overscan)
+- [ ] Automated command: `./gradlew app:assembleDevDebug` green (and `app:connectedDevDebugAndroidTest` if applicable)

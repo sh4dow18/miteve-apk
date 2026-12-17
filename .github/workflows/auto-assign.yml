@@ -39,12 +39,12 @@ jobs:
                   pull_number: prNumber,
                   reviewers,
                 });
-                core.info(`Reviewers solicitados: ${reviewers.join(', ')}`);
+                core.info(`Requested reviewers: ${reviewers.join(', ')}`);
               } catch (error) {
-                core.warning(`No se pudieron solicitar reviewers: ${error.message}`);
+                core.warning(`Could not request reviewers: ${error.message}`);
               }
             } else {
-              core.info('No hay nuevos reviewers para solicitar');
+              core.info('No new reviewers to request');
             }
 
             try {
@@ -56,46 +56,46 @@ jobs:
               });
               core.info(`Assignee: ${author}`);
             } catch (error) {
-              core.warning(`No se pudo asignar assignee: ${error.message}`);
+              core.warning(`Could not assign assignee: ${error.message}`);
             }
 
-            // Copiar labels del issue asociado a la rama al PR (incluye objetivo: Player, Downloads, Auth, ...)
+            // Copy labels from the issue linked to the branch onto the PR (includes target: Player, Downloads, Auth, ...)
             try {
               const branch = context.payload.pull_request.head.ref;
               core.info(`Branch: ${branch}`);
               const branchMatch = branch.match(/^(Feature|Fix|Refactor|Docs)\/(\d+)-/);
               if (!branchMatch) {
-                core.info(`Branch ${branch} no contiene issue number con formato Tipo/123-desc, se omite copia de labels`);
+                core.info(`Branch ${branch} has no issue number in Type/123-desc format, skipping label copy`);
               } else {
                 const issueNumber = parseInt(branchMatch[2], 10);
-                core.info(`Issue asociado: #${issueNumber}`);
+                core.info(`Linked issue: #${issueNumber}`);
                 const { data: issue } = await github.rest.issues.get({
                   owner: context.repo.owner,
                   repo: context.repo.repo,
                   issue_number: issueNumber,
                 });
                 const labels = (issue.labels || []).map(l => typeof l === 'string' ? l : l.name).filter(Boolean);
-                // Heredar form-factor del cuerpo del issue (campo "Form-factor: Phone | TV | Both")
+                // Inherit form-factor from the issue body (field "Form-factor: Phone | TV | Both")
                 const body = issue.body || '';
                 const ffMatch = body.match(/form-factor\s*[:\-]?\s*(Phone|TV|Both)/i);
                 if (ffMatch) {
                   const ffLabel = `form-factor: ${ffMatch[1]}`;
                   if (!labels.some(l => l.toLowerCase() === ffLabel.toLowerCase())) {
                     labels.push(ffLabel);
-                    core.info(`Form-factor detectado en issue #${issueNumber}: ${ffMatch[1]}`);
+                    core.info(`Form-factor detected in issue #${issueNumber}: ${ffMatch[1]}`);
                   }
                 }
                 if (labels.length === 0) {
-                  core.info(`Issue #${issueNumber} sin labels, nada que copiar`);
+                  core.info(`Issue #${issueNumber} has no labels, nothing to copy`);
                 } else {
-                  core.info(`Labels del issue #${issueNumber}: ${labels.join(', ')}`);
+                  core.info(`Labels of issue #${issueNumber}: ${labels.join(', ')}`);
                   const { data: prLabelsData } = await github.rest.issues.listLabelsOnIssue({
                     owner: context.repo.owner,
                     repo: context.repo.repo,
                     issue_number: prNumber,
                   });
                   const existingLabels = (prLabelsData || []).map(l => l.name.toLowerCase());
-                  // Crear el label de form-factor si no existe (los de objetivo/Bug/Solicitud ya existen)
+                  // Create the form-factor label if it does not exist (target/Bug/Solicitud labels already exist)
                   for (const l of labels) {
                     if (existingLabels.includes(l.toLowerCase())) continue;
                     try {
@@ -104,15 +104,15 @@ jobs:
                         repo: context.repo.repo,
                         name: l,
                         color: l.toLowerCase().startsWith('form-factor') ? '0E8A16' : 'ededed',
-                        description: l.toLowerCase().startsWith('form-factor') ? 'Factor de forma heredado del issue' : 'Heredado del issue asociado',
+                        description: l.toLowerCase().startsWith('form-factor') ? 'Form factor inherited from the issue' : 'Inherited from the linked issue',
                       });
                     } catch (e) {
-                      core.warning(`No se pudo crear label ${l}: ${e.message}`);
+                      core.warning(`Could not create label ${l}: ${e.message}`);
                     }
                   }
                   const toAdd = labels.filter(l => !existingLabels.includes(l.toLowerCase()));
                   if (toAdd.length === 0) {
-                    core.info('PR ya tiene todos los labels del issue');
+                    core.info('PR already has all issue labels');
                   } else {
                     await github.rest.issues.addLabels({
                       owner: context.repo.owner,
@@ -120,10 +120,10 @@ jobs:
                       issue_number: prNumber,
                       labels: toAdd,
                     });
-                    core.info(`Labels copiados al PR #${prNumber}: ${toAdd.join(', ')}`);
+                    core.info(`Labels copied to PR #${prNumber}: ${toAdd.join(', ')}`);
                   }
                 }
               }
             } catch (error) {
-              core.warning(`No se pudieron copiar labels del issue: ${error.message}`);
+              core.warning(`Could not copy issue labels: ${error.message}`);
             }
