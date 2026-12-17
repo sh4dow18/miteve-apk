@@ -1,3 +1,3 @@
-# Guía de Documentación
+# Documentation Guide
 
-> Documentar cambios phone y TV con matriz de evidencias. Ver parity-phone-tv.
+> Document phone and TV changes with an evidence matrix. See parity-phone-tv.

@@ -1,3 +1,3 @@
-# Conexiones
+# Connections
 
-> BuildConfig.API_HOST dev y prod, sin hardcodear hosts. Ver api-client-auth y conn-secrets-android.
+> BuildConfig.API_HOST dev and prod, without hardcoding hosts. See api-client-auth and conn-secrets-android.

@@ -1,42 +1,42 @@
-# Flujo de Trabajo
+# Workflow
 
-> Ciclo completo de desarrollo en MiTeVe-APK nativa: issue → branch → phone+TV → PR → QA apk → squash.
+> Full development cycle in native MiTeVe-APK: issue → branch → phone+TV → PR → QA apk → squash.
 
 ---
 
-## Diagrama del flujo de desarrollo
+## Development flow diagram
 
 ```text
 ┌────────┐    ┌────────┐    ┌─────────────┐    ┌────────┐    ┌────────┐    ┌────────┐    ┌────────┐    ┌────────┐
 │ Issue  │───▶│ Branch │───▶│ Code phone  │───▶│ Commit │───▶│ Push   │───▶│ PR     │───▶│ Review │───▶│develop │
-│(tarea) │    │(crear) │    │ + TV gemela │    │(guardar)│   │(subir) │   │(crear) │   │(revisar)│   │(actual)│
+│ (task) │    │(create)│    │ + TV twin   │    │ (save) │    │(upload)│    │(create)│    │(review)│    │(update)│
 └────────┘    └────────┘    └─────────────┘    └────────┘    └────────┘    └────────┘    └────────┘    └────────┘
-                                                        │ QA apk en emuladores │
+                                                        │ QA apk on emulators │
                                                         └─────────────────────┘
 ```
 
 ---
 
-## Diagrama del flujo de release
+## Release flow diagram
 
 ```text
                       develop
                          │
-                         │ (cada 2-3 semanas)
+                         │ (every 2-3 weeks)
                          ▼
-                     PR a main
+                     PR to main
                          │
                          ▼
               ┌─────────────────────┐
-              │ QA apk devDebug en  │
-              │ emuladores phone+TV │
+              │ QA apk devDebug on  │
+              │ phone+TV emulators  │
               └─────────┬───────────┘
                          │
           ┌──────────────┴──────────────┐
           │                             │
           ▼                             ▼
     ┌───────────┐                ┌────────────┐
-    │ Aprobado  │                │ No aprobado│
+    │ Approved  │                │ Not approved│
     └─────┬─────┘                └─────┬──────┘
           │                             │
           ▼                             │
@@ -52,25 +52,25 @@
            ┌────────────────────────────┘
            │
            ▼
-  Volver a develop para corregir
-  y repetir el ciclo
+  Back to develop to fix
+  and repeat the cycle
 ```
 
-Release = `bundleProdRelease` firmado + screenshots **phone y TV (con banner Leanback)**.
-Ver [Releases](11-releases.md).
+Release = signed `bundleProdRelease` + screenshots **phone and TV (with Leanback banner)**.
+See [Releases](11-releases.md).
 
 ---
 
-## Flujo de hotfix
+## Hotfix flow
 
-Si hay error en producción:
+If there is an error in production:
 
 ```text
-Si hay error en producción:
+If there is an error in production:
         │
-        ├─── Release NO es el último ──▶ Crear rama desde release/X.Y.Z
+        ├─── Release is NOT the latest ──▶ Create branch from release/X.Y.Z
         │
-        └─── Release ES el último ─────▶ Crear rama desde main
+        └─── Release IS the latest ─────▶ Create branch from main
                                               │
                                               ▼
                                      ┌─────────────────┐
@@ -79,7 +79,7 @@ Si hay error en producción:
                                               │
                                               ▼
                                      ┌──────────────┐
-                                     │ QA apk aprueba│
+                                     │ QA apk approves│
                                      └──────┬───────┘
                                             │
                                             ▼
@@ -90,15 +90,15 @@ Si hay error en producción:
 
 ---
 
-## Pasos detallados
+## Detailed steps
 
 ### 1. Issue
 
-Todo trabajo comienza con un issue (Bug, Solicitud o Tarea). Indica siempre:
+All work starts with an issue (Bug, Request or Task). Always specify:
 
-- **Objetivo**: Player, Downloads, Auth, Navigation, Sync, TV-Focus, Performance, Release, General.
-- **Form-factor**: Phone, TV o Both.
-- En features: **phone-twin + tv-twin** (o justificación según parity-phone-tv).
+- **Goal**: Player, Downloads, Auth, Navigation, Sync, TV-Focus, Performance, Release, General.
+- **Form-factor**: Phone, TV or Both.
+- In features: **phone-twin + tv-twin** (or justification per parity-phone-tv).
 
 ### 2. Branch
 
@@ -108,17 +108,17 @@ git pull origin develop
 git checkout -b Feature/123-player-offline-downloads
 ```
 
-Ver [Estrategia de Ramas](05-branching.md).
+See [Branching Strategy](05-branching.md).
 
 ### 3. Code (phone + TV)
 
-Desarrollar la feature en **ambas gemelas** con el mismo `UiState` compartido:
+Develop the feature in **both twins** with the same shared `UiState`:
 
-- Phone: `MobileActivity` → nav graph Mobile → `PlayerScreen` (touch, PiP).
-- TV: `TvActivity` → nav graph TV → `TvPlayerScreen` (D-pad, foco visible, overscan).
-- Estado: `PlayerUiState` en el ViewModel compartido; la capa `data` expone Media3 + Room + WorkManager (ver `player-offline`).
+- Phone: `MobileActivity` → shared `MiteveNavGraph(navController, isTv = false, ...)` → `PlayerMobileScreen` (touch, PiP).
+- TV: `TvActivity` → same shared `MiteveNavGraph(navController, isTv = true, ...)` → `PlayerTvScreen` (D-pad, visible focus, overscan).
+- State: `PlayerUiState` in the shared ViewModel; the `data` layer exposes Media3 + Room + WorkManager (see `player-offline`).
 
-Probar en **ambos emuladores** antes de commitear.
+Test on **both emulators** before committing.
 
 ### 4. Commit
 
@@ -127,7 +127,7 @@ git add .
 git commit -m "#123 feat: add offline downloads with media3"
 ```
 
-Ver [Convenciones de Commits](06-commits.md).
+See [Commit Conventions](06-commits.md).
 
 ### 5. Push
 
@@ -137,59 +137,59 @@ git push origin Feature/123-player-offline-downloads
 
 ### 6. Pull Request
 
-Crear PR contra `develop` desde GitHub:
+Create PR against `develop` from GitHub:
 
-- **Título**: nombre exacto de la rama.
-- **Descripción**: plantilla completa (Historia, Descripción, Cambios, Cómo probar, Criterios, Capturas **+ sección `Phone vs TV`**).
+- **Title**: exact branch name.
+- **Description**: full template (User Story, Description, Changes made, How to test, Acceptance Criteria, Screenshots **+ `Phone vs TV` section**).
 
-Ver [Pull Requests](07-pull-requests.md).
+See [Pull Requests](07-pull-requests.md).
 
 ### 7. Review
 
-- Checks automáticos en verde (CI assemble + lint, commitlint, branch-lint).
-- Observaciones con formato **Observaciones + matriz phone/TV** (ver [Pull Requests](07-pull-requests.md)).
-- `auto-assign.yml` asigna reviewer (`sh4dow18`) y hereda labels + form-factor del issue.
+- Automatic checks green (CI assemble + lint, commitlint, branch-lint).
+- Observations in **Observations + phone/TV matrix** format (see [Pull Requests](07-pull-requests.md)).
+- `auto-assign.yml` assigns reviewer (`sh4dow18`) and inherits labels + form-factor from the issue.
 
 ### 8. QA apk + Merge
 
-1. QA instala el APK `devDebug` en emuladores phone + TV.
-2. Valida la matriz phone/TV del PR (incluye foco D-pad y overscan en TV).
-3. Tras aprobación → **Squash and Merge** a `develop` → eliminar la rama.
+1. QA installs the `devDebug` APK on phone + TV emulators.
+2. Validates the PR's phone/TV matrix (including D-pad focus and overscan on TV).
+3. After approval → **Squash and Merge** to `develop` → delete the branch.
 
 ---
 
-## Ramas principales
+## Main branches
 
-| Rama | Propósito |
-| ---- | --------- |
-| `main` | Última versión estable aprobada por QA |
-| `develop` | Base de desarrollo activo |
-| `Feature/*` | Nuevas funcionalidades (phone + TV) |
-| `Fix/*` | Corrección de bugs |
-| `Refactor/*` | Refactorización |
-| `Docs/*` | Solo documentación |
-| `release/*` | Release de producción (trazabilidad) |
-| `hotfix/*` | Corrección urgente en producción |
+| Branch | Purpose |
+| ------ | ------- |
+| `main` | Latest stable version approved by QA |
+| `develop` | Active development base |
+| `Feature/*` | New features (phone + TV) |
+| `Fix/*` | Bug fixes |
+| `Refactor/*` | Refactoring |
+| `Docs/*` | Documentation only |
+| `release/*` | Production release (traceability) |
+| `hotfix/*` | Urgent production fix |
 
 ---
 
-## Flujo rápido (resumen)
+## Quick flow (summary)
 
 ```bash
-# 1. Actualizar develop
+# 1. Update develop
 git checkout develop && git pull
 
-# 2. Crear rama
+# 2. Create branch
 git checkout -b Feature/123-player-offline-downloads
 
-# 3. Desarrollar phone + TV y probar en ambos emuladores
+# 3. Develop phone + TV and test on both emulators
 
-# 4. Commitear y subir
+# 4. Commit and push
 git add . && git commit -m "#123 feat: add offline downloads with media3"
 git push origin Feature/123-player-offline-downloads
 
-# 5. Crear PR en GitHub contra develop (con sección Phone vs TV)
+# 5. Create PR on GitHub against develop (with Phone vs TV section)
 
-# 6. QA apk → squash merge → eliminar rama
+# 6. QA apk → squash merge → delete branch
 git branch -d Feature/123-player-offline-downloads
 ```

@@ -1,3 +1,3 @@
 # Logs
 
-> logcat E y FATAL con network mayor o igual a 400, evidencias en qa/fecha. Ver apply-qa-apk y crashlytics-analytics.
+> logcat E and FATAL with network greater than or equal to 400, evidence in qa/date. See apply-qa-apk and crashlytics-analytics.

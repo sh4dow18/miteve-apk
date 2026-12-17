@@ -1,16 +1,16 @@
-# Convenciones de Commits
+# Commit Conventions
 
-> Formato, tipos y buenas prácticas (igual que dh-vimax).
+> Format, types and best practices (same as dh-vimax).
 
 ---
 
-## Formato del mensaje
+## Message format
 
 ```text
-#<issue> <tipo>: <descripción>
+#<issue> <type>: <description>
 ```
 
-### Ejemplos (reales del dominio APK)
+### Examples (real ones from the APK domain)
 
 ```text
 #123 feat: add offline downloads with media3
@@ -21,57 +21,57 @@
 
 ---
 
-## Tipos de commit
+## Commit types
 
-| Tipo | Propósito | Ejemplo |
-| ---- | --------- | ------- |
-| `feat` | Nueva funcionalidad | `#123 feat: add offline downloads with media3` |
-| `fix` | Corrección de bug | `#124 fix: resolve tv focus loss in player controls` |
-| `refactor` | Refactorización sin cambio de comportamiento | `#125 refactor: share player uistate between mobile and tv` |
-| `docs` | Cambios en documentación | `#126 docs: update contributing guide for apk` |
-| `style` | Formato (ktfmt, sin cambio de código) | `#127 style: apply ktfmt to downloads feature` |
-| `test` | Agregar o modificar tests | `#128 test: add turbine test for downloads viewmodel` |
-| `chore` | Mantenimiento | `#129 chore: bump agp to 8.9.1` |
-
----
-
-## Reglas
-
-1. **Siempre incluir el número de issue al inicio** (`#123 ...`, nunca sin `#`).
-2. **Un commit = un cambio lógico** (no mezclar feature + fix en uno).
-3. **Mensaje descriptivo** (`#124 fix: resolve tv focus loss...`, no `#124 fix: change code`).
-4. **En inglés**, minúsculas después del tipo, sin punto final.
+| Type | Purpose | Example |
+| ---- | ------- | ------- |
+| `feat` | New feature | `#123 feat: add offline downloads with media3` |
+| `fix` | Bug fix | `#124 fix: resolve tv focus loss in player controls` |
+| `refactor` | Refactoring without behavior change | `#125 refactor: share player uistate between mobile and tv` |
+| `docs` | Documentation changes | `#126 docs: update contributing guide for apk` |
+| `style` | Formatting (ktfmt, no code change) | `#127 style: apply ktfmt to downloads feature` |
+| `test` | Add or modify tests | `#128 test: add turbine test for downloads viewmodel` |
+| `chore` | Maintenance | `#129 chore: bump agp to 8.9.1` |
 
 ---
 
-## Validación automática
+## Rules
 
-`commitlint.yml` valida en cada PR:
-
-- Formato `^#[0-9]+ (feat|fix|refactor|docs|style|test|chore): .+` (además permite `Fix/123-... (#PR)` de Squash y `Merge ...`).
-- Que el `#` del commit coincida con el `#` de la rama (en `Fix/123-...` solo `#123 ...`).
-- En `Docs/*` solo `docs: ...`.
-- Título del PR = nombre exacto de la rama (excepto checkpoints `develop → main`, `main → release/*`).
+1. **Always include the issue number at the start** (`#123 ...`, never without `#`).
+2. **One commit = one logical change** (don't mix feature + fix in one).
+3. **Descriptive message** (`#124 fix: resolve tv focus loss...`, not `#124 fix: change code`).
+4. **In English**, lowercase after the type, no trailing period.
 
 ---
 
-## Qué NO commitear
+## Automatic validation
 
-| Archivo / Carpeta | Razón |
-| ----------------- | ----- |
-| `local.properties` | SDK path + passwords del keystore |
-| `*.jks`, `*.keystore` | Claves de firma Play Store |
-| `google-services.json` local con datos reales | Credenciales |
-| `build/` | Artefactos de Gradle |
-| `.idea/` personales, `*.iml` locales | Config local del IDE |
-| `keystore.properties` con passwords reales | Secretos |
+`commitlint.yml` validates on every PR:
+
+- Format `^#[0-9]+ (feat|fix|refactor|docs|style|test|chore): .+` (also allows squash `Fix/123-... (#PR)` and `Merge ...`).
+- That the commit's `#` matches the branch's `#` (in `Fix/123-...` only `#123 ...`).
+- In `Docs/*` only `docs: ...`.
+- PR title = exact branch name (except checkpoints `develop → main`, `main → release/*`).
 
 ---
 
-## Verificar antes de commitear
+## What NOT to commit
 
-- [ ] `./gradlew app:assembleDevDebug` en verde
-- [ ] Probado en emulador phone **y** TV (si toca UI)
-- [ ] El mensaje sigue `#<issue> <tipo>: <desc>` en inglés
-- [ ] No incluye secretos (`local.properties`, keystore)
-- [ ] El commit es atómico (un solo cambio lógico)
+| File / Folder | Reason |
+| ------------- | ------ |
+| `local.properties` | SDK path + keystore passwords |
+| `*.jks`, `*.keystore` | Play Store signing keys |
+| Local `google-services.json` with real data | Credentials |
+| `build/` | Gradle artifacts |
+| Personal `.idea/`, local `*.iml` | Local IDE config |
+| `keystore.properties` with real passwords | Secrets |
+
+---
+
+## Verify before committing
+
+- [ ] `./gradlew app:assembleDevDebug` green
+- [ ] Tested on phone **and** TV emulator (if UI is touched)
+- [ ] The message follows `#<issue> <type>: <desc>` in English
+- [ ] No secrets included (`local.properties`, keystore)
+- [ ] The commit is atomic (a single logical change)

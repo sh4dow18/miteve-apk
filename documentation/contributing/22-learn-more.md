@@ -1,48 +1,52 @@
-# Conocer Más
+# Learn More
 
-> Fin de la información general. Documentación técnica avanzada de MiTeVe-APK.
+> End of general information. Advanced technical documentation for MiTeVe-APK.
 
-Si llegaste hasta aquí ya revisaste [CONTRIBUTING.md](../../CONTRIBUTING.md) y las guías de
-[contributing](.). Ahora sigue la documentación técnica por área.
+If you made it this far, you have already reviewed [CONTRIBUTING.md](../../CONTRIBUTING.md) and the
+[contributing](.) guides. Now continue with the technical documentation by area.
 
 ---
 
-## Documentación técnica por objetivo
+## Technical documentation by goal
 
-| Área | Temas |
-| ---- | ----- |
+| Area | Topics |
+| ---- | ------ |
 | Player | `player-offline`: Media3 ExoPlayer DASH, Mobile touch + PiP vs TV D-pad |
-| Downloads | `download-manager-ux`: lista, progreso, pausa, cuotas, WiFi + charging |
-| Auth | `api-client-auth` (JWT, `BuildConfig.API_HOST`), `biometric-auth` (perfiles adultos) |
-| Navigation | `navigation-pattern`: nav graphs Mobile/TV, deep links, guards |
-| Sync | `room-sync`: Room + WorkManager contra new-api |
-| TV-Focus | `compose-tv-pattern`: foco, overscan, Leanback, banner |
-| Performance | `baseline-performance`: R8, Baseline Profiles, arranque < 2s |
-| Release | `play-store-release` + `version-tag`: tracks, firma, versionado |
+| Downloads | `download-manager-ux`: list, progress, pause, quotas, Wi-Fi only |
+| Auth | `api-client-auth` (JWT, `BuildConfig.API_HOST`), `biometric-auth` (adult profiles) |
+| Navigation | `navigation-pattern`: shared phone/TV nav graph, deep links, guards |
+| Sync | `room-sync`: Room + WorkManager against new-api |
+| TV-Focus | `compose-tv-pattern`: focus, overscan, Leanback, banner |
+| Performance | `baseline-performance`: R8, Baseline Profiles, startup < 2s |
+| Release | `play-store-release` + `version-tag`: tracks, signing, versioning |
 | General | `error-handling-android`, `crashlytics-analytics`, `firebase-messaging`, `permissions-notifications`, `cast-connect`, `applinks-assetlinks` |
 
 ---
 
-## Estructura de carpetas (objetivo)
+## Folder structure (target)
 
 ```text
-app/src/main/java/app/miteve/
-├── mobile/            # MobileActivity + nav graph + Screens phone
-├── tv/                # TvActivity (LEANBACK) + nav graph + Screens TV
-├── feature/
-│   ├── player/        # PlayerScreen + TvPlayerScreen + PlayerViewModel (UiState compartido)
-│   ├── downloads/     # DownloadsScreen + TvDownloadsScreen + DownloadManager
-│   ├── auth/
-│   └── ...
-├── domain/            # Use cases + modelos (sin Android)
+app/src/main/kotlin/app/miteve/
+├── presentation/      # MobileActivity, TvActivity + shared MiteveNavGraph
+│   ├── feature/
+│   │   ├── player/    # PlayerMobileScreen + PlayerTvScreen + PlayerViewModel (shared UiState)
+│   │   ├── downloads/ # DownloadsScreen + DownloadsTvScreen + DownloadManager
+│   │   ├── auth/
+│   │   └── ...
+│   ├── navigation/
+│   ├── components/
+│   ├── session/
+│   └── startup/
+├── domain/            # Use cases + models (no Android)
 ├── data/              # Retrofit (API_HOST), Room, DataStore, Media3, WorkManager
-└── core/ui/theme/     # Tokens Material3 dark #141414
+├── di/                # Dependency injection modules
+└── core/              # analytics, auth, device, error, network, result, ui/theme (Material3 dark #141414 tokens)
 ```
 
 ---
 
-## Agregar nueva documentación
+## Adding new documentation
 
-1. Crear el archivo en `documentation/learn-more/...` según el área.
-2. Actualizar la tabla de este archivo.
-3. Actualizar el enlace en `CONTRIBUTING.md` si aplica.
+1. Create the file in `documentation/contributing/...` according to the area.
+2. Update the table in this file.
+3. Update the link in `CONTRIBUTING.md` if applicable.

@@ -1,85 +1,85 @@
 # Releases
 
-> Cómo cortar releases Play Store de MiTeVe-APK (tracks + banner TV).
+> How to cut Play Store releases of MiTeVe-APK (tracks + TV banner).
 
 ---
 
-## Cuándo
+## When
 
-- Cada **2-3 semanas**: PR `develop → main` → QA apk → rama `release/X.Y.Z`.
-- Hotfix: desde `main` (o `release/X.Y.Z` si no es el último) → `hotfix/X.Y.(Z+1)` → QA → `release/X.Y.(Z+1)`.
+- Every **2-3 weeks**: PR `develop → main` → QA apk → `release/X.Y.Z` branch.
+- Hotfix: from `main` (or `release/X.Y.Z` if it is not the latest) → `hotfix/X.Y.(Z+1)` → QA → `release/X.Y.(Z+1)`.
 
 ---
 
-## Paso a paso
+## Step by step
 
-### 1. Congelar versión
+### 1. Freeze the version
 
-En la rama `release/X.Y.Z`, alinear versión (ver [Versioning](10-versioning.md)):
+On the `release/X.Y.Z` branch, align the version (see [Versioning](10-versioning.md)):
 
-```gradle
-versionCode 14
-versionName "1.3.0"
+```kotlin
+versionCode = 2
+versionName = "1.0.0"
 ```
 
-`versionName` en sync con miteve-web (`package.json`) y miteve-api.
+`versionName` in sync with miteve-web (`package.json`) and miteve-api.
 
-### 2. Generar el bundle firmado
+### 2. Generate the signed bundle
 
-Con el keystore de `local.properties` configurado (ver [Primeros Pasos](02-getting-started.md)):
+With the keystore from `local.properties` configured (see [Getting Started](02-getting-started.md)):
 
 ```bash
 ./gradlew app:bundleProdRelease
-# Salida: app/build/outputs/bundle/prodRelease/app-prod-release.aab
+# Output: app/build/outputs/bundle/prodRelease/app-prod-release.aab
 ```
 
-### 3. QA del release
+### 3. Release QA
 
-- Instalar `app-prod-release` (o `devDebug` equivalente) en **emulador phone + TV**.
-- Checklist: login, player, descargas offline, D-pad + foco, overscan, banner Leanback en el launcher TV.
-- Screenshots phone + TV para la ficha de Play Store.
+- Install `app-prod-release` (or equivalent `devDebug`) on **phone + TV emulator**.
+- Checklist: login, player, offline downloads, D-pad + focus, overscan, Leanback banner on the TV launcher.
+- Phone + TV screenshots for the Play Store listing.
 
-### 4. Subir a Play Console (tracks)
+### 4. Upload to Play Console (tracks)
 
-| Track | Cuándo | Quién |
-| ----- | ------ | ----- |
-| **Internal** | Todo release nuevo (prueba del equipo) | Dev |
-| **Closed** | QA externa / beta | QA |
-| **Production** | Solo tras QA PASS en internal/closed | Release manager |
+| Track | When | Who |
+| ----- | ---- | --- |
+| **Internal** | Every new release (team testing) | Dev |
+| **Closed** | External QA / beta | QA |
+| **Production** | Only after QA PASS on internal/closed | Release manager |
 
-Subir el `.aab` al track correspondiente con notas del changelog.
+Upload the `.aab` to the corresponding track with changelog notes.
 
-### 5. Ficha de Store (phone + TV)
+### 5. Store listing (phone + TV)
 
-Obligatorio en cada release que toque UI:
+Mandatory on every release that touches UI:
 
-- Screenshots **phone** (mínimo 2).
-- Screenshots **TV** (mínimo 2) + verificación del **`android:banner`** en el launcher Leanback.
-- Descripción en español con los cambios visibles.
+- **Phone** screenshots (minimum 2).
+- **TV** screenshots (minimum 2) + verification of the **`android:banner`** on the Leanback launcher.
+- Description in Spanish with the visible changes.
 
-### 6. Crear el release en GitHub
+### 6. Create the release on GitHub
 
 1. GitHub → Releases → **Draft a new release**.
-2. Tag `vX.Y.Z` (solo desde la UI, target `release/X.Y.Z`).
-3. **Generate release notes** → reorganizar por categorías (feat/fix/refactor/docs/chore).
-4. Agregar fecha de publicación y tracks de Play alcanzados.
-5. Adjuntar el `.aab` (opcional si ya está en Play) y publicar.
+2. Tag `vX.Y.Z` (only from the UI, target `release/X.Y.Z`).
+3. **Generate release notes** → reorganize by category (feat/fix/refactor/docs/chore).
+4. Add the publication date and the Play tracks reached.
+5. Attach the `.aab` (optional if it is already on Play) and publish.
 
 ---
 
-## Release Alpha (sin QA)
+## Alpha Release (no QA)
 
-Si por calendario se sube sin QA completa:
+If, due to the calendar, it is uploaded without full QA:
 
-- Rama `release/X.Y.Z-Alpha`, tag `vX.Y.Z-Alpha`.
-- Solo al track **Internal**, indicado como Alpha en las notas.
-- El siguiente release estable debe pasar QA completa.
+- `release/X.Y.Z-Alpha` branch, tag `vX.Y.Z-Alpha`.
+- Only to the **Internal** track, marked as Alpha in the notes.
+- The next stable release must pass full QA.
 
 ---
 
-## Notas
+## Notes
 
-- **Siempre** crear el release en GitHub **antes** de promover a Production.
-- El tag debe coincidir con `versionName`; el `versionCode` debe ser mayor que el anterior.
-- **Nunca** crear tags desde la línea de comandos.
-- El keystore y `local.properties` **nunca** se commitean.
+- **Always** create the GitHub release **before** promoting to Production.
+- The tag must match `versionName`; the `versionCode` must be greater than the previous one.
+- **Never** create tags from the command line.
+- The keystore and `local.properties` are **never** committed.

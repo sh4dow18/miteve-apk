@@ -1,164 +1,164 @@
 # Pull Requests
 
-> Cómo crear, revisar y mergear PRs en MiTeVe-APK (formato Observaciones + matriz phone/TV).
+> How to create, review and merge PRs in MiTeVe-APK (Observations + phone/TV matrix format).
 
 ---
 
-## Crear un PR
+## Create a PR
 
-Los PRs **siempre se crean desde la interfaz de GitHub**:
+PRs are **always created from the GitHub interface**:
 
-1. Push de tu rama al remoto.
+1. Push your branch to the remote.
 2. GitHub → Pull requests → New pull request.
-3. Base: `develop`; compare: tu rama.
-4. Título = **nombre exacto de la rama** (ej: `Feature/123-player-offline-downloads`).
-5. Descripción = plantilla completa (**no borrar secciones**).
-6. Create pull request (vale en draft: `auto-assign` también corre).
+3. Base: `develop`; compare: your branch.
+4. Title = **exact branch name** (e.g. `Feature/123-player-offline-downloads`).
+5. Description = full template (**do not delete sections**).
+6. Create pull request (drafts work too: `auto-assign` also runs).
 
 ---
 
-## Descripción del PR
+## PR description
 
-La descripción ya viene pre-llenada por `.github/pull_request_template.md`:
+The description comes pre-filled from `.github/pull_request_template.md`:
 
 ```markdown
 # Pull Request
 
-## Historia de Usuario
+## User Story
 
-**Como** / **Quiero** / **Para**
+**As** / **I want** / **So that**
 
-## Descripción
-## Cambios realizados
-## Cómo probar
-## Criterios de Aceptación
-## Capturas (si aplica)
+## Description
+## Changes made
+## How to test
+## Acceptance Criteria
+## Screenshots (if applicable)
 
 ## Phone vs TV
 
-- [ ] Mobile PASS (screenshot adjunto)
-- [ ] TV PASS (screenshot + notas de foco D-pad, sin recortes por overscan)
-- [ ] Comando automatizado: `./gradlew app:assembleDevDebug` en verde
+- [ ] Mobile PASS (screenshot attached)
+- [ ] TV PASS (screenshot + D-pad focus notes, no overscan cropping)
+- [ ] Automated command: `./gradlew app:assembleDevDebug` green (and `app:connectedDevDebugAndroidTest` if applicable)
 ```
 
-| Sección | Obligatoria |
-| ------- | ----------- |
-| Historia de Usuario | Sí (`Como / Quiero / Para`) |
-| Descripción | Sí |
-| Cambios realizados | Sí (lista `- `) |
-| Cómo probar | Sí (pasos `1. 2. 3.`, indicar emulador phone/TV) |
-| Criterios de Aceptación | Sí (checklist `- [ ]`) |
-| Capturas | Sí si toca UI (phone **y** TV) |
-| Phone vs TV | Sí, siempre (los 3 checks) |
+| Section | Required |
+| ------- | -------- |
+| User Story | Yes (`As / I want / So that`) |
+| Description | Yes |
+| Changes made | Yes (`- ` list) |
+| How to test | Yes (steps `1. 2. 3.`, indicate phone/TV emulator) |
+| Acceptance Criteria | Yes (`- [ ]` checklist) |
+| Screenshots | Yes if UI is touched (phone **and** TV) |
+| Phone vs TV | Yes, always (all 3 checks) |
 
-### Ejemplo
+### Example
 
 ```markdown
 # Pull Request
 
-## Historia de Usuario
+## User Story
 
-**Como** usuario con perfil adulto
-**Quiero** descargar un capítulo para verlo offline
-**Para** verlo sin conexión en phone y TV
+**As** a user with an adult profile
+**I want** to download an episode to watch it offline
+**So that** I can watch it without a connection on phone and TV
 
-## Descripción
+## Description
 
-Gestor de descargas con Media3 + WorkManager (solo WiFi + cargando), mismo
-DownloadsUiState en Mobile y TV.
+Download manager with Media3 + WorkManager (unmetered Wi-Fi only, charging not
+required), same DownloadsUiState on Mobile and TV.
 
-## Cambios realizados
+## Changes made
 
-- DownloadManager con WorkManager (constraints WiFi + charging)
-- DownloadsScreen (Mobile, touch) + TvDownloadsScreen (TV, D-pad)
-- Room: entidad Download + DAO con progreso
+- DownloadManager with WorkManager (unmetered Wi-Fi constraint only; no charging constraint)
+- DownloadsScreen (Mobile, touch) + DownloadsTvScreen (TV, D-pad)
+- Room: Download entity + DAO with progress
 
-## Cómo probar
+## How to test
 
-1. Emulador phone devDebug → Descargas → descargar capítulo con WiFi
-2. Emulador TV devDebug → Descargas → navegar con D-pad, foco siempre visible
-3. Apagar red → reproducir desde descargas (player offline)
+1. Phone emulator devDebug → Downloads → download an episode over Wi-Fi
+2. TV emulator devDebug → Downloads → navigate with D-pad, focus always visible
+3. Turn off network → play from downloads (offline player)
 
-## Criterios de Aceptación
+## Acceptance Criteria
 
-- [ ] Descarga solo con WiFi + cargando
-- [ ] Mismo UiState en phone y TV
-- [ ] Foco D-pad nunca se pierde en TV
+- [ ] Download only over Wi-Fi
+- [ ] Same UiState on phone and TV
+- [ ] D-pad focus is never lost on TV
 
-## Capturas (si aplica)
+## Screenshots (if applicable)
 
-Screenshot phone + screenshot TV adjuntos.
+Phone screenshot + TV screenshot attached.
 
 ## Phone vs TV
 
-- [x] Mobile PASS (screenshot adjunto)
-- [x] TV PASS (screenshot + foco verificado con D-pad)
-- [x] Comando automatizado: `./gradlew app:assembleDevDebug` en verde
+- [x] Mobile PASS (screenshot attached)
+- [x] TV PASS (screenshot + focus verified with D-pad)
+- [x] Automated command: `./gradlew app:assembleDevDebug` green
 ```
 
 ---
 
-## Proceso de review
+## Review process
 
-### 1. Checks automáticos
+### 1. Automatic checks
 
-| Check | Workflow | Qué hace |
-| ----- | -------- | -------- |
-| CI | `ci.yml` | `assembleDevDebug` + `connectedDevDebugAndroidTest` (tolerante sin emulador) + `lintDevDebug` |
-| Commitlint | `commitlint.yml` | Commits `#<issue> <tipo>:` + título PR = rama |
-| Branch Lint | `branch-lint.yml` | Rama `Tipo/123-desc` |
-| Auto Assign | `auto-assign.yml` | Reviewer `sh4dow18` + assignee + labels/form-factor del issue |
+| Check | Workflow | What it does |
+| ----- | -------- | ------------ |
+| CI | `ci.yml` | `assembleDevDebug` + `connectedDevDebugAndroidTest` (tolerant without emulator) + `lintDevDebug` |
+| Commitlint | `commitlint.yml` | Commits `#<issue> <type>:` + PR title = branch |
+| Branch Lint | `branch-lint.yml` | Branch `Type/123-desc` |
+| Auto Assign | `auto-assign.yml` | Reviewer `sh4dow18` + assignee + issue labels/form-factor |
 
-El PR no se mergea si algún check requerido falla.
+The PR is not merged if any required check fails.
 
-### 2. Revisión de código
+### 2. Code review
 
-Al menos **1 aprobación**. El reviewer verifica calidad, convenciones
-(`kotlin-format-android`/`compose-structure`), paridad phone/TV y ausencia de regresiones.
+At least **1 approval**. The reviewer verifies quality, conventions
+(`kotlin-format-android`/`compose-structure`), phone/TV parity and absence of regressions.
 
 ---
 
-## Observaciones del PR
+## PR observations
 
-Cuando haya puntos que corregir, el reviewer deja **un solo comentario general** con el formato estándar. No observaciones dispersas ni solo inline.
+When there are points to fix, the reviewer leaves **a single general comment** in the standard format. No scattered or inline-only observations.
 
-### Formato obligatorio
+### Required format
 
 ```markdown
-# Observaciones (DD de Mes del YYYY HH:MMam/pm)
-Durante la revisión de los cambios realizados en esta Pull Request se identificaron los siguientes puntos que se deben atender.
+# Observations (DD Month YYYY HH:MMam/pm)
+During the review of the changes made in this Pull Request, the following points that must be addressed were identified.
 
-## [Ubicación / Feature / Pantalla]
+## [Location / Feature / Screen]
 
-### [Categoría]
+### [Category]
 
-- [Descripción: qué se encontró, qué problema genera y qué se espera.]
+- [Description: what was found, what problem it causes and what is expected.]
 
-## Matriz phone/TV
+## Phone/TV matrix
 
-| Caso | Phone | TV | Notas |
+| Case | Phone | TV | Notes |
 | ---- | ----- | -- | ----- |
-| Descargar con WiFi | ✅ PASS | ✅ PASS | ... |
-| Foco D-pad en player | N/A | ❌ FAIL: el foco se pierde en Controles | Ver nota 1 |
-| Overscan TvDownloads | N/A | ✅ PASS | ... |
+| Download over Wi-Fi | ✅ PASS | ✅ PASS | ... |
+| D-pad focus in player | N/A | ❌ FAIL: focus is lost in Controls | See note 1 |
+| Overscan DownloadsTvScreen | N/A | ✅ PASS | ... |
 ```
 
-Categorías más comunes: Funcionalidad, TV-Foco, Overscan/Diseño TV, Arquitectura
-(`presentation → domain ← data`), Reglas de Negocio, Código, Performance, Traducciones.
+Most common categories: Functionality, TV-Focus, Overscan/TV Design, Architecture
+(`presentation → domain ← data`), Business Rules, Code, Performance, Translations.
 
-### Reglas
+### Rules
 
-1. Una observación por bullet, con los 3 elementos (encontrado → problema → esperado).
-2. Ser específico: pantalla, pasos, captura o criterio que falla.
-3. La **matriz phone/TV** es obligatoria si el PR toca UI.
-4. Si no hay observaciones, no se deja el comentario: se aprueba directo.
-5. Si hay observaciones, no se aprueba hasta re-validarlas (nuevo encabezado con fecha/hora).
+1. One observation per bullet, with the 3 elements (found → problem → expected).
+2. Be specific: screen, steps, screenshot or criterion that fails.
+3. The **phone/TV matrix** is required if the PR touches UI.
+4. If there are no observations, the comment is not left: approve directly.
+5. If there are observations, do not approve until they are re-validated (new header with date/time).
 
 ---
 
-## Mergear un PR
+## Merge a PR
 
-Método recomendado: **Squash and Merge** (historial limpio) → eliminar la rama:
+Recommended method: **Squash and Merge** (clean history) → delete the branch:
 
 ```bash
 git checkout develop
@@ -168,21 +168,21 @@ git branch -d Feature/123-player-offline-downloads
 
 ---
 
-## Tamaño del PR
+## PR size
 
-| Tamaño | Líneas | Ejemplo |
-| ------ | ------ | ------- |
-| Pequeño | 1-100 | Fix de foco TV |
-| Mediano | 100-500 | Feature con gemela phone/TV |
-| Grande | 500+ | Refactor de nav graph (evitar; dividir) |
+| Size | Lines | Example |
+| ---- | ----- | ------- |
+| Small | 1-100 | TV focus fix |
+| Medium | 100-500 | Feature with phone/TV twin |
+| Large | 500+ | Nav graph refactor (avoid; split) |
 
 ---
 
-## Errores comunes
+## Common mistakes
 
-| Error | Solución |
-| ----- | -------- |
-| PR contra rama incorrecta | Cerrar y reabrir contra `develop` |
-| Falta sección Phone vs TV | Completarla con screenshots reales |
-| Solo evidencia phone | Probar en emulador TV y adjuntar foco/overscan |
-| Conflictos | Rebase con develop y push |
+| Mistake | Fix |
+| ------- | --- |
+| PR against wrong branch | Close and reopen against `develop` |
+| Missing Phone vs TV section | Complete it with real screenshots |
+| Phone evidence only | Test on TV emulator and attach focus/overscan |
+| Conflicts | Rebase with develop and push |

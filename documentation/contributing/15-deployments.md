@@ -1,3 +1,3 @@
 # Deployments
 
-> bundleRelease y Play tracks. Ver play-store-release.
+> bundleProdRelease and Play tracks. See play-store-release.

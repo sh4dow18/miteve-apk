@@ -1,54 +1,54 @@
-# Requisitos
+# Requirements
 
-> Herramientas, versiones y configuraciones necesarias para trabajar en MiTeVe-APK nativa.
-
----
-
-## Herramientas obligatorias
-
-| Herramienta | Versión mínima | Propósito |
-| ----------- | -------------- | --------- |
-| Android Studio | Ladybug o superior | IDE principal (phone + TV) |
-| JDK | 17 | Compilar con AGP 8.9.1 (`sourceCompatibility JavaVersion.VERSION_1_8`, toolchain 17 en CI) |
-| Android SDK | API 36 (compileSdk 36, build-tools 36.0.0) | Compilación (`compileSdkVersion 36`) |
-| Git | Última versión | Control de versiones |
+> Tools, versions and configurations needed to work on native MiTeVe-APK.
 
 ---
 
-## Emuladores obligatorios
+## Required tools
 
-Necesitas **ambos** perfiles, porque cada PR exige evidencia phone + TV:
-
-| Perfil | Configuración sugerida | Para qué |
-| ------ | ---------------------- | -------- |
-| Phone | Pixel 6, API 35, Play Store | `MobileActivity`, touch, PiP, descargas |
-| TV | Android TV 1080p, API 35 | `TvActivity` LEANBACK, D-pad, foco, overscan |
-
-Crear ambos desde Device Manager antes del primer build.
+| Tool | Minimum version | Purpose |
+| ---- | --------------- | ------- |
+| Android Studio | Ladybug or higher | Main IDE (phone + TV) |
+| JDK | 17 | Build with AGP 8.9.1 (`sourceCompatibility JavaVersion.VERSION_17`, `jvmToolchain(17)` in `app/build.gradle.kts`) |
+| Android SDK | API 36 (compileSdk 36, build-tools 36.0.0) | Build (`compileSdk = 36`) |
+| Git | Latest version | Version control |
 
 ---
 
-## Herramientas recomendadas
+## Required emulators
 
-| Herramienta | Propósito |
-| ----------- | --------- |
-| **Figma** | Mockups phone + TV (cada feature trae ambas variantes) |
-| **Postman** | Probar `BuildConfig.API_HOST` (backend new-api) |
-| **OpenCode** | Agente IA para desarrollo |
-| GitKraken / GitHub Desktop | Git gráfico |
+You need **both** profiles, because every PR requires phone + TV evidence:
 
----
+| Profile | Suggested configuration | Used for |
+| ------- | ----------------------- | -------- |
+| Phone | Pixel 6, API 35, Play Store | `MobileActivity`, touch, PiP, downloads |
+| TV | Android TV 1080p, API 35 | `TvActivity` LEANBACK, D-pad, focus, overscan |
 
-## Permisos en el repositorio
-
-| Rol | Permisos |
-| --- | -------- |
-| **Programador** | Clonar, push, crear PRs, aprobar PRs, issues, gestión de ramas |
-| **Administrador** | Todo lo anterior + settings, branch protection, colaboradores |
+Create both from Device Manager before the first build.
 
 ---
 
-## Configuración de Git
+## Recommended tools
+
+| Tool | Purpose |
+| ---- | ------- |
+| **Figma** | Phone + TV mockups (every feature ships both variants) |
+| **Postman** | Test `BuildConfig.API_HOST` (new-api backend) |
+| **OpenCode** | AI agent for development |
+| GitKraken / GitHub Desktop | Graphical Git |
+
+---
+
+## Repository permissions
+
+| Role | Permissions |
+| ---- | ----------- |
+| **Developer** | Clone, push, create PRs, approve PRs, issues, branch management |
+| **Administrator** | Everything above + settings, branch protection, collaborators |
+
+---
+
+## Git configuration
 
 ```bash
 git --version
@@ -58,12 +58,12 @@ git config user.email "tu.email@ejemplo.com"
 
 ---
 
-## Verificación de entorno
+## Environment verification
 
-- [ ] Android Studio instalado con SDK API 36
-- [ ] JDK 17 activo (`java -version`)
-- [ ] Emulador phone creado
-- [ ] Emulador TV (Leanback) creado
-- [ ] `local.properties` con `sdk.dir` y datos de keystore (ver [Primeros Pasos](02-getting-started.md))
-- [ ] Acceso al repo `sh4dow18/miteve-apk` en GitHub
-- [ ] Git configurado con tu identidad
+- [ ] Android Studio installed with SDK API 36
+- [ ] JDK 17 active (`java -version`)
+- [ ] Phone emulator created
+- [ ] TV emulator (Leanback) created
+- [ ] `local.properties` with `sdk.dir` and keystore data (see [Getting Started](02-getting-started.md))
+- [ ] Access to the `sh4dow18/miteve-apk` repo on GitHub
+- [ ] Git configured with your identity

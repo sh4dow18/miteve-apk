@@ -1,53 +1,53 @@
-# Control de Versiones
+# Versioning
 
-> Cómo gestionar `versionCode`/`versionName` en MiTeVe-APK, en sync con miteve-web y miteve-api.
+> How to manage `versionCode`/`versionName` in MiTeVe-APK, in sync with miteve-web and miteve-api.
 
 ---
 
-## Dónde vive la versión
+## Where the version lives
 
-| Campo | Archivo | Ejemplo |
-| ----- | ------- | ------- |
-| `versionCode` | `app/build.gradle` (`defaultConfig`) | `12` (siempre incremental) |
-| `versionName` | `app/build.gradle` (`defaultConfig`) | `"1.2.0"` (SemVer) |
+| Field | File | Example |
+| ----- | ---- | ------- |
+| `versionCode` | `app/build.gradle.kts` (`defaultConfig`) | `2` (always incremental) |
+| `versionName` | `app/build.gradle.kts` (`defaultConfig`) | `"1.0.0"` (SemVer) |
 
-```gradle
+```kotlin
 defaultConfig {
-    versionCode 12
-    versionName "1.2.0"
+    versionCode = 2
+    versionName = "1.0.0"
 }
 ```
 
 ---
 
-## Reglas de sync (ver `version-tag`)
+## Sync rules (see `version-tag`)
 
-1. `versionName` de la APK = misma `X.Y.Z` que `package.json` (miteve-web) y la versión del backend (miteve-api/new-api).
-2. `versionCode` **solo sube** (Play Store rechaza versionCodes repetidos o menores).
-3. Cambiar versión **solo** en ramas `release/*` o `hotfix/*`, nunca en un Feature.
-4. El tag se crea **solo desde GitHub UI** al publicar el release (`vX.Y.Z`), nunca local.
+1. APK `versionName` = same `X.Y.Z` as `package.json` (miteve-web) and the backend version (miteve-api/new-api).
+2. `versionCode` **only goes up** (Play Store rejects repeated or lower versionCodes).
+3. Change the version **only** in `release/*` or `hotfix/*` branches, never in a Feature.
+4. The tag is created **only from the GitHub UI** when publishing the release (`vX.Y.Z`), never locally.
 
-| Cambio | versionName | versionCode | Rama |
-| ------ | ----------- | ----------- | ---- |
-| Fix | `1.2.0` → `1.2.1` | `12` → `13` | `hotfix/1.2.1-...` |
-| Feature | `1.2.1` → `1.3.0` | `13` → `14` | `release/1.3.0` |
-| Breaking | `1.3.0` → `2.0.0` | `14` → `15` | `release/2.0.0` |
+| Change | versionName | versionCode | Branch |
+| ------ | ----------- | ----------- | ------ |
+| Fix | `1.0.0` → `1.0.1` | `2` → `3` | `hotfix/1.0.1-...` |
+| Feature | `1.0.1` → `1.1.0` | `3` → `4` | `release/1.1.0` |
+| Breaking | `1.1.0` → `2.0.0` | `4` → `5` | `release/2.0.0` |
 
 ---
 
-## Verificación
+## Verification
 
 ```bash
 ./gradlew app:assembleProdRelease
-# El AAB/APK generado debe reportar el versionCode/versionName nuevos
+# The generated AAB/APK must report the new versionCode/versionName
 ```
 
 ---
 
-## Errores comunes
+## Common errors
 
-| Error | Solución |
+| Error | Solution |
 | ----- | -------- |
-| Play rechaza la subida (`version code already used`) | Subir `versionCode` (+1) |
-| `versionName` no coincide con web/api | Alinear las 3 antes del release |
-| Tag creado local | Borrarlo y crearlo solo en GitHub UI al hacer el release |
+| Play rejects the upload (`version code already used`) | Bump `versionCode` (+1) |
+| `versionName` does not match web/api | Align all 3 before the release |
+| Tag created locally | Delete it and create it only in GitHub UI when making the release |
