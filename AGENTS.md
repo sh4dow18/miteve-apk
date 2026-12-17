@@ -21,13 +21,13 @@ Kotlin + Compose + Compose TV, single APK dual launcher (phone/TV). Flavors `dev
 
 - `kotlin-format-android` (ktfmt) + `compose-structure` (route-state-viewmodel-content, `UiState`+`Intent`); theming `compose-theming` (Material3 dark `#141414`, centralized tokens); TV with `compose-tv-pattern` (visible focus, full D-pad, overscan).
 - Mandatory parity: every phone Screen has a TV twin (or justification per `parity-phone-tv`); each PR includes a `Phone vs TV` section with screenshots + focus.
-- Errors via `Result<T>` + `ErrorHandler` with Snackbar (`error-handling-android`); visible text localizable; code and commits in English.
+- Errors via `Result<T>` + `ErrorHandler` with Snackbar (`error-handling-android`); visible text localizable; code, commits and PRs (title + body) in English.
 
 ## Git guardrails (CI blocks on violation)
 
 - Branch from `develop`: `Tipo/<issue>-short-description`, types `Feature|Fix|Refactor|Docs` (capitalized). Exempt: `main`, `develop`, `release/*`, `hotfix/*`.
 - Commit: `#<issue> <type>: <desc>` in lowercase English, types `feat|fix|refactor|docs|style|test|chore`. The `#` must match the branch; `Docs/*` only accepts `docs:`.
-- PR: title = exact branch name (`release/*`/`hotfix/*` PRs: `vX.Y.Z`); base `develop`; complete template + `Phone vs TV` (Mobile PASS + TV PASS with focus + command). Merges: `develop` 1 approval, `main`/`release/*` 2. Auto reviewer: `sh4dow18`.
+- PR: title = exact branch name (`release/*`/`hotfix/*` PRs: `vX.Y.Z`); base `develop`; complete template + `Phone vs TV` (Mobile PASS + TV PASS with focus + command); body in English at process level (what process/product capability changes and how it is verified, not a code dump). Merges: `develop` 1 approval, `main`/`release/*` 2. Auto reviewer: `sh4dow18`.
 
 ## Do-not-touch rules
 
