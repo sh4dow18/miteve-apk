@@ -1,5 +1,7 @@
 package app.miteve.presentation.feature.downloads
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
@@ -7,8 +9,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -16,6 +20,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -54,7 +60,9 @@ import androidx.tv.material3.FilterChip
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Text
-import app.miteve.core.ui.components.MiteveLoadingTv
+import app.miteve.core.ui.components.ListRowsSkeleton
+import app.miteve.core.ui.components.SkeletonBox
+import app.miteve.core.ui.components.SkeletonPulse
 import app.miteve.core.ui.theme.BackgroundDark
 import app.miteve.core.ui.theme.Gray400
 import app.miteve.core.ui.theme.OnBackgroundDark
@@ -85,102 +93,138 @@ fun DownloadsTvScreen(
     LaunchedEffect(Unit) {
         focusRequester.requestFocus()
     }
-    when {
-        state.isLoading -> MiteveLoadingTv()
-        state.items.isEmpty() -> Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .tvSafeArea()
-                .focusRequester(focusRequester),
-        ) {
-            DownloadsHeaderTv()
-            state.storage?.let {
-                QuotaLineTv(
-                    storage = it,
-                    onQuota = { viewModel.onIntent(DownloadsIntent.QuotaOpen) },
-                    onQuotaSelect = { viewModel.onIntent(DownloadsIntent.QuotaSelect(it)) },
-                    onQuotaDismiss = { viewModel.onIntent(DownloadsIntent.QuotaDismiss) },
-                    showQuota = state.showQuotaDialog,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            }
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-            ) {
-                Box(
-                    contentAlignment = Alignment.Center,
+    Crossfade(
+        targetState = state.isLoading,
+        animationSpec = tween(150),
+        label = "skeleton-downloads-tv",
+    ) { loading ->
+        if (loading) {
+            DownloadsTvSkeleton()
+        } else {
+            when {
+                state.items.isEmpty() -> Column(
                     modifier = Modifier
-                        .size(72.dp)
-                        .clip(CircleShape)
-                        .background(SurfaceVariantDark),
+                        .fillMaxSize()
+                        .tvSafeArea()
+                        .focusRequester(focusRequester),
                 ) {
-                    Icon(
-                        imageVector = Icons.Filled.Download,
-                        contentDescription = null,
-                        tint = Gray400,
-                        modifier = Modifier.size(32.dp),
-                    )
+                    DownloadsHeaderTv()
+                    state.storage?.let {
+                        QuotaLineTv(
+                            storage = it,
+                            onQuota = { viewModel.onIntent(DownloadsIntent.QuotaOpen) },
+                            onQuotaSelect = { viewModel.onIntent(DownloadsIntent.QuotaSelect(it)) },
+                            onQuotaDismiss = { viewModel.onIntent(DownloadsIntent.QuotaDismiss) },
+                            showQuota = state.showQuotaDialog,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(72.dp)
+                                .clip(CircleShape)
+                                .background(SurfaceVariantDark),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Download,
+                                contentDescription = null,
+                                tint = Gray400,
+                                modifier = Modifier.size(32.dp),
+                            )
+                        }
+                        Text(
+                            text = "No tienes descargas todavía",
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontWeight = FontWeight.SemiBold,
+                            ),
+                            color = OnBackgroundDark,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = 16.dp),
+                        )
+                        Text(
+                            text = "Descarga películas o episodios desde su página de detalle para verlos sin conexión.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Gray400,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = 8.dp, start = 48.dp, end = 48.dp),
+                        )
+                    }
                 }
-                Text(
-                    text = "No tienes descargas todavía",
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontWeight = FontWeight.SemiBold,
-                    ),
-                    color = OnBackgroundDark,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 16.dp),
-                )
-                Text(
-                    text = "Descarga películas o episodios desde su página de detalle para verlos sin conexión.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Gray400,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 8.dp, start = 48.dp, end = 48.dp),
-                )
+                else -> LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .tvSafeArea()
+                        .focusRequester(focusRequester),
+                ) {
+                    item(key = "header") {
+                        DownloadsHeaderTv()
+                    }
+                    state.storage?.let {
+                        item(key = "storage") {
+                            QuotaLineTv(
+                                storage = it,
+                                onQuota = { viewModel.onIntent(DownloadsIntent.QuotaOpen) },
+                                onQuotaSelect = { viewModel.onIntent(DownloadsIntent.QuotaSelect(it)) },
+                                onQuotaDismiss = { viewModel.onIntent(DownloadsIntent.QuotaDismiss) },
+                                showQuota = state.showQuotaDialog,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
+                        }
+                    }
+                    items(state.items, key = { it.key }) { item ->
+                        DownloadCardTv(
+                            item = item,
+                            onPlay = {
+                                onNavigate(
+                                    if (item.seasonNumber > 0 && item.episodeNumber > 0) {
+                                        playerRoute(item.contentId, item.seasonNumber, item.episodeNumber, offline = true)
+                                    } else {
+                                        playerRoute(item.contentId, offline = true)
+                                    },
+                                )
+                            },
+                            onRemove = { viewModel.onIntent(DownloadsIntent.Remove(item.key)) },
+                            onPause = { viewModel.onIntent(DownloadsIntent.Pause(item.key)) },
+                            onResume = { viewModel.onIntent(DownloadsIntent.Resume(item.key)) },
+                        )
+                    }
+                }
             }
         }
-        else -> LazyColumn(
+    }
+}
+
+@Composable
+private fun DownloadsTvSkeleton() {
+    // Skeleton: cabecera de cuota y filas de descargas mientras carga en TV.
+    SkeletonPulse {
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .tvSafeArea()
-                .focusRequester(focusRequester),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
         ) {
-            item(key = "header") {
-                DownloadsHeaderTv()
-            }
-            state.storage?.let {
-                item(key = "storage") {
-                    QuotaLineTv(
-                        storage = it,
-                        onQuota = { viewModel.onIntent(DownloadsIntent.QuotaOpen) },
-                        onQuotaSelect = { viewModel.onIntent(DownloadsIntent.QuotaSelect(it)) },
-                        onQuotaDismiss = { viewModel.onIntent(DownloadsIntent.QuotaDismiss) },
-                        showQuota = state.showQuotaDialog,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
-                }
-            }
-            items(state.items, key = { it.key }) { item ->
-                DownloadCardTv(
-                    item = item,
-                    onPlay = {
-                        onNavigate(
-                            if (item.seasonNumber > 0 && item.episodeNumber > 0) {
-                                playerRoute(item.contentId, item.seasonNumber, item.episodeNumber, offline = true)
-                            } else {
-                                playerRoute(item.contentId, offline = true)
-                            },
-                        )
-                    },
-                    onRemove = { viewModel.onIntent(DownloadsIntent.Remove(item.key)) },
-                    onPause = { viewModel.onIntent(DownloadsIntent.Pause(item.key)) },
-                    onResume = { viewModel.onIntent(DownloadsIntent.Resume(item.key)) },
-                )
-            }
+            SkeletonBox(modifier = Modifier.width(180.dp).height(20.dp), cornerRadius = 6.dp)
+            Spacer(Modifier.height(12.dp))
+            SkeletonBox(modifier = Modifier.fillMaxWidth().height(8.dp), cornerRadius = 4.dp)
+            Spacer(Modifier.height(8.dp))
+            SkeletonBox(modifier = Modifier.width(140.dp).height(12.dp), cornerRadius = 6.dp)
+            Spacer(Modifier.height(20.dp))
+            ListRowsSkeleton(
+                count = 5,
+                rowHeight = 80.dp,
+                thumbSize = 63.dp,
+                showProgress = true,
+            )
         }
     }
 }

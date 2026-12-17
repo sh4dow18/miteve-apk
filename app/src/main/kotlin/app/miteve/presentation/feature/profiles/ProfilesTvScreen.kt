@@ -1,5 +1,7 @@
 package app.miteve.presentation.feature.profiles
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -9,11 +11,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -48,9 +53,11 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.OutlinedButtonDefaults
 import androidx.tv.material3.Text
+import app.miteve.core.ui.components.AvatarRowSkeleton
 import app.miteve.core.ui.components.MiteveEmptyTv
 import app.miteve.core.ui.components.MiteveErrorTv
-import app.miteve.core.ui.components.MiteveLoadingTv
+import app.miteve.core.ui.components.SkeletonBox
+import app.miteve.core.ui.components.SkeletonPulse
 import app.miteve.core.ui.theme.AccentRed
 import app.miteve.core.ui.theme.BackgroundDark
 import app.miteve.core.ui.theme.CtaGradientColors
@@ -94,125 +101,149 @@ fun ProfilesTvScreen(
             focusRequester.requestFocus()
         }
     }
-    when {
-        state.isLoading -> MiteveLoadingTv()
-        errorMessage != null && state.profiles.isEmpty() -> MiteveErrorTv(
-            message = errorMessage,
-            onRetry = { viewModel.onIntent(ProfilesIntent.Retry) },
-            focusRequester = focusRequester,
-        )
-        else -> Column(
+    Crossfade(
+        targetState = state.isLoading,
+        animationSpec = tween(150),
+        label = "skeleton-profiles-tv",
+    ) { loading ->
+        when {
+            loading -> ProfilesTvSkeleton()
+            errorMessage != null && state.profiles.isEmpty() -> MiteveErrorTv(
+                message = errorMessage,
+                onRetry = { viewModel.onIntent(ProfilesIntent.Retry) },
+                focusRequester = focusRequester,
+            )
+            else -> Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .tvSafeArea(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Text(
+                    text = "¿Quién está viendo?",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = OnBackgroundDark,
+                    modifier = Modifier.padding(vertical = TvDimens.sectionTitleVertical),
+                )
+                if (state.profiles.isEmpty()) {
+                    MiteveEmptyTv(message = "Sin perfiles")
+                }
+                // Fila horizontal centrada estilo web: avatares cuadrados con
+                // degradado rojo, iniciales centradas y nombre DEBAJO.
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(
+                        TvDimens.cardSpacing,
+                        Alignment.CenterHorizontally,
+                    ),
+                    contentPadding = PaddingValues(bottom = TvDimens.cardSpacing),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    itemsIndexed(state.profiles, key = { _, it -> it.id }) { index, profile ->
+                        ProfileAvatarTv(
+                            name = profile.name,
+                            avatarUrl = profile.avatar,
+                            placeholder = profile.name.take(2).uppercase(),
+                            onClick = { viewModel.onIntent(ProfilesIntent.Select(profile)) },
+                            focusRequester = if (index == 0) focusRequester else null,
+                        )
+                    }
+                    if (state.profiles.size < 5) {
+                        item(key = "add") {
+                            ProfileAvatarTv(
+                                name = "Agregar",
+                                avatarUrl = null,
+                                placeholder = "+",
+                                onClick = { viewModel.onIntent(ProfilesIntent.OpenDialog) },
+                            )
+                        }
+                    }
+                }
+                if (state.showDialog) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(vertical = 12.dp),
+                    ) {
+                        Text(
+                            text = "Nuevo perfil",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = OnBackgroundDark,
+                        )
+                        OutlinedTextField(
+                            value = state.newName,
+                            onValueChange = { viewModel.onIntent(ProfilesIntent.NameChange(it)) },
+                            label = { PhoneText(text = "Nombre") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = SearchFieldBackground,
+                                unfocusedContainerColor = SearchFieldBackground,
+                                focusedBorderColor = AccentRed,
+                                unfocusedBorderColor = AccentRed.copy(alpha = 0.6f),
+                                focusedTextColor = OnBackgroundDark,
+                                unfocusedTextColor = OnBackgroundDark,
+                                cursorColor = OnBackgroundDark,
+                                focusedLabelColor = Gray400,
+                                unfocusedLabelColor = Gray400,
+                            ),
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(top = 8.dp),
+                        ) {
+                            Button(
+                                onClick = { viewModel.onIntent(ProfilesIntent.Create) },
+                                colors = ButtonDefaults.colors(
+                                    containerColor = AccentRed,
+                                    contentColor = OnBackgroundDark,
+                                    focusedContainerColor = OnBackgroundDark,
+                                    focusedContentColor = BackgroundDark,
+                                ),
+                                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+                                modifier = Modifier.heightIn(min = 52.dp),
+                            ) {
+                                Text(
+                                    text = "Crear",
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = { viewModel.onIntent(ProfilesIntent.CloseDialog) },
+                                colors = OutlinedButtonDefaults.colors(
+                                    contentColor = OnBackgroundDark,
+                                    focusedContentColor = BackgroundDark,
+                                ),
+                                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+                                modifier = Modifier.heightIn(min = 52.dp),
+                            ) {
+                                Text(
+                                    text = "Cancelar",
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProfilesTvSkeleton() {
+    // Skeleton: título y fila de avatares mientras cargan los perfiles en TV.
+    SkeletonPulse {
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .tvSafeArea(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Text(
-                text = "¿Quién está viendo?",
-                style = MaterialTheme.typography.headlineMedium,
-                color = OnBackgroundDark,
-                modifier = Modifier.padding(vertical = TvDimens.sectionTitleVertical),
-            )
-            if (state.profiles.isEmpty()) {
-                MiteveEmptyTv(message = "Sin perfiles")
-            }
-            // Fila horizontal centrada estilo web: avatares cuadrados con
-            // degradado rojo, iniciales centradas y nombre DEBAJO.
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(
-                    TvDimens.cardSpacing,
-                    Alignment.CenterHorizontally,
-                ),
-                contentPadding = PaddingValues(bottom = TvDimens.cardSpacing),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                itemsIndexed(state.profiles, key = { _, it -> it.id }) { index, profile ->
-                    ProfileAvatarTv(
-                        name = profile.name,
-                        avatarUrl = profile.avatar,
-                        placeholder = profile.name.take(2).uppercase(),
-                        onClick = { viewModel.onIntent(ProfilesIntent.Select(profile)) },
-                        focusRequester = if (index == 0) focusRequester else null,
-                    )
-                }
-                if (state.profiles.size < 5) {
-                    item(key = "add") {
-                        ProfileAvatarTv(
-                            name = "Agregar",
-                            avatarUrl = null,
-                            placeholder = "+",
-                            onClick = { viewModel.onIntent(ProfilesIntent.OpenDialog) },
-                        )
-                    }
-                }
-            }
-            if (state.showDialog) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.padding(vertical = 12.dp),
-                ) {
-                    Text(
-                        text = "Nuevo perfil",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = OnBackgroundDark,
-                    )
-                    OutlinedTextField(
-                        value = state.newName,
-                        onValueChange = { viewModel.onIntent(ProfilesIntent.NameChange(it)) },
-                        label = { PhoneText(text = "Nombre") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = SearchFieldBackground,
-                            unfocusedContainerColor = SearchFieldBackground,
-                            focusedBorderColor = AccentRed,
-                            unfocusedBorderColor = AccentRed.copy(alpha = 0.6f),
-                            focusedTextColor = OnBackgroundDark,
-                            unfocusedTextColor = OnBackgroundDark,
-                            cursorColor = OnBackgroundDark,
-                            focusedLabelColor = Gray400,
-                            unfocusedLabelColor = Gray400,
-                        ),
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.padding(top = 8.dp),
-                    ) {
-                        Button(
-                            onClick = { viewModel.onIntent(ProfilesIntent.Create) },
-                            colors = ButtonDefaults.colors(
-                                containerColor = AccentRed,
-                                contentColor = OnBackgroundDark,
-                                focusedContainerColor = OnBackgroundDark,
-                                focusedContentColor = BackgroundDark,
-                            ),
-                            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
-                            modifier = Modifier.heightIn(min = 52.dp),
-                        ) {
-                            Text(
-                                text = "Crear",
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                        }
-                        OutlinedButton(
-                            onClick = { viewModel.onIntent(ProfilesIntent.CloseDialog) },
-                            colors = OutlinedButtonDefaults.colors(
-                                contentColor = OnBackgroundDark,
-                                focusedContentColor = BackgroundDark,
-                            ),
-                            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
-                            modifier = Modifier.heightIn(min = 52.dp),
-                        ) {
-                            Text(
-                                text = "Cancelar",
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                        }
-                    }
-                }
-            }
+            SkeletonBox(modifier = Modifier.width(220.dp).height(26.dp), cornerRadius = 6.dp)
+            Spacer(Modifier.height(28.dp))
+            AvatarRowSkeleton(avatarSize = 160.dp, count = 3)
         }
     }
 }

@@ -1,11 +1,19 @@
 package app.miteve.presentation.feature.movies
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -16,9 +24,11 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.miteve.core.ui.components.HeroSkeleton
 import app.miteve.core.ui.components.MiteveEmptyTv
 import app.miteve.core.ui.components.MiteveErrorTv
-import app.miteve.core.ui.components.MiteveLoadingTv
+import app.miteve.core.ui.components.RowCardsSkeleton
+import app.miteve.core.ui.components.SkeletonPulse
 import app.miteve.core.ui.theme.TvDimens
 import app.miteve.core.ui.theme.TvMiteveTheme
 import app.miteve.presentation.components.ContentRowTv
@@ -68,39 +78,78 @@ private fun MoviesTvContent(
     focusRequester: FocusRequester,
     heroFocus: FocusRequester,
 ) {
-    when {
-        state.isLoading -> MiteveLoadingTv()
-        state.message != null && state.containers.isEmpty() -> MiteveErrorTv(
-            message = state.message,
-            onRetry = { onIntent(MoviesIntent.Retry) },
-            focusRequester = focusRequester,
-        )
-        state.containers.isEmpty() -> MiteveEmptyTv(message = "No hay películas por ahora")
-        else -> LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .focusRequester(focusRequester),
-            // Mismo marco que Home: hero full-bleed, inset overscan por fila.
-            contentPadding = PaddingValues(bottom = TvDimens.safeAreaVertical),
-        ) {
-            state.hero?.let { hero ->
-                item(key = "hero") {
-                    HeroSectionTv(
-                        content = hero,
-                        onPlay = { onPlay(hero.id) },
-                        onDetail = { onDetail(hero.id) },
-                        focusRequester = heroFocus,
+    Crossfade(
+        targetState = state.isLoading,
+        animationSpec = tween(150),
+        label = "skeleton-movies-tv",
+    ) { loading ->
+        if (loading) {
+            // Skeleton mientras carga; Crossfade revela el contenido.
+            SkeletonPulse {
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    HeroSkeleton(
+                        backdropHeight = TvDimens.heroHeight,
+                        showActions = true,
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    RowCardsSkeleton(
+                        cardWidth = TvDimens.cardWidth,
+                        cardHeight = 180.dp,
+                        modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal),
+                    )
+                    Spacer(Modifier.height(TvDimens.rowSpacing))
+                    RowCardsSkeleton(
+                        cardWidth = TvDimens.cardWidth,
+                        cardHeight = 180.dp,
+                        modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal),
+                    )
+                    Spacer(Modifier.height(TvDimens.rowSpacing))
+                    RowCardsSkeleton(
+                        cardWidth = TvDimens.cardWidth,
+                        cardHeight = 180.dp,
+                        modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal),
                     )
                 }
             }
-            items(state.containers, key = { it.id }) { container ->
-                ContentRowTv(
-                    title = container.name,
-                    items = container.items,
-                    onItemClick = { onDetail(it) },
-                    modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal)
-                        .offset(y = -TvDimens.heroRowOverlap),
+        } else {
+            when {
+                state.message != null && state.containers.isEmpty() -> MiteveErrorTv(
+                    message = state.message,
+                    onRetry = { onIntent(MoviesIntent.Retry) },
+                    focusRequester = focusRequester,
                 )
+                state.containers.isEmpty() -> MiteveEmptyTv(message = "No hay películas por ahora")
+                else -> LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .focusRequester(focusRequester),
+                    // Mismo marco que Home: hero full-bleed, inset overscan por fila.
+                    contentPadding = PaddingValues(bottom = TvDimens.safeAreaVertical),
+                ) {
+                    state.hero?.let { hero ->
+                        item(key = "hero") {
+                            HeroSectionTv(
+                                content = hero,
+                                onPlay = { onPlay(hero.id) },
+                                onDetail = { onDetail(hero.id) },
+                                focusRequester = heroFocus,
+                            )
+                        }
+                    }
+                    items(state.containers, key = { it.id }) { container ->
+                        ContentRowTv(
+                            title = container.name,
+                            items = container.items,
+                            onItemClick = { onDetail(it) },
+                            modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal)
+                                .offset(y = -TvDimens.heroRowOverlap),
+                        )
+                    }
+                }
             }
         }
     }

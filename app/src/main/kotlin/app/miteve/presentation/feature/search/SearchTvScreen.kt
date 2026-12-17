@@ -36,14 +36,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.FilterChip
 import androidx.tv.material3.FilterChipDefaults
+import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text as TvText
 import app.miteve.core.ui.components.MiteveEmptyTv
 import app.miteve.core.ui.components.MiteveErrorTv
-import app.miteve.core.ui.components.MiteveLoadingTv
+import app.miteve.core.ui.components.RowCardsSkeleton
+import app.miteve.core.ui.components.SkeletonPulse
 import app.miteve.core.ui.theme.AccentRed
 import app.miteve.core.ui.theme.Gray400
 import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.theme.SearchFieldBackground
+import app.miteve.core.ui.theme.TvDimens
 import app.miteve.core.ui.tv.tvSafeArea
 import app.miteve.presentation.components.ContentRowTv
 import app.miteve.presentation.navigation.detailRoute
@@ -122,7 +125,12 @@ private fun SearchTvContent(
                 }
             },
     ) {
-        TvText(text = "Buscar")
+        // Título visible como en mobile (el Text TV sin color salía negro).
+        TvText(
+            text = "Buscar",
+            style = MaterialTheme.typography.titleLarge,
+            color = OnBackgroundDark,
+        )
         // Form web: alto 56dp, borde rojo, fondo #061534. El borde rojo
         // también es el indicador de foco (1dp tenue → 2dp pleno).
         OutlinedTextField(
@@ -173,8 +181,23 @@ private fun SearchTvContent(
                 }
             }
         }
+        // El VM no marca isLoading en la carga inicial (géneros + recomendaciones/
+        // tendencias); sin datos aún y sin interacción se trata como carga.
+        val initialLoading = !state.hasSubmitted && state.selectedGenre == null &&
+            state.defaultItems.isEmpty() && state.results.isEmpty() && state.message == null
         when {
-            state.isLoading -> MiteveLoadingTv()
+            // Carga: skeleton de fila con las mismas cards TV que el slider.
+            state.isLoading || initialLoading -> SkeletonPulse {
+                RowCardsSkeleton(
+                    cardWidth = TvDimens.cardWidth,
+                    cardHeight = TvDimens.cardWidth * 1.5f,
+                    spacing = TvDimens.cardSpacing,
+                    titleWidth = 180.dp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = TvDimens.cardSpacing),
+                )
+            }
             errorMessage != null && state.selectedGenre != null && state.genreItems.isEmpty() -> MiteveErrorTv(
                 message = errorMessage,
                 onRetry = { onIntent(SearchIntent.Retry) },

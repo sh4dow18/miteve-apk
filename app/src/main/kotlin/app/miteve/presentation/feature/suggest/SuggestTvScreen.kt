@@ -2,6 +2,7 @@ package app.miteve.presentation.feature.suggest
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -44,13 +45,15 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import app.miteve.core.ui.components.MiteveEmptyTv
 import app.miteve.core.ui.components.MiteveErrorTv
-import app.miteve.core.ui.components.MiteveLoadingTv
+import app.miteve.core.ui.components.RowCardsSkeleton
+import app.miteve.core.ui.components.SkeletonPulse
 import app.miteve.core.ui.theme.AccentRed
 import app.miteve.core.ui.theme.BackgroundDark
 import app.miteve.core.ui.theme.Gray400
 import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.theme.SearchFieldBackground
 import app.miteve.core.ui.theme.SurfaceVariantDark
+import app.miteve.core.ui.theme.TvDimens
 import app.miteve.core.ui.tv.tvSafeArea
 import app.miteve.domain.model.TmdbTitle
 import app.miteve.presentation.components.ContentRowTv
@@ -238,7 +241,24 @@ private fun SuggestTvContent(
         }
         if (state.query.trim().length >= 3) {
             if (state.searching) {
-                item { MiteveLoadingTv() }
+                // Carga: skeleton de la fila "Resultados" con las cards TV de ContentRowTv.
+                item {
+                    SkeletonPulse {
+                        RowCardsSkeleton(
+                            cardWidth = TvDimens.cardWidth,
+                            cardHeight = TvDimens.cardWidth * 1.5f,
+                            spacing = TvDimens.cardSpacing,
+                            titleWidth = 180.dp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(
+                                    start = TvDimens.cardSpacing,
+                                    end = TvDimens.cardSpacing,
+                                    top = 16.dp,
+                                ),
+                        )
+                    }
+                }
             } else if (state.searchResults.isEmpty()) {
                 item { MiteveEmptyTv(message = "Sin resultados en TMDB") }
             } else {
@@ -264,7 +284,31 @@ private fun SuggestTvContent(
             }
         } else {
             if (state.rowsLoading) {
-                item { MiteveLoadingTv() }
+                // Carga: skeleton de sliders por género con las cards TV de ContentRowTv.
+                item {
+                    SkeletonPulse {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(
+                                    start = TvDimens.cardSpacing,
+                                    end = TvDimens.cardSpacing,
+                                    top = 16.dp,
+                                ),
+                            verticalArrangement = Arrangement.spacedBy(TvDimens.rowSpacing),
+                        ) {
+                            repeat(3) {
+                                RowCardsSkeleton(
+                                    cardWidth = TvDimens.cardWidth,
+                                    cardHeight = TvDimens.cardWidth * 1.5f,
+                                    spacing = TvDimens.cardSpacing,
+                                    titleWidth = 180.dp,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                        }
+                    }
+                }
             } else if (state.rowsError != null && state.rows.isEmpty()) {
                 item {
                     MiteveErrorTv(message = state.rowsError, onRetry = { onIntent(SuggestIntent.RetryRows) })

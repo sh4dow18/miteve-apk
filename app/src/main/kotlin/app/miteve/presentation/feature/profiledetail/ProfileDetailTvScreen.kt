@@ -1,5 +1,7 @@
 package app.miteve.presentation.feature.profiledetail
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
@@ -8,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,7 +18,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
@@ -50,13 +56,18 @@ import androidx.tv.material3.OutlinedButtonDefaults
 import androidx.tv.material3.Text
 import app.miteve.core.ui.components.MiteveEmptyTv
 import app.miteve.core.ui.components.MiteveErrorTv
-import app.miteve.core.ui.components.MiteveLoadingTv
+import app.miteve.core.ui.components.RowCardsSkeleton
+import app.miteve.core.ui.components.SkeletonBox
+import app.miteve.core.ui.components.SkeletonCircle
+import app.miteve.core.ui.components.SkeletonPulse
+import app.miteve.core.ui.components.ToggleRowsSkeleton
 import app.miteve.core.ui.theme.AccentRed
 import app.miteve.core.ui.theme.AccentRedDark
 import app.miteve.core.ui.theme.BackgroundDark
 import app.miteve.core.ui.theme.Gray400
 import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.theme.SurfaceVariantDark
+import app.miteve.core.ui.theme.TvDimens
 import app.miteve.core.ui.tv.tvSafeArea
 import app.miteve.domain.model.Content
 import app.miteve.domain.model.PrefField
@@ -87,188 +98,230 @@ fun ProfileDetailTvScreen(
     LaunchedEffect(Unit) {
         focusRequester.requestFocus()
     }
-    when {
-        state.isLoading -> MiteveLoadingTv()
-        loadError != null && state.history.isEmpty() && state.profileName == null ->
-            MiteveErrorTv(
-                message = loadError,
-                onRetry = { viewModel.onIntent(ProfileDetailIntent.Retry) },
-                focusRequester = focusRequester,
-            )
-        else -> LazyColumn(
+    Crossfade(
+        targetState = state.isLoading,
+        animationSpec = tween(150),
+        label = "skeleton-profile-detail-tv",
+    ) { loading ->
+        when {
+            loading -> ProfileDetailTvSkeleton()
+            loadError != null && state.history.isEmpty() && state.profileName == null ->
+                MiteveErrorTv(
+                    message = loadError,
+                    onRetry = { viewModel.onIntent(ProfileDetailIntent.Retry) },
+                    focusRequester = focusRequester,
+                )
+            else -> LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .tvSafeArea()
+                    .focusRequester(focusRequester),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+            ) {
+                item(key = "header") {
+                    ProfileHeroTv(
+                        name = state.profileName ?: "Perfil",
+                        avatarUrl = null,
+                        badgeVisible = state.isCurrentProfile,
+                        subtitle = if (state.isCurrentProfile) {
+                            "Perfil seleccionado actualmente"
+                        } else {
+                            "Perfil"
+                        },
+                    )
+                }
+                item(key = "info") {
+                    TvSectionCard(title = "Información del perfil") {
+                        ProfileInfoRowTv(
+                            label = "Nombre del perfil",
+                            value = state.profileName ?: "Perfil",
+                            onEdit = if (state.isCurrentProfile && !editing) {
+                                {
+                                    viewModel.onIntent(ProfileDetailIntent.EditName)
+                                    editing = true
+                                }
+                            } else {
+                                null
+                            },
+                            // Cambiar perfil en el mismo row del nombre (no en
+                            // ACCIONES ni separado): navegación directa al switch.
+                            onSwitchProfile = { onNavigate(ROUTE_SWITCH) },
+                        )
+                        if (editing) {
+                            androidx.compose.material3.OutlinedTextField(
+                                value = state.nameDraft,
+                                onValueChange = { viewModel.onIntent(ProfileDetailIntent.NameChange(it)) },
+                                label = { androidx.compose.material3.Text(text = "Nombre del perfil") },
+                                singleLine = true,
+                                shape = RoundedCornerShape(12.dp),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedContainerColor = BackgroundDark,
+                                    unfocusedContainerColor = BackgroundDark,
+                                    focusedBorderColor = AccentRed,
+                                    unfocusedBorderColor = AccentRed.copy(alpha = 0.6f),
+                                    focusedTextColor = OnBackgroundDark,
+                                    unfocusedTextColor = OnBackgroundDark,
+                                    cursorColor = OnBackgroundDark,
+                                    focusedLabelColor = Gray400,
+                                    unfocusedLabelColor = Gray400,
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 8.dp),
+                            )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.padding(top = 8.dp),
+                            ) {
+                                Button(
+                                    onClick = {
+                                        viewModel.onIntent(ProfileDetailIntent.SaveName)
+                                        editing = false
+                                    },
+                                    colors = ButtonDefaults.colors(
+                                        containerColor = AccentRed,
+                                        contentColor = OnBackgroundDark,
+                                        focusedContainerColor = OnBackgroundDark,
+                                        focusedContentColor = BackgroundDark,
+                                    ),
+                                ) {
+                                    Text(text = if (state.savingName) "Guardando…" else "Guardar")
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        viewModel.onIntent(ProfileDetailIntent.DismissDialog)
+                                        editing = false
+                                    },
+                                    colors = OutlinedButtonDefaults.colors(
+                                        containerColor = Color.Transparent,
+                                        contentColor = OnBackgroundDark,
+                                        focusedContainerColor = OnBackgroundDark,
+                                        focusedContentColor = BackgroundDark,
+                                    ),
+                                ) {
+                                    Text(text = "Cancelar")
+                                }
+                            }
+                        }
+                        state.message?.let {
+                            Text(
+                                text = it,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.padding(top = 8.dp),
+                            )
+                        }
+                    }
+                }
+                item(key = "settings") {
+                    TvSectionCard(title = "Configuración del perfil") {
+                        // Los 5 ajustes de la web, del perfil mostrado (no del de la
+                        // sesión): persisten en DataStore vía ProfilePrefs. Cableado:
+                        // calidad/subs/recomendaciones/autoskip; adulto persiste a la
+                        // espera de marca del backend.
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            TvSettingRowTv(
+                                title = "Saltar automáticamente intros y resúmenes",
+                                subtitle = "El reproductor TV salta sin pedir confirmación",
+                                checked = state.prefs.autoSkip,
+                                onToggle = { viewModel.onIntent(ProfileDetailIntent.TogglePref(PrefField.AUTO_SKIP)) },
+                            )
+                            TvSettingRowTv(
+                                title = "Calidad reducida por defecto (SD)",
+                                subtitle = "El reproductor inicia en la variante de menor calidad",
+                                checked = state.prefs.lowQualitySd,
+                                onToggle = { viewModel.onIntent(ProfileDetailIntent.TogglePref(PrefField.LOW_QUALITY_SD)) },
+                            )
+                            TvSettingRowTv(
+                                title = "Subtítulos desactivados por defecto",
+                                subtitle = "El reproductor inicia sin subtítulos",
+                                checked = state.prefs.subtitlesOff,
+                                onToggle = { viewModel.onIntent(ProfileDetailIntent.TogglePref(PrefField.SUBTITLES_OFF)) },
+                            )
+                            TvSettingRowTv(
+                                title = "Perfil adulto",
+                                subtitle = "Permitir contenido para adultos (pendiente de marca del backend)",
+                                checked = state.prefs.adultProfile,
+                                onToggle = { viewModel.onIntent(ProfileDetailIntent.TogglePref(PrefField.ADULT_PROFILE)) },
+                            )
+                            TvSettingRowTv(
+                                title = "Recomendaciones personalizadas",
+                                subtitle = "Muestra recomendados según tu historial en el inicio",
+                                checked = state.prefs.personalizedRecs,
+                                onToggle = { viewModel.onIntent(ProfileDetailIntent.TogglePref(PrefField.PERSONALIZED_RECS)) },
+                            )
+                            TvSettingRowTv(
+                                title = "Compartir datos de diagnóstico",
+                                subtitle = "Ayuda a mejorar Miteve con datos anónimos de uso",
+                                checked = state.analyticsEnabled,
+                                onToggle = { viewModel.onIntent(ProfileDetailIntent.ToggleAnalytics) },
+                            )
+                        }
+                    }
+                }
+                item(key = "history") {
+                    if (state.history.isEmpty()) {
+                        TvSectionCard(title = "Historial de visualización") {
+                            MiteveEmptyTv(message = "No hay contenido en el historial.")
+                        }
+                    } else {
+                        // Slider horizontal con el mismo componente de filas del resto
+                        // de páginas; el caption viaja en timeLabelFor de cada card.
+                        ContentRowTv(
+                            title = "Historial de visualización (${state.history.size})",
+                            items = state.history.map {
+                                Content(id = it.contentId, title = it.title, cover = it.cover)
+                            },
+                            onItemClick = { onNavigate(detailRoute(it)) },
+                            timeLabelFor = { content ->
+                                state.history.find { it.contentId == content.id }?.let { entry ->
+                                    buildString {
+                                        append(if (entry.viewCount == 1) "1 vez" else "${entry.viewCount} veces")
+                                        formatHistoryDate(entry.viewedAt).takeIf { it.isNotBlank() }?.let {
+                                            append(" • $it")
+                                        }
+                                    }
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProfileDetailTvSkeleton() {
+    // Skeleton: héroe, secciones de ajustes e historial mientras carga en TV.
+    SkeletonPulse {
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .tvSafeArea()
-                .focusRequester(focusRequester),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
         ) {
-            item(key = "header") {
-                ProfileHeroTv(
-                    name = state.profileName ?: "Perfil",
-                    avatarUrl = null,
-                    badgeVisible = state.isCurrentProfile,
-                    subtitle = if (state.isCurrentProfile) {
-                        "Perfil seleccionado actualmente"
-                    } else {
-                        "Perfil"
-                    },
-                )
-            }
-            item(key = "info") {
-                TvSectionCard(title = "Información del perfil") {
-                    ProfileInfoRowTv(
-                        label = "Nombre del perfil",
-                        value = state.profileName ?: "Perfil",
-                        onEdit = if (state.isCurrentProfile && !editing) {
-                            {
-                                viewModel.onIntent(ProfileDetailIntent.EditName)
-                                editing = true
-                            }
-                        } else {
-                            null
-                        },
-                        // Cambiar perfil en el mismo row del nombre (no en
-                        // ACCIONES ni separado): navegación directa al switch.
-                        onSwitchProfile = { onNavigate(ROUTE_SWITCH) },
-                    )
-                    if (editing) {
-                        androidx.compose.material3.OutlinedTextField(
-                            value = state.nameDraft,
-                            onValueChange = { viewModel.onIntent(ProfileDetailIntent.NameChange(it)) },
-                            label = { androidx.compose.material3.Text(text = "Nombre del perfil") },
-                            singleLine = true,
-                            shape = RoundedCornerShape(12.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedContainerColor = BackgroundDark,
-                                unfocusedContainerColor = BackgroundDark,
-                                focusedBorderColor = AccentRed,
-                                unfocusedBorderColor = AccentRed.copy(alpha = 0.6f),
-                                focusedTextColor = OnBackgroundDark,
-                                unfocusedTextColor = OnBackgroundDark,
-                                cursorColor = OnBackgroundDark,
-                                focusedLabelColor = Gray400,
-                                unfocusedLabelColor = Gray400,
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 8.dp),
-                        )
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.padding(top = 8.dp),
-                        ) {
-                            Button(
-                                onClick = {
-                                    viewModel.onIntent(ProfileDetailIntent.SaveName)
-                                    editing = false
-                                },
-                                colors = ButtonDefaults.colors(
-                                    containerColor = AccentRed,
-                                    contentColor = OnBackgroundDark,
-                                    focusedContainerColor = OnBackgroundDark,
-                                    focusedContentColor = BackgroundDark,
-                                ),
-                            ) {
-                                Text(text = if (state.savingName) "Guardando…" else "Guardar")
-                            }
-                            OutlinedButton(
-                                onClick = {
-                                    viewModel.onIntent(ProfileDetailIntent.DismissDialog)
-                                    editing = false
-                                },
-                                colors = OutlinedButtonDefaults.colors(
-                                    containerColor = Color.Transparent,
-                                    contentColor = OnBackgroundDark,
-                                    focusedContainerColor = OnBackgroundDark,
-                                    focusedContentColor = BackgroundDark,
-                                ),
-                            ) {
-                                Text(text = "Cancelar")
-                            }
-                        }
-                    }
-                    state.message?.let {
-                        Text(
-                            text = it,
-                            color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.padding(top = 8.dp),
-                        )
-                    }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SkeletonCircle(size = 112.dp)
+                Spacer(Modifier.width(16.dp))
+                Column {
+                    SkeletonBox(modifier = Modifier.width(180.dp).height(20.dp), cornerRadius = 6.dp)
+                    Spacer(Modifier.height(8.dp))
+                    SkeletonBox(modifier = Modifier.width(120.dp).height(14.dp), cornerRadius = 6.dp)
                 }
             }
-            item(key = "settings") {
-                TvSectionCard(title = "Configuración del perfil") {
-                    // Los 5 ajustes de la web, del perfil mostrado (no del de la
-                    // sesión): persisten en DataStore vía ProfilePrefs. Cableado:
-                    // calidad/subs/recomendaciones/autoskip; adulto persiste a la
-                    // espera de marca del backend.
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        TvSettingRowTv(
-                            title = "Saltar automáticamente intros y resúmenes",
-                            subtitle = "El reproductor TV salta sin pedir confirmación",
-                            checked = state.prefs.autoSkip,
-                            onToggle = { viewModel.onIntent(ProfileDetailIntent.TogglePref(PrefField.AUTO_SKIP)) },
-                        )
-                        TvSettingRowTv(
-                            title = "Calidad reducida por defecto (SD)",
-                            subtitle = "El reproductor inicia en la variante de menor calidad",
-                            checked = state.prefs.lowQualitySd,
-                            onToggle = { viewModel.onIntent(ProfileDetailIntent.TogglePref(PrefField.LOW_QUALITY_SD)) },
-                        )
-                        TvSettingRowTv(
-                            title = "Subtítulos desactivados por defecto",
-                            subtitle = "El reproductor inicia sin subtítulos",
-                            checked = state.prefs.subtitlesOff,
-                            onToggle = { viewModel.onIntent(ProfileDetailIntent.TogglePref(PrefField.SUBTITLES_OFF)) },
-                        )
-                        TvSettingRowTv(
-                            title = "Perfil adulto",
-                            subtitle = "Permitir contenido para adultos (pendiente de marca del backend)",
-                            checked = state.prefs.adultProfile,
-                            onToggle = { viewModel.onIntent(ProfileDetailIntent.TogglePref(PrefField.ADULT_PROFILE)) },
-                        )
-                        TvSettingRowTv(
-                            title = "Recomendaciones personalizadas",
-                            subtitle = "Muestra recomendados según tu historial en el inicio",
-                            checked = state.prefs.personalizedRecs,
-                            onToggle = { viewModel.onIntent(ProfileDetailIntent.TogglePref(PrefField.PERSONALIZED_RECS)) },
-                        )
-                        TvSettingRowTv(
-                            title = "Compartir datos de diagnóstico",
-                            subtitle = "Ayuda a mejorar Miteve con datos anónimos de uso",
-                            checked = state.analyticsEnabled,
-                            onToggle = { viewModel.onIntent(ProfileDetailIntent.ToggleAnalytics) },
-                        )
-                    }
-                }
-            }
-            item(key = "history") {
-                if (state.history.isEmpty()) {
-                    TvSectionCard(title = "Historial de visualización") {
-                        MiteveEmptyTv(message = "No hay contenido en el historial.")
-                    }
-                } else {
-                    // Slider horizontal con el mismo componente de filas del resto
-                    // de páginas; el caption viaja en timeLabelFor de cada card.
-                    ContentRowTv(
-                        title = "Historial de visualización (${state.history.size})",
-                        items = state.history.map {
-                            Content(id = it.contentId, title = it.title, cover = it.cover)
-                        },
-                        onItemClick = { onNavigate(detailRoute(it)) },
-                        timeLabelFor = { content ->
-                            state.history.find { it.contentId == content.id }?.let { entry ->
-                                buildString {
-                                    append(if (entry.viewCount == 1) "1 vez" else "${entry.viewCount} veces")
-                                    formatHistoryDate(entry.viewedAt).takeIf { it.isNotBlank() }?.let {
-                                        append(" • $it")
-                                    }
-                                }
-                            }
-                        },
-                    )
-                }
-            }
+            Spacer(Modifier.height(24.dp))
+            SkeletonBox(modifier = Modifier.width(140.dp).height(18.dp), cornerRadius = 6.dp)
+            Spacer(Modifier.height(12.dp))
+            ToggleRowsSkeleton(count = 3)
+            Spacer(Modifier.height(24.dp))
+            SkeletonBox(modifier = Modifier.width(140.dp).height(18.dp), cornerRadius = 6.dp)
+            Spacer(Modifier.height(12.dp))
+            RowCardsSkeleton(
+                cardWidth = TvDimens.cardWidth,
+                cardHeight = 180.dp,
+                spacing = TvDimens.cardSpacing,
+            )
         }
     }
 }

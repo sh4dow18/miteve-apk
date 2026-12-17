@@ -25,8 +25,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.miteve.core.ui.components.MiteveEmpty
 import app.miteve.core.ui.components.MiteveError
-import app.miteve.core.ui.components.MiteveLoading
 import app.miteve.core.ui.components.MiteveSelectChip
+import app.miteve.core.ui.components.PosterGridSkeleton
+import app.miteve.core.ui.components.SkeletonPulse
 import app.miteve.core.ui.theme.MiteveMobileTypography
 import app.miteve.core.ui.theme.MiteveTheme
 import app.miteve.presentation.components.ContentCard
@@ -77,7 +78,19 @@ private fun GenreContent(
             }
         }
         when {
-            state.isLoading -> MiteveLoading()
+            // Carga: skeleton con la misma rejilla que el contenido.
+            state.isLoading -> {
+                val skeletonModifier = Modifier.weight(1f)
+                SkeletonPulse {
+                    PosterGridSkeleton(
+                        columns = 2,
+                        rows = 4,
+                        cardHeight = 240.dp,
+                        spacing = 12.dp,
+                        modifier = skeletonModifier,
+                    )
+                }
+            }
             state.message != null && state.items.isEmpty() &&
                 state.selectedGenreId != null -> MiteveError(
                 message = state.message,

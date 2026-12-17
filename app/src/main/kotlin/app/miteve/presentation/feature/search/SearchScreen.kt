@@ -26,8 +26,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.miteve.core.ui.components.MiteveEmpty
 import app.miteve.core.ui.components.MiteveError
-import app.miteve.core.ui.components.MiteveLoading
 import app.miteve.core.ui.components.MiteveSelectChip
+import app.miteve.core.ui.components.PosterGridSkeleton
+import app.miteve.core.ui.components.SkeletonPulse
 import app.miteve.core.ui.theme.MiteveMobileTypography
 import app.miteve.core.ui.theme.MiteveTheme
 import app.miteve.presentation.components.ContentCard
@@ -101,8 +102,26 @@ private fun SearchContent(
             text = state.resultLabel,
             modifier = Modifier.padding(vertical = 8.dp),
         )
+        // El VM no marca isLoading en la carga inicial (géneros + recomendaciones/
+        // tendencias); sin datos aún y sin interacción se trata como carga.
+        val initialLoading = !state.hasSubmitted && state.selectedGenre == null &&
+            state.defaultItems.isEmpty() && state.results.isEmpty() && state.message == null
         when {
-            state.isLoading -> MiteveLoading()
+            // Carga: skeleton con la misma rejilla que los resultados.
+            state.isLoading || initialLoading -> {
+                val skeletonModifier = Modifier
+                    .weight(1f)
+                    .padding(top = 8.dp)
+                SkeletonPulse {
+                    PosterGridSkeleton(
+                        columns = 2,
+                        rows = 4,
+                        cardHeight = 240.dp,
+                        spacing = 12.dp,
+                        modifier = skeletonModifier,
+                    )
+                }
+            }
             state.message != null && state.selectedGenre != null && state.genreItems.isEmpty() -> MiteveError(
                 message = state.message,
                 onRetry = { onIntent(SearchIntent.Retry) },

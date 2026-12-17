@@ -1,5 +1,7 @@
 package app.miteve.presentation.feature.profiles
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -7,10 +9,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,11 +40,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.miteve.core.ui.components.AvatarRowSkeleton
 import app.miteve.core.ui.components.MiteveEmpty
 import app.miteve.core.ui.components.MiteveError
-import app.miteve.core.ui.components.MiteveLoading
 import app.miteve.core.ui.components.MitevePrimaryButton
 import app.miteve.core.ui.components.MiteveSecondaryButton
+import app.miteve.core.ui.components.SkeletonBox
+import app.miteve.core.ui.components.SkeletonPulse
 import app.miteve.core.ui.theme.AccentRed
 import app.miteve.core.ui.theme.BackgroundDark
 import app.miteve.core.ui.theme.CtaGradientColors
@@ -81,98 +88,122 @@ private fun ProfilesContent(
     state: ProfilesUiState,
     onIntent: (ProfilesIntent) -> Unit,
 ) {
-    when {
-        state.isLoading -> MiteveLoading()
-        state.message != null && state.profiles.isEmpty() -> MiteveError(
-            message = state.message,
-            onRetry = { onIntent(ProfilesIntent.Retry) },
-        )
-        else -> Column(
+    Crossfade(
+        targetState = state.isLoading,
+        animationSpec = tween(150),
+        label = "skeleton-profiles",
+    ) { loading ->
+        when {
+            loading -> ProfilesSkeleton()
+            state.message != null && state.profiles.isEmpty() -> MiteveError(
+                message = state.message,
+                onRetry = { onIntent(ProfilesIntent.Retry) },
+            )
+            else -> Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Text(
+                    text = "¿Quién está viendo?",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = OnBackgroundDark,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(vertical = 12.dp),
+                )
+                if (state.profiles.isEmpty()) {
+                    MiteveEmpty(message = "Sin perfiles")
+                }
+                // Rejilla centrada: todas las cards en pantalla, sin slider.
+                // Máx. 5 perfiles + Agregar (límite 5); 3 por fila.
+                FlowRow(
+                    maxItemsInEachRow = 3,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    state.profiles.forEach { profile ->
+                        ProfileAvatar(
+                            name = profile.name,
+                            avatarUrl = profile.avatar,
+                            placeholder = profile.name.take(2).uppercase(),
+                            onClick = { onIntent(ProfilesIntent.Select(profile)) },
+                        )
+                    }
+                    if (state.profiles.size < 5) {
+                        ProfileAvatar(
+                            name = "Agregar",
+                            avatarUrl = null,
+                            placeholder = "+",
+                            onClick = { onIntent(ProfilesIntent.OpenDialog) },
+                        )
+                    }
+                }
+                if (state.showDialog) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(vertical = 12.dp),
+                    ) {
+                        Text(
+                            text = "Nuevo perfil",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = OnBackgroundDark,
+                        )
+                        OutlinedTextField(
+                            value = state.newName,
+                            onValueChange = { onIntent(ProfilesIntent.NameChange(it)) },
+                            label = { Text(text = "Nombre") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = SearchFieldBackground,
+                                unfocusedContainerColor = SearchFieldBackground,
+                                focusedBorderColor = AccentRed,
+                                unfocusedBorderColor = AccentRed.copy(alpha = 0.6f),
+                                focusedTextColor = OnBackgroundDark,
+                                unfocusedTextColor = OnBackgroundDark,
+                                cursorColor = OnBackgroundDark,
+                                focusedLabelColor = Gray400,
+                                unfocusedLabelColor = Gray400,
+                            ),
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(top = 8.dp),
+                        ) {
+                            MitevePrimaryButton(
+                                text = "Crear",
+                                onClick = { onIntent(ProfilesIntent.Create) },
+                            )
+                            MiteveSecondaryButton(
+                                text = "Cancelar",
+                                onClick = { onIntent(ProfilesIntent.CloseDialog) },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProfilesSkeleton() {
+    // Skeleton: título y fila de avatares mientras cargan los perfiles.
+    SkeletonPulse {
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Text(
-                text = "¿Quién está viendo?",
-                style = MaterialTheme.typography.headlineMedium,
-                color = OnBackgroundDark,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(vertical = 12.dp),
-            )
-            if (state.profiles.isEmpty()) {
-                MiteveEmpty(message = "Sin perfiles")
-            }
-            // Rejilla centrada: todas las cards en pantalla, sin slider.
-            // Máx. 5 perfiles + Agregar (límite 5); 3 por fila.
-            FlowRow(
-                maxItemsInEachRow = 3,
-                horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                state.profiles.forEach { profile ->
-                    ProfileAvatar(
-                        name = profile.name,
-                        avatarUrl = profile.avatar,
-                        placeholder = profile.name.take(2).uppercase(),
-                        onClick = { onIntent(ProfilesIntent.Select(profile)) },
-                    )
-                }
-                if (state.profiles.size < 5) {
-                    ProfileAvatar(
-                        name = "Agregar",
-                        avatarUrl = null,
-                        placeholder = "+",
-                        onClick = { onIntent(ProfilesIntent.OpenDialog) },
-                    )
-                }
-            }
-            if (state.showDialog) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.padding(vertical = 12.dp),
-                ) {
-                    Text(
-                        text = "Nuevo perfil",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = OnBackgroundDark,
-                    )
-                    OutlinedTextField(
-                        value = state.newName,
-                        onValueChange = { onIntent(ProfilesIntent.NameChange(it)) },
-                        label = { Text(text = "Nombre") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = SearchFieldBackground,
-                            unfocusedContainerColor = SearchFieldBackground,
-                            focusedBorderColor = AccentRed,
-                            unfocusedBorderColor = AccentRed.copy(alpha = 0.6f),
-                            focusedTextColor = OnBackgroundDark,
-                            unfocusedTextColor = OnBackgroundDark,
-                            cursorColor = OnBackgroundDark,
-                            focusedLabelColor = Gray400,
-                            unfocusedLabelColor = Gray400,
-                        ),
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.padding(top = 8.dp),
-                    ) {
-                        MitevePrimaryButton(
-                            text = "Crear",
-                            onClick = { onIntent(ProfilesIntent.Create) },
-                        )
-                        MiteveSecondaryButton(
-                            text = "Cancelar",
-                            onClick = { onIntent(ProfilesIntent.CloseDialog) },
-                        )
-                    }
-                }
-            }
+            SkeletonBox(modifier = Modifier.width(220.dp).height(26.dp), cornerRadius = 6.dp)
+            Spacer(Modifier.height(28.dp))
+            AvatarRowSkeleton(avatarSize = 104.dp, count = 3)
         }
     }
 }

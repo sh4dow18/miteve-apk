@@ -1,15 +1,22 @@
 package app.miteve.presentation.feature.home
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -26,9 +33,11 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import app.miteve.core.ui.components.HeroSkeleton
 import app.miteve.core.ui.components.MiteveEmptyTv
 import app.miteve.core.ui.components.MiteveErrorTv
-import app.miteve.core.ui.components.MiteveLoadingTv
+import app.miteve.core.ui.components.RowCardsSkeleton
+import app.miteve.core.ui.components.SkeletonPulse
 import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.theme.TvDimens
 import app.miteve.core.ui.theme.TvMiteveTheme
@@ -106,137 +115,181 @@ private fun HomeTvContent(
     focusRequester: FocusRequester,
     heroFocus: FocusRequester,
 ) {
-    when {
-        state.isLoading -> MiteveLoadingTv()
-        state.message != null && state.recent.isEmpty() -> MiteveErrorTv(
-            message = state.message,
-            onRetry = { onIntent(HomeIntent.Retry) },
-            focusRequester = focusRequester,
-        )
-        state.recent.isEmpty() && state.comingSoon.isEmpty() -> MiteveEmptyTv(
-            message = "Nada para mostrar por ahora",
-        )
-        else -> LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .focusRequester(focusRequester),
-            // Sin tvSafeArea: el hero debe sangrar hasta arriba y hasta ambos
-            // bordes del área de contenido. El inset overscan vive en cada fila.
-            contentPadding = PaddingValues(bottom = TvDimens.safeAreaVertical),
-        ) {
-            state.hero?.let { hero ->
-                item(key = "hero") {
-                    HeroSectionTv(
-                        content = hero,
-                        onPlay = { onPlay(hero.id) },
-                        onDetail = { onOpenDetail(hero.id) },
-                        focusRequester = heroFocus,
+    Crossfade(
+        targetState = state.isLoading,
+        animationSpec = tween(150),
+        label = "skeleton-home-tv",
+    ) { loading ->
+        if (loading) {
+            // Skeleton mientras carga; Crossfade revela el contenido.
+            SkeletonPulse {
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    HeroSkeleton(
+                        backdropHeight = TvDimens.heroHeight,
+                        showActions = true,
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    RowCardsSkeleton(
+                        cardWidth = TvDimens.cardWidth,
+                        cardHeight = 180.dp,
+                        modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal),
+                    )
+                    Spacer(Modifier.height(TvDimens.rowSpacing))
+                    RowCardsSkeleton(
+                        cardWidth = TvDimens.cardWidth,
+                        cardHeight = 180.dp,
+                        modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal),
+                    )
+                    Spacer(Modifier.height(TvDimens.rowSpacing))
+                    RowCardsSkeleton(
+                        cardWidth = TvDimens.cardWidth,
+                        cardHeight = 180.dp,
+                        modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal),
                     )
                 }
             }
-            if (state.continueWatching.isNotEmpty()) {
-                item(key = "cw") {
-                    val cwMap = state.continueWatching.associateBy { it.content.id }
-                    ContentRowTv(
-                        title = "Continúa viendo",
-                        items = state.continueWatching.map { it.content.copy(progress = it.progress) },
-                        onItemClick = { id ->
-                            val entry = state.continueWatching.find { it.content.id == id }
-                            if (entry != null) {
-                                onPlay(entry.content.id)
-                            } else {
-                                onOpenDetail(id)
+        } else {
+            when {
+                state.message != null && state.recent.isEmpty() -> MiteveErrorTv(
+                    message = state.message,
+                    onRetry = { onIntent(HomeIntent.Retry) },
+                    focusRequester = focusRequester,
+                )
+                state.recent.isEmpty() && state.comingSoon.isEmpty() -> MiteveEmptyTv(
+                    message = "Nada para mostrar por ahora",
+                )
+                else -> LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .focusRequester(focusRequester),
+                    // Sin tvSafeArea: el hero debe sangrar hasta arriba y hasta ambos
+                    // bordes del área de contenido. El inset overscan vive en cada fila.
+                    contentPadding = PaddingValues(bottom = TvDimens.safeAreaVertical),
+                ) {
+                    state.hero?.let { hero ->
+                        item(key = "hero") {
+                            HeroSectionTv(
+                                content = hero,
+                                onPlay = { onPlay(hero.id) },
+                                onDetail = { onOpenDetail(hero.id) },
+                                focusRequester = heroFocus,
+                            )
+                        }
+                    }
+                    if (state.continueWatching.isNotEmpty()) {
+                        item(key = "cw") {
+                            val cwMap = remember(state.continueWatching) {
+                                state.continueWatching.associateBy { it.content.id }
                             }
-                        },
-                        timeLabelFor = { cwMap[it.id]?.timeLabel },
-                        modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal).offset(y = -TvDimens.heroRowOverlap),
-                    )
-                }
-            }
-            val topTen = state.trending.take(10)
-            if (topTen.isNotEmpty()) {
-                item(key = "topten") {
-                    Column(
-                        modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal).offset(y = -TvDimens.heroRowOverlap),
-                    ) {
-                        Text(
-                            text = "Tendencias",
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = OnBackgroundDark,
-                            modifier = Modifier.padding(vertical = TvDimens.sectionTitleVertical),
-                        )
-                        LazyRow(
-                            // Scroll inicial en índice 0: el foco entra por la card nº1.
-                            state = rememberLazyListState(),
-                            // Respiro en ambos bordes para que el anillo no se recorte.
-                            contentPadding = PaddingValues(
-                                start = TvDimens.cardSpacing,
-                                end = TvDimens.cardSpacing,
-                                top = TvDimens.focusRingPadding,
-                                bottom = TvDimens.focusRingPadding,
-                            ),
-                            horizontalArrangement = Arrangement.spacedBy(TvDimens.cardSpacing),
-                        ) {
-                            items(
-                                count = topTen.size,
-                                key = { index -> topTen[index].id },
-                            ) { index ->
-                                val item = topTen[index]
-                                TopTenCardTv(
-                                    rank = index + 1,
-                                    title = item.title,
-                                    artworkUrl = item.displayArtwork,
-                                    onClick = { onOpenDetail(item.id) },
+                            val cwItems = remember(state.continueWatching) {
+                                state.continueWatching.map { it.content.copy(progress = it.progress) }
+                            }
+                            ContentRowTv(
+                                title = "Continúa viendo",
+                                items = cwItems,
+                                onItemClick = { id ->
+                                    val entry = state.continueWatching.find { it.content.id == id }
+                                    if (entry != null) {
+                                        onPlay(entry.content.id)
+                                    } else {
+                                        onOpenDetail(id)
+                                    }
+                                },
+                                timeLabelFor = { cwMap[it.id]?.timeLabel },
+                                modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal).offset(y = -TvDimens.heroRowOverlap),
+                            )
+                        }
+                    }
+                    val topTen = state.trending.take(10)
+                    if (topTen.isNotEmpty()) {
+                        item(key = "topten") {
+                            Column(
+                                modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal).offset(y = -TvDimens.heroRowOverlap),
+                            ) {
+                                Text(
+                                    text = "Tendencias",
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    color = OnBackgroundDark,
+                                    modifier = Modifier.padding(vertical = TvDimens.sectionTitleVertical),
                                 )
+                                LazyRow(
+                                    // Scroll inicial en índice 0: el foco entra por la card nº1.
+                                    state = rememberLazyListState(),
+                                    // Respiro en ambos bordes para que el anillo no se recorte.
+                                    contentPadding = PaddingValues(
+                                        start = TvDimens.cardSpacing,
+                                        end = TvDimens.cardSpacing,
+                                        top = TvDimens.focusRingPadding,
+                                        bottom = TvDimens.focusRingPadding,
+                                    ),
+                                    horizontalArrangement = Arrangement.spacedBy(TvDimens.cardSpacing),
+                                ) {
+                                    items(
+                                        count = topTen.size,
+                                        key = { index -> topTen[index].id },
+                                    ) { index ->
+                                        val item = topTen[index]
+                                        TopTenCardTv(
+                                            rank = index + 1,
+                                            title = item.title,
+                                            artworkUrl = item.displayArtwork,
+                                            onClick = { onOpenDetail(item.id) },
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
-                }
-            }
-            if (state.personalizedRecs && state.recommendations.isNotEmpty()) {
-                item(key = "rec") {
-                    ContentRowTv(
-                        title = "Recomendado para ti",
-                        items = state.recommendations,
-                        onItemClick = onOpenDetail,
-                        modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal).offset(y = -TvDimens.heroRowOverlap),
-                    )
-                }
-            }
-            item(key = "recent") {
-                ContentRowTv(
-                    title = "Recien Agregados",
-                    items = state.recent,
-                    onItemClick = onOpenDetail,
-                    modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal).offset(y = -TvDimens.heroRowOverlap),
-                )
-            }
-            item(key = "coming") {
-                ContentRowTv(
-                    title = "Próximamente en Miteve",
-                    items = state.comingSoon,
-                    onItemClick = onOpenDetail,
-                    modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal).offset(y = -TvDimens.heroRowOverlap),
-                )
-            }
-            if (state.favorites.isNotEmpty()) {
-                item(key = "fav") {
-                    ContentRowTv(
-                        title = "Mis favoritos",
-                        items = state.favorites,
-                        onItemClick = onOpenDetail,
-                        modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal).offset(y = -TvDimens.heroRowOverlap),
-                    )
-                }
-            }
-            if (state.watchAgain.isNotEmpty()) {
-                item(key = "again") {
-                    ContentRowTv(
-                        title = "Vuelve a ver",
-                        items = state.watchAgain,
-                        onItemClick = onOpenDetail,
-                        modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal).offset(y = -TvDimens.heroRowOverlap),
-                    )
+                    if (state.personalizedRecs && state.recommendations.isNotEmpty()) {
+                        item(key = "rec") {
+                            ContentRowTv(
+                                title = "Recomendado para ti",
+                                items = state.recommendations,
+                                onItemClick = onOpenDetail,
+                                modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal).offset(y = -TvDimens.heroRowOverlap),
+                            )
+                        }
+                    }
+                    item(key = "recent") {
+                        ContentRowTv(
+                            title = "Recien Agregados",
+                            items = state.recent,
+                            onItemClick = onOpenDetail,
+                            modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal).offset(y = -TvDimens.heroRowOverlap),
+                        )
+                    }
+                    item(key = "coming") {
+                        ContentRowTv(
+                            title = "Próximamente en Miteve",
+                            items = state.comingSoon,
+                            onItemClick = onOpenDetail,
+                            modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal).offset(y = -TvDimens.heroRowOverlap),
+                        )
+                    }
+                    if (state.favorites.isNotEmpty()) {
+                        item(key = "fav") {
+                            ContentRowTv(
+                                title = "Mis favoritos",
+                                items = state.favorites,
+                                onItemClick = onOpenDetail,
+                                modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal).offset(y = -TvDimens.heroRowOverlap),
+                            )
+                        }
+                    }
+                    if (state.watchAgain.isNotEmpty()) {
+                        item(key = "again") {
+                            ContentRowTv(
+                                title = "Vuelve a ver",
+                                items = state.watchAgain,
+                                onItemClick = onOpenDetail,
+                                modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal).offset(y = -TvDimens.heroRowOverlap),
+                            )
+                        }
+                    }
                 }
             }
         }

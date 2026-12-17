@@ -30,7 +30,8 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import app.miteve.core.ui.components.MiteveEmptyTv
 import app.miteve.core.ui.components.MiteveErrorTv
-import app.miteve.core.ui.components.MiteveLoadingTv
+import app.miteve.core.ui.components.PosterGridSkeleton
+import app.miteve.core.ui.components.SkeletonPulse
 import app.miteve.core.ui.theme.AccentRed
 import app.miteve.core.ui.theme.OnBackgroundDark
 import app.miteve.core.ui.theme.SurfaceVariantDark
@@ -78,7 +79,19 @@ fun GenreTvScreen(
             }
         }
         when {
-            state.isLoading -> MiteveLoadingTv()
+            // Carga: skeleton con la misma rejilla TV que el contenido.
+            state.isLoading -> {
+                val skeletonModifier = Modifier.weight(1f)
+                SkeletonPulse {
+                    PosterGridSkeleton(
+                        columns = 3,
+                        rows = 4,
+                        cardHeight = TvDimens.cardWidth * 1.5f,
+                        spacing = TvDimens.cardSpacing,
+                        modifier = skeletonModifier,
+                    )
+                }
+            }
             errorMessage != null && state.items.isEmpty() &&
                 selectedId != null -> MiteveErrorTv(
                 message = errorMessage,

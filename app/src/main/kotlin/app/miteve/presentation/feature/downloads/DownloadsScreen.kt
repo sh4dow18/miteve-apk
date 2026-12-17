@@ -1,18 +1,24 @@
 package app.miteve.presentation.feature.downloads
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -36,12 +42,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.miteve.core.ui.components.ListRowsSkeleton
 import app.miteve.core.ui.components.MiteveCircleIconButton
 import app.miteve.core.ui.components.MiteveEmpty
-import app.miteve.core.ui.components.MiteveLoading
 import app.miteve.core.ui.components.MitevePrimaryButton
 import app.miteve.core.ui.components.MiteveSecondaryButton
 import app.miteve.core.ui.components.MiteveSelectChip
+import app.miteve.core.ui.components.SkeletonBox
+import app.miteve.core.ui.components.SkeletonPulse
 import app.miteve.core.ui.theme.Gray400
 import app.miteve.core.ui.theme.MiteveMobileTypography
 import app.miteve.core.ui.theme.MiteveTheme
@@ -93,92 +101,127 @@ private fun DownloadsContent(
     onIntent: (DownloadsIntent) -> Unit,
     onPlay: (Download) -> Unit,
 ) {
-    when {
-        state.isLoading -> MiteveLoading()
-        state.items.isEmpty() -> Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(24.dp),
-        ) {
-            DownloadsHeader()
-            state.storage?.let {
-                QuotaLine(
-                    storage = it,
-                    onQuota = { onIntent(DownloadsIntent.QuotaOpen) },
-                    onQuotaSelect = { onIntent(DownloadsIntent.QuotaSelect(it)) },
-                    onQuotaDismiss = { onIntent(DownloadsIntent.QuotaDismiss) },
-                    showQuota = state.showQuotaDialog,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            }
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-            ) {
-                Box(
-                    contentAlignment = Alignment.Center,
+    Crossfade(
+        targetState = state.isLoading,
+        animationSpec = tween(150),
+        label = "skeleton-downloads",
+    ) { loading ->
+        if (loading) {
+            DownloadsSkeleton()
+        } else {
+            when {
+                state.items.isEmpty() -> Column(
                     modifier = Modifier
-                        .size(72.dp)
-                        .clip(CircleShape)
-                        .background(SurfaceVariantDark),
+                        .fillMaxSize()
+                        .padding(24.dp),
                 ) {
-                    Icon(
-                        imageVector = Icons.Filled.Download,
-                        contentDescription = null,
-                        tint = Gray400,
-                        modifier = Modifier.size(32.dp),
-                    )
+                    DownloadsHeader()
+                    state.storage?.let {
+                        QuotaLine(
+                            storage = it,
+                            onQuota = { onIntent(DownloadsIntent.QuotaOpen) },
+                            onQuotaSelect = { onIntent(DownloadsIntent.QuotaSelect(it)) },
+                            onQuotaDismiss = { onIntent(DownloadsIntent.QuotaDismiss) },
+                            showQuota = state.showQuotaDialog,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(72.dp)
+                                .clip(CircleShape)
+                                .background(SurfaceVariantDark),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Download,
+                                contentDescription = null,
+                                tint = Gray400,
+                                modifier = Modifier.size(32.dp),
+                            )
+                        }
+                        Text(
+                            text = "No tienes descargas todavía",
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontWeight = FontWeight.SemiBold,
+                            ),
+                            color = OnBackgroundDark,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = 16.dp),
+                        )
+                        Text(
+                            text = "Descarga películas o episodios desde su página de detalle para verlos sin conexión.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Gray400,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
                 }
-                Text(
-                    text = "No tienes descargas todavía",
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontWeight = FontWeight.SemiBold,
-                    ),
-                    color = OnBackgroundDark,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 16.dp),
-                )
-                Text(
-                    text = "Descarga películas o episodios desde su página de detalle para verlos sin conexión.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Gray400,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
+                else -> LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    item(key = "header") {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            DownloadsHeader()
+                        }
+                    }
+                    state.storage?.let {
+                        item(key = "storage") {
+                            QuotaLine(
+                                storage = it,
+                                onQuota = { onIntent(DownloadsIntent.QuotaOpen) },
+                                onQuotaSelect = { onIntent(DownloadsIntent.QuotaSelect(it)) },
+                                onQuotaDismiss = { onIntent(DownloadsIntent.QuotaDismiss) },
+                                showQuota = state.showQuotaDialog,
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                            )
+                        }
+                    }
+                    items(state.items, key = { it.key }) { item ->
+                        DownloadCard(
+                            item = item,
+                            onPlay = { onPlay(item) },
+                            onRemove = { onIntent(DownloadsIntent.Remove(item.key)) },
+                            onPause = { onIntent(DownloadsIntent.Pause(item.key)) },
+                            onResume = { onIntent(DownloadsIntent.Resume(item.key)) },
+                        )
+                    }
+                }
             }
         }
-        else -> LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+    }
+}
+
+@Composable
+private fun DownloadsSkeleton() {
+    // Skeleton: cabecera de cuota y filas de descargas mientras carga.
+    SkeletonPulse {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
         ) {
-            item(key = "header") {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    DownloadsHeader()
-                }
-            }
-            state.storage?.let {
-                item(key = "storage") {
-                    QuotaLine(
-                        storage = it,
-                        onQuota = { onIntent(DownloadsIntent.QuotaOpen) },
-                        onQuotaSelect = { onIntent(DownloadsIntent.QuotaSelect(it)) },
-                        onQuotaDismiss = { onIntent(DownloadsIntent.QuotaDismiss) },
-                        showQuota = state.showQuotaDialog,
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                    )
-                }
-            }
-            items(state.items, key = { it.key }) { item ->
-                DownloadCard(
-                    item = item,
-                    onPlay = { onPlay(item) },
-                    onRemove = { onIntent(DownloadsIntent.Remove(item.key)) },
-                    onPause = { onIntent(DownloadsIntent.Pause(item.key)) },
-                    onResume = { onIntent(DownloadsIntent.Resume(item.key)) },
-                )
-            }
+            SkeletonBox(modifier = Modifier.width(180.dp).height(20.dp), cornerRadius = 6.dp)
+            Spacer(Modifier.height(12.dp))
+            SkeletonBox(modifier = Modifier.fillMaxWidth().height(8.dp), cornerRadius = 4.dp)
+            Spacer(Modifier.height(8.dp))
+            SkeletonBox(modifier = Modifier.width(140.dp).height(12.dp), cornerRadius = 6.dp)
+            Spacer(Modifier.height(20.dp))
+            ListRowsSkeleton(
+                count = 5,
+                rowHeight = 88.dp,
+                thumbSize = 63.dp,
+                showProgress = true,
+            )
         }
     }
 }

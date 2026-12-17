@@ -1,6 +1,7 @@
 package app.miteve.presentation.feature.suggest
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,10 +28,12 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.miteve.core.ui.components.MiteveEmpty
 import app.miteve.core.ui.components.MiteveError
-import app.miteve.core.ui.components.MiteveLoading
 import app.miteve.core.ui.components.MiteveSelectChip
+import app.miteve.core.ui.components.RowCardsSkeleton
+import app.miteve.core.ui.components.SkeletonPulse
 import app.miteve.core.ui.theme.AccentRed
 import app.miteve.core.ui.theme.Gray400
+import app.miteve.core.ui.theme.MiteveDimens
 import app.miteve.core.ui.theme.MiteveMobileTypography
 import app.miteve.core.ui.theme.MiteveTheme
 import app.miteve.core.ui.theme.OnBackgroundDark
@@ -149,7 +152,23 @@ private fun SuggestContent(
         }
         if (state.query.trim().length >= 3) {
             if (state.searching) {
-                item { MiteveLoading() }
+                // Carga: skeleton de la fila "Resultados" con las cards de ContentRow.
+                item {
+                    SkeletonPulse {
+                        RowCardsSkeleton(
+                            modifier = Modifier.padding(
+                                start = MiteveDimens.ScreenPaddingPhone,
+                                end = MiteveDimens.ScreenPaddingPhone,
+                                top = 20.dp,
+                                bottom = 8.dp,
+                            ),
+                            titleWidth = 150.dp,
+                            cardWidth = MiteveDimens.CardWidthPhone,
+                            cardHeight = 144.dp,
+                            spacing = 12.dp,
+                        )
+                    }
+                }
             } else if (state.searchResults.isEmpty()) {
                 item { MiteveEmpty(message = "Sin resultados en TMDB") }
             } else {
@@ -176,7 +195,28 @@ private fun SuggestContent(
             }
         } else {
             if (state.rowsLoading) {
-                item { MiteveLoading() }
+                // Carga: skeleton de sliders por género con las cards de ContentRow.
+                item {
+                    SkeletonPulse {
+                        Column(
+                            modifier = Modifier.padding(
+                                start = MiteveDimens.ScreenPaddingPhone,
+                                end = MiteveDimens.ScreenPaddingPhone,
+                                top = 20.dp,
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(20.dp),
+                        ) {
+                            repeat(3) {
+                                RowCardsSkeleton(
+                                    titleWidth = 150.dp,
+                                    cardWidth = MiteveDimens.CardWidthPhone,
+                                    cardHeight = 144.dp,
+                                    spacing = 12.dp,
+                                )
+                            }
+                        }
+                    }
+                }
             } else if (state.rowsError != null && state.rows.isEmpty()) {
                 item {
                     MiteveError(message = state.rowsError, onRetry = { onIntent(SuggestIntent.RetryRows) })
