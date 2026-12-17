@@ -24,7 +24,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.vercel.miteve.twa.R
+import app.miteve.R
 import app.miteve.core.ui.theme.Black60
 import app.miteve.core.ui.theme.Gray300
 import app.miteve.core.ui.theme.MiteveRed

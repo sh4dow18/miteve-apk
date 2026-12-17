@@ -18,7 +18,7 @@ import app.miteve.data.download.DownloadManagerHolder
 import app.miteve.data.download.DownloadTitleRegistry
 import app.miteve.presentation.MobileActivity
 import app.miteve.presentation.TvActivity
-import app.vercel.miteve.twa.R
+import app.miteve.R
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 

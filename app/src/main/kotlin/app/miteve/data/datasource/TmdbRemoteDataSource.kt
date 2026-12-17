@@ -4,7 +4,7 @@ import app.miteve.data.api.tmdb.TmdbApi
 import app.miteve.data.mapper.toDomain
 import app.miteve.domain.model.TmdbDetail
 import app.miteve.domain.model.TmdbTitle
-import app.vercel.miteve.twa.BuildConfig
+import app.miteve.BuildConfig
 import javax.inject.Inject
 
 class TmdbRemoteDataSource @Inject constructor(

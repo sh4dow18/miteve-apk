@@ -39,7 +39,7 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
-import app.vercel.miteve.twa.R
+import app.miteve.R
 import app.miteve.core.ui.theme.AccentRed
 import app.miteve.core.ui.theme.AccentRedDark
 import app.miteve.core.ui.theme.BackgroundBlack

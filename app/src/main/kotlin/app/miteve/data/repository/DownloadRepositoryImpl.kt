@@ -20,7 +20,7 @@ import app.miteve.domain.model.Download
 import app.miteve.domain.model.DOWNLOAD_QUALITY_SD
 import app.miteve.domain.model.DownloadStorage
 import app.miteve.domain.repository.DownloadRepository
-import app.vercel.miteve.twa.BuildConfig
+import app.miteve.BuildConfig
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map

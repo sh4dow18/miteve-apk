@@ -24,7 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.vercel.miteve.twa.R
+import app.miteve.R
 import app.miteve.core.ui.theme.Gray300
 import app.miteve.core.ui.theme.OnBackgroundDark
 import coil.compose.AsyncImage

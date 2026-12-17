@@ -30,7 +30,7 @@ import app.miteve.domain.usecase.GetNextEpisodeUseCase
 import app.miteve.domain.usecase.GetSeasonsUseCase
 import app.miteve.domain.usecase.GetServerProfilePrefsUseCase
 import app.miteve.domain.usecase.UpdateContinueWatchingTimeUseCase
-import app.vercel.miteve.twa.BuildConfig
+import app.miteve.BuildConfig
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job

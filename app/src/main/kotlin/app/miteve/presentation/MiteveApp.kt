@@ -47,7 +47,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import app.vercel.miteve.twa.BuildConfig
+import app.miteve.BuildConfig
 import app.miteve.core.ui.theme.BackgroundDark
 import app.miteve.presentation.components.MiteveBottomBar
 import app.miteve.presentation.components.MiteveMoreSheet

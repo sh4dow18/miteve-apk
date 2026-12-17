@@ -53,7 +53,7 @@ import app.miteve.core.ui.theme.MaintenanceTextGray
 import app.miteve.core.ui.theme.MaintenanceTrack
 import app.miteve.core.ui.theme.PrimaryBlue
 import app.miteve.core.ui.theme.PrimaryBlueDark
-import app.vercel.miteve.twa.R
+import app.miteve.R
 
 /** Glow radial 600px del fondo web: rgba(45,156,219,.07) → transparente. */
 @Composable

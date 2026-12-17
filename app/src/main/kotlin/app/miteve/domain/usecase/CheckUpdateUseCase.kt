@@ -3,7 +3,7 @@ package app.miteve.domain.usecase
 import app.miteve.domain.model.SemVer
 import app.miteve.domain.model.UpdateCheckResult
 import app.miteve.domain.repository.UpdateRepository
-import app.vercel.miteve.twa.BuildConfig
+import app.miteve.BuildConfig
 import javax.inject.Inject
 
 class CheckUpdateUseCase @Inject constructor(

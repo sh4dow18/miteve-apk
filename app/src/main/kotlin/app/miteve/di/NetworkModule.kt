@@ -1,6 +1,6 @@
 package app.miteve.di
 
-import app.vercel.miteve.twa.BuildConfig
+import app.miteve.BuildConfig
 import app.miteve.data.api.AdminApi
 import app.miteve.data.api.AuthApi
 import app.miteve.data.api.AuthAuthenticator

@@ -1,7 +1,7 @@
 package app.miteve.presentation.feature.appinfo
 
 import androidx.lifecycle.ViewModel
-import app.vercel.miteve.twa.BuildConfig
+import app.miteve.BuildConfig
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

@@ -21,11 +21,11 @@ if (hasGoogleServices) {
 }
 
 android {
-    namespace = "app.vercel.miteve.twa"
+    namespace = "app.miteve"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "app.vercel.miteve.twa"
+        applicationId = "app.miteve"
         minSdk = 26
         targetSdk = 35
         versionCode = 2
