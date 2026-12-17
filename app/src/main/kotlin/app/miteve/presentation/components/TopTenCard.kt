@@ -18,11 +18,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.vercel.miteve.twa.R
 import app.miteve.core.ui.theme.Gray300
 import app.miteve.core.ui.theme.OnBackgroundDark
 import coil.compose.AsyncImage
@@ -66,6 +68,8 @@ fun TopTenCard(
                 AsyncImage(
                     model = artworkUrl,
                     contentDescription = title,
+                    placeholder = painterResource(R.drawable.ic_image_placeholder),
+                    error = painterResource(R.drawable.ic_image_placeholder),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxWidth()

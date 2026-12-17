@@ -6,6 +6,10 @@ import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import app.miteve.core.analytics.CrashReporter
 import app.miteve.data.store.TokenStore
+import coil.Coil
+import coil.ImageLoader
+import coil.disk.DiskCache
+import coil.memory.MemoryCache
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -25,6 +29,24 @@ class MiteveApp : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
         installCrashHook()
+        installImageLoader()
+    }
+
+    // Loader Coil único: caché en memoria 25% + disco 8%, sin crossfade (el fade
+    // pelea con el primer pintado de sliders/heroes).
+    private fun installImageLoader() {
+        Coil.setImageLoader(
+            ImageLoader.Builder(this)
+                .memoryCache { MemoryCache.Builder(this).maxSizePercent(0.25).build() }
+                .diskCache {
+                    DiskCache.Builder()
+                        .directory(cacheDir.resolve("image_cache"))
+                        .maxSizePercent(0.08)
+                        .build()
+                }
+                .crossfade(false)
+                .build(),
+        )
     }
 
     private fun installCrashHook() {
@@ -49,4 +71,5 @@ class MiteveApp : Application(), Configuration.Provider {
         Configuration.Builder()
             .setWorkerFactory(workerFactory)
             .build()
+
 }

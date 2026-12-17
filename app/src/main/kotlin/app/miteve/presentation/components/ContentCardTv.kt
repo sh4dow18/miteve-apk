@@ -24,12 +24,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import app.vercel.miteve.twa.R
 import app.miteve.core.ui.theme.Black60
 import app.miteve.core.ui.theme.Gray300
 import app.miteve.core.ui.theme.MiteveRed
@@ -68,6 +70,8 @@ fun ContentCardTv(
                 AsyncImage(
                     model = artworkUrl,
                     contentDescription = title,
+                    placeholder = painterResource(R.drawable.ic_image_placeholder),
+                    error = painterResource(R.drawable.ic_image_placeholder),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxWidth()

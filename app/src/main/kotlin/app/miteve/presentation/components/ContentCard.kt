@@ -21,8 +21,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.vercel.miteve.twa.R
 import app.miteve.core.ui.theme.Black60
 import app.miteve.core.ui.theme.Gray300
 import app.miteve.core.ui.theme.MiteveRed
@@ -50,6 +52,8 @@ fun ContentCard(
                 AsyncImage(
                     model = artworkUrl,
                     contentDescription = title,
+                    placeholder = painterResource(R.drawable.ic_image_placeholder),
+                    error = painterResource(R.drawable.ic_image_placeholder),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxWidth()

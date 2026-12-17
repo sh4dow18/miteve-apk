@@ -8,6 +8,8 @@ import app.miteve.domain.usecase.CheckUpdateUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -62,30 +64,41 @@ class StartupViewModel @Inject constructor(
             return
         }
 
-        val update = withTimeoutOrNull(CHECK_TIMEOUT_MS) {
-            try {
-                checkUpdate()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                UpdateCheckResult.Unknown
+        // Sonda de red primero y sola: Offline mantiene precedencia. Después,
+        // actualización y salud se lanzan en paralelo (cada una con su timeout)
+        // y se aplica la misma precedencia de siempre: actualización obligatoria
+        // gana a mantenimiento; si ambas pasan, la app sigue.
+        coroutineScope {
+            val updateDeferred = async {
+                withTimeoutOrNull(CHECK_TIMEOUT_MS) {
+                    try {
+                        checkUpdate()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        UpdateCheckResult.Unknown
+                    }
+                }
+            }
+            val healthyDeferred = async {
+                withTimeoutOrNull(CHECK_TIMEOUT_MS) {
+                    try {
+                        checkHealth()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        false
+                    }
+                } ?: false
+            }
+            val update = updateDeferred.await()
+            val healthy = healthyDeferred.await()
+            _state.value = when {
+                update is UpdateCheckResult.UpdateAvailable -> StartupGateState.UpdateRequired(update)
+                !healthy -> StartupGateState.Maintenance
+                else -> StartupGateState.Ready
             }
         }
-        if (update is UpdateCheckResult.UpdateAvailable) {
-            _state.value = StartupGateState.UpdateRequired(update)
-            return
-        }
-
-        val healthy = withTimeoutOrNull(CHECK_TIMEOUT_MS) {
-            try {
-                checkHealth()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                false
-            }
-        } ?: false
-        _state.value = if (healthy) StartupGateState.Ready else StartupGateState.Maintenance
     }
 
     private suspend fun hasInternetConnection(): Boolean = withContext(Dispatchers.IO) {

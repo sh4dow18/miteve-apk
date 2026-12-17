@@ -13,33 +13,49 @@ import app.miteve.domain.model.EpisodeMetadata
 import app.miteve.domain.model.Genre
 import app.miteve.domain.model.NextEpisode
 import app.miteve.domain.model.Season
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 class ContentRemoteDataSource @Inject constructor(
     private val api: MiteveApi,
 ) {
-    suspend fun recentContents(): List<Content> = api.recentContents().map { it.toDomain() }
+    // El mapeo DTO→dominio se ejecuta en Dispatchers.IO para no bloquear Main.
+    suspend fun recentContents(): List<Content> = withContext(Dispatchers.IO) {
+        api.recentContents().map { it.toDomain() }
+    }
 
-    suspend fun comingSoon(): List<Content> = api.comingSoon().map { it.toDomain() }
+    suspend fun comingSoon(): List<Content> = withContext(Dispatchers.IO) {
+        api.comingSoon().map { it.toDomain() }
+    }
 
-    suspend fun topWatched(): List<Content> = api.topWatched().map { it.toDomain() }
+    suspend fun topWatched(): List<Content> = withContext(Dispatchers.IO) {
+        api.topWatched().map { it.toDomain() }
+    }
 
-    suspend fun contentById(id: String): Content = api.contentById(id).toDomain()
+    suspend fun contentById(id: String): Content = withContext(Dispatchers.IO) {
+        api.contentById(id).toDomain()
+    }
 
-    suspend fun searchByTitle(title: String): List<Content> =
+    suspend fun searchByTitle(title: String): List<Content> = withContext(Dispatchers.IO) {
         try {
             api.likeByTitle(title).map { it.toDomain() }
         } catch (_: Exception) {
             api.searchByTitle(title).content.map { it.toDomain() }
         }
+    }
 
-    suspend fun moviesContainers(): List<Container> =
+    suspend fun moviesContainers(): List<Container> = withContext(Dispatchers.IO) {
         api.containersByType(1).map { it.toDomain() }
+    }
 
-    suspend fun seriesContainers(): List<Container> =
+    suspend fun seriesContainers(): List<Container> = withContext(Dispatchers.IO) {
         api.containersByType(2).map { it.toDomain() }
+    }
 
-    suspend fun genres(): List<Genre> = api.genres().map { it.toDomain() }
+    suspend fun genres(): List<Genre> = withContext(Dispatchers.IO) {
+        api.genres().map { it.toDomain() }
+    }
 
     suspend fun contentsByGenre(
         genreId: Long,
@@ -48,27 +64,34 @@ class ContentRemoteDataSource @Inject constructor(
         api.byGenre(genreId, page)
 
     /** Catálogo completo para excluir lo existente de Sugerir (como la web). */
-    suspend fun allContents(): List<Content> =
+    suspend fun allContents(): List<Content> = withContext(Dispatchers.IO) {
         api.allContents().content.map { it.toDomain() }
+    }
 
     /** true si ya se solicitó este título (deshabilita el botón, como la web). */
     suspend fun suggestedExists(tmdbId: Long, movie: Boolean): Boolean =
         api.suggestedExists(tmdbId, if (movie) 1 else 2)
 
-    suspend fun similar(id: String): List<Content> =
+    suspend fun similar(id: String): List<Content> = withContext(Dispatchers.IO) {
         api.similar(id).content.map { it.toDomain() }
+    }
 
-    suspend fun recommendations(profileId: Long): List<Content> =
+    suspend fun recommendations(profileId: Long): List<Content> = withContext(Dispatchers.IO) {
         api.recommendations(profileId).map { it.toDomain() }
+    }
 
-    suspend fun watchAgain(profileId: Long): List<Content> =
+    suspend fun watchAgain(profileId: Long): List<Content> = withContext(Dispatchers.IO) {
         api.watchAgain(profileId).map { it.toDomain() }
+    }
 
     suspend fun continueWatchingEntries(profileId: Long): List<app.miteve.domain.model.ContinueWatchingEntry> =
-        api.continueWatchingByProfile(profileId).mapNotNull { it.toDomain() }
+        withContext(Dispatchers.IO) {
+            api.continueWatchingByProfile(profileId).mapNotNull { it.toDomain() }
+        }
 
-    suspend fun favorites(profileId: Long): List<Content> =
+    suspend fun favorites(profileId: Long): List<Content> = withContext(Dispatchers.IO) {
         api.favorites(profileId).map { it.toDomain() }
+    }
 
     suspend fun addFavorite(profileId: Long, contentId: String) {
         api.addFavorite(profileId, contentId)
@@ -107,7 +130,9 @@ class ContentRemoteDataSource @Inject constructor(
     }
 
     suspend fun comments(contentId: String): List<app.miteve.domain.model.Comment> =
-        api.commentsByContent(contentId).map { it.toDomain() }
+        withContext(Dispatchers.IO) {
+            api.commentsByContent(contentId).map { it.toDomain() }
+        }
     suspend fun postComment(profileId: Long, contentId: String, message: String, rating: Int): Unit =
         api.postComment(CommentRequestDto(profileId, contentId, message, rating.coerceIn(1, 10)))
 
@@ -122,40 +147,48 @@ class ContentRemoteDataSource @Inject constructor(
         api.postSuggest(SuggestRequestDto(userId, message, tmdbId, if (movie) 1 else 2))
 
     suspend fun episodeMetadata(episodeId: String): EpisodeMetadata =
-        api.episodeMetadata(episodeId).toDomain()
+        withContext(Dispatchers.IO) {
+            api.episodeMetadata(episodeId).toDomain()
+        }
 
     suspend fun nextEpisode(episodeId: String): NextEpisode? =
-        try {
-            api.nextEpisode(episodeId)?.toDomain()
-        } catch (_: Exception) {
-            null
+        withContext(Dispatchers.IO) {
+            try {
+                api.nextEpisode(episodeId)?.toDomain()
+            } catch (_: Exception) {
+                null
+            }
         }
 
     suspend fun history(profileId: Long): List<app.miteve.domain.model.HistoryEntry> =
-        api.historyByProfile(profileId).map {
-            app.miteve.domain.model.HistoryEntry(
-                id = it.id,
-                contentId = it.content.id,
-                title = it.content.title,
-                // El cover del historial llegaba crudo (ruta relativa TMDB);
-                // se resuelve igual que el resto de mappers (ver fix 4025eb7).
-                cover = tmdbImage(it.content.cover),
-                timeSeconds = it.time,
-                viewedAt = it.viewedAt,
-                viewCount = it.viewCount,
-            )
+        withContext(Dispatchers.IO) {
+            api.historyByProfile(profileId).map {
+                app.miteve.domain.model.HistoryEntry(
+                    id = it.id,
+                    contentId = it.content.id,
+                    title = it.content.title,
+                    // El cover del historial llegaba crudo (ruta relativa TMDB);
+                    // se resuelve igual que el resto de mappers (ver fix 4025eb7).
+                    cover = tmdbImage(it.content.cover),
+                    timeSeconds = it.time,
+                    viewedAt = it.viewedAt,
+                    viewCount = it.viewCount,
+                )
+            }
         }
 
     suspend fun seasonsByContentId(id: String): List<Season> =
-        api.seasonsByContentId(id).map { season ->
-            // El listado de temporadas no trae episodios (MiniSeasonResponse);
-            // se completan por temporada con best-effort para no romper la pantalla.
-            val episodes = try {
-                api.episodesBySeason(season.id)
-            } catch (_: Exception) {
-                emptyList()
+        withContext(Dispatchers.IO) {
+            api.seasonsByContentId(id).map { season ->
+                // El listado de temporadas no trae episodios (MiniSeasonResponse);
+                // se completan por temporada con best-effort para no romper la pantalla.
+                val episodes = try {
+                    api.episodesBySeason(season.id)
+                } catch (_: Exception) {
+                    emptyList()
+                }
+                season.copy(episodesList = episodes).toDomain()
             }
-            season.copy(episodesList = episodes).toDomain()
         }
 }
 

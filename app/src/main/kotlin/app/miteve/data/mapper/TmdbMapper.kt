@@ -10,7 +10,9 @@ fun tmdbImage(path: String?, size: Int = 500): String =
     if (path.isNullOrBlank()) {
         ""
     } else if (path.startsWith("http")) {
-        path
+        // URLs absolutas de TMDB pueden venir en /original/ o /w1280/:
+        // se normalizan al tamaño pedido para no descargar full-size.
+        path.replace("/original/", "/w$size/").replace("/w1280/", "/w$size/")
     } else {
         "https://image.tmdb.org/t/p/w$size$path"
     }
@@ -18,7 +20,8 @@ fun tmdbImage(path: String?, size: Int = 500): String =
 fun TmdbTitleDto.toDomain(movie: Boolean): TmdbTitle = TmdbTitle(
     id = id,
     title = title ?: name.orEmpty(),
-    poster = tmdbImage(poster_path),
+    // Póster de card a w342; los backdrops siguen a w780.
+    poster = tmdbImage(poster_path, 342),
     backdrop = tmdbImage(backdrop_path, 780),
     overview = overview,
     rating = vote_average,
@@ -29,6 +32,7 @@ fun TmdbTitleDto.toDomain(movie: Boolean): TmdbTitle = TmdbTitle(
 fun TmdbDetailDto.toDomain(movie: Boolean): TmdbDetail = TmdbDetail(
     id = id,
     title = title ?: name.orEmpty(),
+    // Se mantiene w500: TmdbDetail.poster es fallback del arte grande del hero.
     poster = tmdbImage(poster_path),
     backdrop = tmdbImage(backdrop_path, 780),
     overview = overview,
