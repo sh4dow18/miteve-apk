@@ -200,6 +200,7 @@ private fun HomeTvContent(
                                     }
                                 },
                                 timeLabelFor = { cwMap[it.id]?.timeLabel },
+                                episodeLabelFor = { cwMap[it.id]?.episodeLabel },
                                 modifier = Modifier.padding(horizontal = TvDimens.safeAreaHorizontal).offset(y = -TvDimens.heroRowOverlap),
                             )
                         }

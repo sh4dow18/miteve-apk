@@ -33,6 +33,7 @@ fun ContentRowTv(
     modifier: Modifier = Modifier,
     focusRequester: FocusRequester? = null,
     timeLabelFor: (Content) -> String? = { null },
+    episodeLabelFor: (Content) -> String? = { null },
 ) {
     if (items.isEmpty()) {
         return
@@ -77,6 +78,7 @@ fun ContentRowTv(
                     progress = item.progress,
                     onClick = { onItemClick(item.id) },
                     timeLabel = timeLabelFor(item),
+                    episodeLabel = episodeLabelFor(item),
                     modifier = Modifier
                         .bringIntoViewRequester(cardBiv)
                         .onFocusChanged {

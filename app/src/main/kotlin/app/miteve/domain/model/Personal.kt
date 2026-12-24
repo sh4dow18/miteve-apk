@@ -9,6 +9,13 @@ data class ContinueWatchingEntry(
     val episodeNumber: Int = 0,
 ) {
     val timeLabel: String = formatTime(timeSeconds)
+    /** Series only, e.g. "T1:E5". Null for movies. */
+    val episodeLabel: String?
+        get() = when {
+            episodeId == null || episodeNumber <= 0 -> null
+            seasonNumber > 0 -> "T$seasonNumber:E$episodeNumber"
+            else -> "E$episodeNumber"
+        }
     val progress: Float = (timeSeconds.toFloat() / (timeSeconds + 60f)).coerceIn(0f, 0.95f)
 }
 
