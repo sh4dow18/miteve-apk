@@ -21,6 +21,7 @@ import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import app.miteve.core.error.ErrorHandler
 import app.miteve.core.result.ApiResult
 import app.miteve.data.download.DownloadManagerHolder
+import app.miteve.domain.model.NextEpisode
 import app.miteve.domain.session.SessionRepository
 import app.miteve.domain.usecase.CreateContinueWatchingUseCase
 import app.miteve.domain.usecase.FindLocalDownloadUseCase
@@ -33,7 +34,10 @@ import app.miteve.domain.usecase.UpdateContinueWatchingTimeUseCase
 import app.miteve.BuildConfig
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -132,9 +136,6 @@ class PlayerViewModel @Inject constructor(
 
         /** PUT cadence after creating the record (web: 30s). */
         const val CW_PUT_EVERY_SECONDS = 30
-
-        /** Time reported in the initial POST (web: literal 30). */
-        const val CW_CREATE_TIME_MS = 30_000L
 
         /** Position jump that counts as a seek and forces a save. */
         const val SEEK_SAVE_THRESHOLD_MS = 2_000L
@@ -523,7 +524,7 @@ class PlayerViewModel @Inject constructor(
                 }
                 lastPos = pos
                 if (!cwCreated && playedSeconds >= CW_CREATE_AFTER_SECONDS) {
-                    saveNow(CW_CREATE_TIME_MS)
+                    saveNow(pos)
                 } else if (cwCreated && cwId != null && playedSeconds - lastCwPut >= CW_PUT_EVERY_SECONDS) {
                     lastCwPut = playedSeconds
                     saveNow(pos)
@@ -546,6 +547,56 @@ class PlayerViewModel @Inject constructor(
         if (offlineArg || timeMs < 0) {
             return
         }
+        val episodeSnapshot = episodeId
+        viewModelScope.launch {
+            persistContinueWatching(timeMs, episodeSnapshot)
+        }
+    }
+
+    private suspend fun persistContinueWatching(timeMs: Long, episodeIdSnapshot: String?) {
+        cwMutex.withLock {
+            val profileId = try {
+                sessionRepository.session.first().profile?.id?.toLongOrNull()
+            } catch (_: Exception) {
+                null
+            } ?: return@withLock
+            val timeSec = timeMs / 1000
+            val existingId = cwId
+            if (cwCreated && existingId != null) {
+                try {
+                    updateContinueWatchingTime(existingId, timeSec)
+                } catch (_: Exception) {
+                }
+            } else if (!cwCreated) {
+                cwCreated = true
+                try {
+                    when (val res = createContinueWatching(profileId, contentId, episodeIdSnapshot, timeSec)) {
+                        is ApiResult.Success -> {
+                            val id = res.data
+                            if (id != null) {
+                                cwId = id
+                                lastCwPut = playedSeconds
+                            } else {
+                                cwCreated = false
+                            }
+                        }
+                        else -> cwCreated = false
+                    }
+                } catch (_: Exception) {
+                    cwCreated = false
+                }
+            }
+        }
+    }
+
+    /**
+     * Pre-creates the next episode's continue-watching at 0 (web mirror: POST
+     * before navigating so it shows up in Continue Watching immediately).
+     */
+    private fun saveNextEpisodeAtZero(next: NextEpisode) {
+        if (offlineArg) {
+            return
+        }
         viewModelScope.launch {
             cwMutex.withLock {
                 val profileId = try {
@@ -553,31 +604,9 @@ class PlayerViewModel @Inject constructor(
                 } catch (_: Exception) {
                     null
                 } ?: return@withLock
-                val timeSec = timeMs / 1000
-                val existingId = cwId
-                if (cwCreated && existingId != null) {
-                    try {
-                        updateContinueWatchingTime(existingId, timeSec)
-                    } catch (_: Exception) {
-                    }
-                } else if (!cwCreated) {
-                    cwCreated = true
-                    try {
-                        when (val res = createContinueWatching(profileId, contentId, episodeId, timeSec)) {
-                            is ApiResult.Success -> {
-                                val id = res.data
-                                if (id != null) {
-                                    cwId = id
-                                    lastCwPut = playedSeconds
-                                } else {
-                                    cwCreated = false
-                                }
-                            }
-                            else -> cwCreated = false
-                        }
-                    } catch (_: Exception) {
-                        cwCreated = false
-                    }
+                try {
+                    createContinueWatching(profileId, contentId, next.episodeId, 0L)
+                } catch (_: Exception) {
                 }
             }
         }
@@ -703,15 +732,17 @@ class PlayerViewModel @Inject constructor(
     }
 
     /**
-     * Next episode without leaving the player: saves the current position,
-     * changes the active episode and reloads the same player from second 0
-     * (auto-skips apply on their own if the profile has them set).
+     * Next episode without leaving the player: saves the current position and
+     * the next episode at 0, changes the active episode and reloads the same
+     * player from second 0 (auto-skips apply on their own if the profile has
+     * them set).
      */
     private fun playNext() {
         val state = _uiState.value as? PlayerUiState.Ready ?: return
         val next = state.nextEpisode ?: return
         cancelAutoplay()
         saveNow(player?.currentPosition ?: 0L)
+        saveNextEpisodeAtZero(next)
         resetContinueWatching()
         activeSeason = next.seasonNumber
         activeEpisode = next.episodeNumber
@@ -964,8 +995,12 @@ class PlayerViewModel @Inject constructor(
         stopTicker()
         player?.let {
             try {
-                if (it.currentPosition > 0) {
-                    saveNow(it.currentPosition)
+                val pos = it.currentPosition
+                if (pos > 0) {
+                    val episodeSnapshot = episodeId
+                    CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                        persistContinueWatching(pos, episodeSnapshot)
+                    }
                 }
             } catch (_: Exception) {
             }

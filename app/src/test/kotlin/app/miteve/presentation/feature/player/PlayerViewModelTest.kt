@@ -7,7 +7,9 @@ import app.cash.turbine.test
 import app.miteve.core.error.ErrorHandler
 import app.miteve.data.download.DownloadManagerHolder
 import app.miteve.domain.model.Episode
+import app.miteve.domain.model.EpisodeMetadata
 import app.miteve.domain.model.NextEpisode
+import app.miteve.domain.model.Profile
 import app.miteve.domain.model.Season
 import app.miteve.domain.session.Session
 import app.miteve.domain.session.SessionRepository
@@ -41,7 +43,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 private class FakeSessionPlayer : SessionRepository {
-    override val session: Flow<Session> = flowOf(Session(isLoggedIn = true))
+    override val session: Flow<Session> = flowOf(
+        Session(isLoggedIn = true, profile = Profile(id = "42", name = "Test")),
+    )
     override val userId: Flow<Long?> = flowOf(7)
     override val analyticsEnabled: Flow<Boolean> = flowOf(true)
     override suspend fun setAnalyticsEnabled(enabled: Boolean) = Unit
@@ -60,6 +64,24 @@ private fun episodeRepo() = FakeContentRepository(
         ),
     ),
     next = NextEpisode(episodeId = "ep2", seasonNumber = 1, episodeNumber = 2),
+    metadata = mapOf(
+        "ep1" to EpisodeMetadata(
+            episodeId = "ep1",
+            beginIntro = 10,
+            endIntro = 20,
+            beginSummary = 30,
+            endSummary = 40,
+            beginCredits = 100,
+        ),
+        "ep2" to EpisodeMetadata(
+            episodeId = "ep2",
+            beginIntro = 10,
+            endIntro = 20,
+            beginSummary = 30,
+            endSummary = 40,
+            beginCredits = 100,
+        ),
+    ),
 )
 
 @RunWith(RobolectricTestRunner::class)
@@ -196,5 +218,37 @@ class PlayerViewModelTest {
         vm.onIntent(PlayerIntent.ToggleSubtitles)
         dispatcher.scheduler.advanceUntilIdle()
         assertEquals(false, (vm.uiState.value as PlayerUiState.Ready).subtitlesEnabled)
+    }
+
+    @Test
+    fun `PlayNext escribe el siguiente episodio en cero`() = runTest(dispatcher) {
+        val repo = episodeRepo()
+        val vm = buildVm(repo)
+        dispatcher.scheduler.advanceUntilIdle()
+        vm.onIntent(PlayerIntent.PlayNext)
+        dispatcher.scheduler.advanceUntilIdle()
+        val state = vm.uiState.value as PlayerUiState.Ready
+        assertEquals(2, state.episode)
+        assertTrue(repo.createdEntries.any { it.episodeId == "ep2" && it.timeSeconds == 0L })
+    }
+
+    @Test
+    fun `SkipIntro guarda el fin configurado`() = runTest(dispatcher) {
+        val repo = episodeRepo()
+        val vm = buildVm(repo)
+        dispatcher.scheduler.advanceUntilIdle()
+        vm.onIntent(PlayerIntent.SkipIntro)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertTrue(repo.createdEntries.any { it.episodeId == "ep1" && it.timeSeconds == 20L })
+    }
+
+    @Test
+    fun `SkipRecap guarda el fin configurado`() = runTest(dispatcher) {
+        val repo = episodeRepo()
+        val vm = buildVm(repo)
+        dispatcher.scheduler.advanceUntilIdle()
+        vm.onIntent(PlayerIntent.SkipRecap)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertTrue(repo.createdEntries.any { it.episodeId == "ep1" && it.timeSeconds == 40L })
     }
 }
