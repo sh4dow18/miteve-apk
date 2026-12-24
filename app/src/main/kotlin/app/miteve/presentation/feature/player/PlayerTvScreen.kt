@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -61,7 +62,9 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -495,12 +498,6 @@ private fun PlayerTvReady(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(
-                        Brush.verticalGradient(
-                            0f to BackgroundDark.copy(alpha = 0.85f),
-                            1f to Color.Transparent,
-                        ),
-                    )
                     .padding(
                         horizontal = TvDimens.safeAreaHorizontal,
                         vertical = TvDimens.safeAreaVertical,
@@ -522,7 +519,8 @@ private fun PlayerTvReady(
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
                             text = state.content.title,
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.SemiBold),
                             color = OnBackgroundDark,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -631,7 +629,8 @@ private fun PlayerTvReady(
                 ) {
                     Text(
                         text = fmtTime(shownPosMs),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.SemiBold),
                         color = OnBackgroundDark,
                     )
                     Text(
@@ -760,7 +759,23 @@ private fun PlayerTvReady(
                                 .heightIn(min = 52.dp)
                                 .focusRequester(skipFocus),
                         ) {
-                            Text(text = "Omitir intro", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                text = "Omitir intro",
+                                // No font padding + trimmed line height:
+                                // glyphs centered in Y, not shifted up.
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    lineHeight = MaterialTheme.typography.titleMedium.fontSize,
+                                    platformStyle = PlatformTextStyle(includeFontPadding = false),
+                                    lineHeightStyle = LineHeightStyle(
+                                        alignment = LineHeightStyle.Alignment.Center,
+                                        trim = LineHeightStyle.Trim.None,
+                                    ),
+                                ),
+                                textAlign = TextAlign.Center,
+                                // Optical Y-centering: measured glyphs sit ~4dp
+                                // above pill center at any lineHeightStyle trim.
+                                modifier = Modifier.offset(y = 4.dp),
+                            )
                         }
                     }
                     if (showRecap) {
@@ -781,7 +796,23 @@ private fun PlayerTvReady(
                                 .heightIn(min = 52.dp)
                                 .focusRequester(skipFocus),
                         ) {
-                            Text(text = "Omitir resumen", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                text = "Omitir resumen",
+                                // No font padding + trimmed line height:
+                                // glyphs centered in Y, not shifted up.
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    lineHeight = MaterialTheme.typography.titleMedium.fontSize,
+                                    platformStyle = PlatformTextStyle(includeFontPadding = false),
+                                    lineHeightStyle = LineHeightStyle(
+                                        alignment = LineHeightStyle.Alignment.Center,
+                                        trim = LineHeightStyle.Trim.None,
+                                    ),
+                                ),
+                                textAlign = TextAlign.Center,
+                                // Optical Y-centering: measured glyphs sit ~4dp
+                                // above pill center at any lineHeightStyle trim.
+                                modifier = Modifier.offset(y = 4.dp),
+                            )
                         }
                     }
                     if (showCredits && state.nextEpisode != null) {
@@ -799,7 +830,23 @@ private fun PlayerTvReady(
                                 .heightIn(min = 52.dp)
                                 .focusRequester(skipFocus),
                         ) {
-                            Text(text = "Siguiente episodio", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                text = "Siguiente episodio",
+                                // No font padding + trimmed line height:
+                                // glyphs centered in Y, not shifted up.
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    lineHeight = MaterialTheme.typography.titleMedium.fontSize,
+                                    platformStyle = PlatformTextStyle(includeFontPadding = false),
+                                    lineHeightStyle = LineHeightStyle(
+                                        alignment = LineHeightStyle.Alignment.Center,
+                                        trim = LineHeightStyle.Trim.None,
+                                    ),
+                                ),
+                                textAlign = TextAlign.Center,
+                                // Optical Y-centering: measured glyphs sit ~4dp
+                                // above pill center at any lineHeightStyle trim.
+                                modifier = Modifier.offset(y = 4.dp),
+                            )
                         }
                     } else if (showCredits) {
                         Button(
@@ -819,7 +866,23 @@ private fun PlayerTvReady(
                                 .heightIn(min = 52.dp)
                                 .focusRequester(skipFocus),
                         ) {
-                            Text(text = "Saltar créditos", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                text = "Saltar créditos",
+                                // No font padding + trimmed line height:
+                                // glyphs centered in Y, not shifted up.
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    lineHeight = MaterialTheme.typography.titleMedium.fontSize,
+                                    platformStyle = PlatformTextStyle(includeFontPadding = false),
+                                    lineHeightStyle = LineHeightStyle(
+                                        alignment = LineHeightStyle.Alignment.Center,
+                                        trim = LineHeightStyle.Trim.None,
+                                    ),
+                                ),
+                                textAlign = TextAlign.Center,
+                                // Optical Y-centering: measured glyphs sit ~4dp
+                                // above pill center at any lineHeightStyle trim.
+                                modifier = Modifier.offset(y = 4.dp),
+                            )
                         }
                     }
                 }

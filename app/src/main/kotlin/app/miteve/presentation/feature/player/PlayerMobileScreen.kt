@@ -75,10 +75,12 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -1168,6 +1170,15 @@ private fun EndTimeOverlay(
     onNext: () -> Unit,
     onBack: () -> Unit,
 ) {
+    // Vertically centered glyphs in the pill buttons below.
+    val buttonTextStyle = MaterialTheme.typography.labelLarge.copy(
+        lineHeight = MaterialTheme.typography.labelLarge.fontSize,
+        platformStyle = PlatformTextStyle(includeFontPadding = false),
+        lineHeightStyle = LineHeightStyle(
+            alignment = LineHeightStyle.Alignment.Center,
+            trim = LineHeightStyle.Trim.None,
+        ),
+    )
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
@@ -1180,18 +1191,18 @@ private fun EndTimeOverlay(
                     modifier = Modifier.padding(top = 8.dp),
                 )
                 androidx.compose.material3.Button(onClick = onNext, modifier = Modifier.padding(top = 8.dp)) {
-                    Text(text = "Ver ahora")
+                    Text(text = "Ver ahora", style = buttonTextStyle, modifier = Modifier.offset(y = 4.dp))
                 }
             } else if (hasNext) {
                 androidx.compose.material3.Button(onClick = onNext, modifier = Modifier.padding(top = 12.dp)) {
-                    Text(text = "Siguiente episodio")
+                    Text(text = "Siguiente episodio", style = buttonTextStyle, textAlign = TextAlign.Center, modifier = Modifier.offset(y = 4.dp))
                 }
             }
             androidx.compose.material3.Button(onClick = onReplay, modifier = Modifier.padding(top = 8.dp)) {
-                Text(text = "Ver de nuevo")
+                Text(text = "Ver de nuevo", style = buttonTextStyle, modifier = Modifier.offset(y = 4.dp))
             }
             androidx.compose.material3.Button(onClick = onBack, modifier = Modifier.padding(top = 8.dp)) {
-                Text(text = "Volver")
+                Text(text = "Volver", style = buttonTextStyle, modifier = Modifier.offset(y = 4.dp))
             }
         }
     }
