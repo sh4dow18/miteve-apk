@@ -184,6 +184,7 @@ private fun HomeContent(
                                         ?: onOpenDetail(id)
                                 },
                                 timeLabelFor = { cwMap[it.id]?.timeLabel },
+                                episodeLabelFor = { cwMap[it.id]?.episodeLabel },
                                 modifier = Modifier.offset(y = -HeroRowOverlap),
                             )
                         }

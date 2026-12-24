@@ -39,6 +39,7 @@ fun ContentCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     timeLabel: String? = null,
+    episodeLabel: String? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
@@ -79,8 +80,22 @@ fun ContentCard(
                 color = if (pressed) OnBackgroundDark else Gray300,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(8.dp),
+                modifier = Modifier.padding(
+                    start = 8.dp,
+                    end = 8.dp,
+                    top = 8.dp,
+                    bottom = if (episodeLabel != null) 2.dp else 8.dp,
+                ),
             )
+            if (episodeLabel != null) {
+                Text(
+                    text = episodeLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (pressed) OnBackgroundDark else Gray300,
+                    maxLines = 1,
+                    modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
+                )
+            }
             if (progress > 0f) {
                 LinearProgressIndicator(
                     progress = { progress },

@@ -22,6 +22,7 @@ fun ContentRow(
     onItemClick: (String) -> Unit,
     modifier: Modifier = Modifier,
     timeLabelFor: (Content) -> String? = { null },
+    episodeLabelFor: (Content) -> String? = { null },
 ) {
     if (items.isEmpty()) {
         return
@@ -48,6 +49,7 @@ fun ContentRow(
                     progress = item.progress,
                     onClick = { onItemClick(item.id) },
                     timeLabel = timeLabelFor(item),
+                    episodeLabel = episodeLabelFor(item),
                     modifier = Modifier.width(MiteveDimens.CardWidthPhone),
                 )
             }

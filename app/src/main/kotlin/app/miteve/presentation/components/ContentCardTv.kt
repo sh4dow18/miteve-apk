@@ -54,6 +54,7 @@ fun ContentCardTv(
     modifier: Modifier = Modifier,
     progress: Float = 0f,
     timeLabel: String? = null,
+    episodeLabel: String? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
     Surface(
@@ -117,8 +118,22 @@ fun ContentCardTv(
                 color = if (focused) OnBackgroundDark else Gray300,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+                modifier = Modifier.padding(
+                    start = 12.dp,
+                    end = 12.dp,
+                    top = 12.dp,
+                    bottom = if (episodeLabel != null) 2.dp else 12.dp,
+                ),
             )
+            if (episodeLabel != null) {
+                Text(
+                    text = episodeLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (focused) OnBackgroundDark else Gray300,
+                    maxLines = 1,
+                    modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                )
+            }
         }
     }
 }
