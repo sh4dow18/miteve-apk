@@ -301,6 +301,7 @@ private fun PlayerTvReady(
     }
 
     var showSkip by remember(state.skipIntro) { mutableStateOf(false) }
+    var showRecap by remember(state.skipRecap) { mutableStateOf(false) }
     var showCredits by remember(state.skipCredits) { mutableStateOf(false) }
     LaunchedEffect(player) {
         while (true) {
@@ -342,6 +343,21 @@ private fun PlayerTvReady(
             }
         }
     }
+    state.skipRecap?.let { range ->
+        LaunchedEffect(range, player) {
+            while (true) {
+                val pos = player?.currentPosition ?: 0
+                val inRange = pos in range.first * 1000..range.second * 1000
+                // Same as intro: with autoskip it skips on its own (web also
+                // auto-skips intros and recaps), otherwise it shows the button.
+                showRecap = inRange && !state.autoSkip
+                if (inRange && state.autoSkip) {
+                    onIntent(PlayerIntent.SkipRecap)
+                }
+                delay(500)
+            }
+        }
+    }
     state.skipCredits?.let { begin ->
         LaunchedEffect(begin, player) {
             while (true) {
@@ -356,8 +372,8 @@ private fun PlayerTvReady(
     // executes, focus returns to play/pause (overlay pattern).
     // Does not interfere with auto-hide (skip buttons go outside the overlay with
     // alpha) or with autoskip by prefs (then they are not shown).
-    LaunchedEffect(showSkip, showCredits, state.nextEpisode) {
-        if (showSkip || showCredits) {
+    LaunchedEffect(showSkip, showRecap, showCredits, state.nextEpisode) {
+        if (showSkip || showRecap || showCredits) {
             skipFocus.requestFocus()
         } else {
             playFocus.requestFocus()
@@ -747,6 +763,27 @@ private fun PlayerTvReady(
                             Text(text = "Omitir intro", style = MaterialTheme.typography.titleMedium)
                         }
                     }
+                    if (showRecap) {
+                        Button(
+                            onClick = {
+                                seeking = true
+                                onIntent(PlayerIntent.SkipRecap)
+                            },
+                            colors = ButtonDefaults.colors(
+                                containerColor = AccentRed,
+                                contentColor = OnBackgroundDark,
+                                focusedContainerColor = OnBackgroundDark,
+                                focusedContentColor = BackgroundDark,
+                            ),
+                            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+                            modifier = Modifier
+                                .padding(start = if (showSkip) 8.dp else 0.dp)
+                                .heightIn(min = 52.dp)
+                                .focusRequester(skipFocus),
+                        ) {
+                            Text(text = "Omitir resumen", style = MaterialTheme.typography.titleMedium)
+                        }
+                    }
                     if (showCredits && state.nextEpisode != null) {
                         Button(
                             onClick = { onIntent(PlayerIntent.PlayNext) },
@@ -758,7 +795,7 @@ private fun PlayerTvReady(
                             ),
                             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
                             modifier = Modifier
-                                .padding(start = if (showSkip) 8.dp else 0.dp)
+                                .padding(start = if (showSkip || showRecap) 8.dp else 0.dp)
                                 .heightIn(min = 52.dp)
                                 .focusRequester(skipFocus),
                         ) {
@@ -778,7 +815,7 @@ private fun PlayerTvReady(
                             ),
                             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
                             modifier = Modifier
-                                .padding(start = if (showSkip) 8.dp else 0.dp)
+                                .padding(start = if (showSkip || showRecap) 8.dp else 0.dp)
                                 .heightIn(min = 52.dp)
                                 .focusRequester(skipFocus),
                         ) {

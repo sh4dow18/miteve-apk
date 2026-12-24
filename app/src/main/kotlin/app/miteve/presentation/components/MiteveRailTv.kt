@@ -150,6 +150,9 @@ private fun RailItem(
     Box(
         modifier = Modifier
             .width(80.dp)
+            // Inset before the border so the focus ring and the selected red
+            // bar (CenterStart) stay off the screen edge (overscan-safe).
+            .padding(horizontal = 6.dp)
             .onFocusChanged { focused = it.isFocused }
             .then(if (selected) Modifier.focusRequester(focusRequester) else Modifier)
             .border(
@@ -208,6 +211,8 @@ private fun RailAvatar(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .width(80.dp)
+            // Same overscan inset as RailItem (focus ring off the edge).
+            .padding(horizontal = 6.dp)
             .onFocusChanged { focused = it.isFocused }
             .border(
                 width = if (focused) TvDimens.focusBorderWidth else 0.dp,

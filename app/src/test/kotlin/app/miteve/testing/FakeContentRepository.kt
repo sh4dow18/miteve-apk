@@ -23,6 +23,7 @@ class FakeContentRepository(
     var genres: List<Genre> = listOf(Genre(id = 1, name = "Drama")),
     var seasons: List<Season> = emptyList(),
     var next: NextEpisode? = null,
+    var metadata: Map<String, EpisodeMetadata> = emptyMap(),
     var history: List<HistoryEntry> = emptyList(),
     var cwEntries: List<ContinueWatchingEntry> = emptyList(),
     var removedCwIds: MutableList<Long> = mutableListOf(),
@@ -91,6 +92,8 @@ class FakeContentRepository(
 
     var lastCreatedEntry: CreatedEntry? = null
     var lastUpdatedTime: Pair<Long, Long>? = null
+    val createdEntries: MutableList<CreatedEntry> = mutableListOf()
+    val updatedTimes: MutableList<Pair<Long, Long>> = mutableListOf()
 
     data class CreatedEntry(
         val profileId: Long,
@@ -105,12 +108,15 @@ class FakeContentRepository(
         episodeId: String?,
         timeSeconds: Long,
     ): ApiResult<Long?> {
-        lastCreatedEntry = CreatedEntry(profileId, contentId, episodeId, timeSeconds)
+        val entry = CreatedEntry(profileId, contentId, episodeId, timeSeconds)
+        lastCreatedEntry = entry
+        createdEntries.add(entry)
         return if (fail) ApiResult.Error("error") else ApiResult.Success(447L)
     }
 
     override suspend fun updateContinueWatchingTime(id: Long, timeSeconds: Long): ApiResult<Unit> {
         lastUpdatedTime = id to timeSeconds
+        updatedTimes.add(id to timeSeconds)
         return if (fail) ApiResult.Error("error") else ApiResult.Success(Unit)
     }
 
@@ -132,7 +138,7 @@ class FakeContentRepository(
         ApiResult.Success(Unit)
 
     override suspend fun episodeMetadata(episodeId: String): ApiResult<EpisodeMetadata> =
-        ApiResult.Error("no metadata")
+        metadata[episodeId]?.let { ApiResult.Success(it) } ?: ApiResult.Error("no metadata")
 
     override suspend fun nextEpisode(episodeId: String): ApiResult<NextEpisode?> =
         ApiResult.Success(next)
