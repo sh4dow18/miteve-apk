@@ -21,6 +21,7 @@ fun ContentDto.toDomain(): Content = Content(
     artworkUrl = tmdbImage(artworkUrl.ifBlank { cover }, 342),
     playbackUrl = playbackUrl,
     progress = progress,
+    endTime = endTime,
     note = note,
     genres = genresList.map { it.toDomain() },
 )

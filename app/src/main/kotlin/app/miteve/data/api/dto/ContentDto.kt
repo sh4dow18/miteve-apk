@@ -16,6 +16,7 @@ data class ContentDto(
     val artworkUrl: String = "",
     val playbackUrl: String = "",
     val progress: Float = 0f,
+    val endTime: Long? = null,
     val note: String? = null,
     val genresList: List<GenreDto> = emptyList(),
 )

@@ -18,6 +18,8 @@ data class Content(
     val progress: Float = 0f,
     val note: String? = null,
     val genres: List<Genre> = emptyList(),
+    /** Marked end (seconds) on the content itself; web EndTime overlay. Movies carry the mark here. */
+    val endTime: Long? = null,
 ) {
     val displayArtwork: String = cover.ifBlank { artworkUrl }
 

@@ -14,12 +14,16 @@ import app.miteve.domain.model.Season
 import app.miteve.domain.session.Session
 import app.miteve.domain.session.SessionRepository
 import app.miteve.domain.usecase.FindLocalDownloadUseCase
+import app.miteve.domain.model.Content
+import app.miteve.domain.model.ContinueWatchingEntry
 import app.miteve.domain.usecase.GetContentUseCase
 import app.miteve.domain.usecase.CreateContinueWatchingUseCase
+import app.miteve.domain.usecase.GetContinueWatchingEntriesUseCase
 import app.miteve.domain.usecase.GetEpisodeMetadataUseCase
 import app.miteve.domain.usecase.GetNextEpisodeUseCase
 import app.miteve.domain.usecase.GetSeasonsUseCase
 import app.miteve.domain.usecase.GetServerProfilePrefsUseCase
+import app.miteve.domain.usecase.RemoveContinueWatchingUseCase
 import app.miteve.domain.usecase.UpdateContinueWatchingTimeUseCase
 import app.miteve.testing.FakeAuthRepository
 import app.miteve.testing.FakeContentRepository
@@ -112,6 +116,8 @@ class PlayerViewModelTest {
         GetNextEpisodeUseCase(repo),
         CreateContinueWatchingUseCase(repo),
         UpdateContinueWatchingTimeUseCase(repo),
+        RemoveContinueWatchingUseCase(repo),
+        GetContinueWatchingEntriesUseCase(repo),
         FindLocalDownloadUseCase(FakeDownloadRepository()),
         FakeSessionPlayer(),
         GetServerProfilePrefsUseCase(FakeAuthRepository()),
@@ -250,5 +256,122 @@ class PlayerViewModelTest {
         vm.onIntent(PlayerIntent.SkipRecap)
         dispatcher.scheduler.advanceUntilIdle()
         assertTrue(repo.createdEntries.any { it.episodeId == "ep1" && it.timeSeconds == 40L })
+    }
+
+    @Test
+    fun `fin elimina el continue watching creado en sesion`() = runTest(dispatcher) {
+        val repo = episodeRepo()
+        val vm = buildVm(repo)
+        dispatcher.scheduler.advanceUntilIdle()
+        // Creates the in-session entry (fake returns id 447).
+        vm.onIntent(PlayerIntent.SkipIntro)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertTrue(repo.createdEntries.any { it.episodeId == "ep1" })
+        vm.onIntent(PlayerIntent.OnEnded)
+        dispatcher.scheduler.advanceTimeBy(1)
+        assertTrue(repo.removedCwIds.contains(447L))
+        // Series: the rail moves to the next episode at 0 immediately,
+        // before autoplay (leaving from the ended screen keeps it).
+        assertTrue(repo.createdEntries.any { it.episodeId == "ep2" && it.timeSeconds == 0L })
+        // No late save recreates the finished episode afterwards, and the
+        // autoplay playNext does not duplicate the next-episode entry.
+        dispatcher.scheduler.advanceTimeBy(1)
+        assertEquals(1, repo.createdEntries.count { it.episodeId == "ep1" })
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(1, repo.createdEntries.count { it.episodeId == "ep2" && it.timeSeconds == 0L })
+    }
+
+    @Test
+    fun `fin elimina continue watching de sesion anterior sin id en vm`() = runTest(dispatcher) {
+        val repo = episodeRepo()
+        repo.cwEntries = listOf(
+            ContinueWatchingEntry(
+                id = 99L,
+                timeSeconds = 100L,
+                content = Content(id = "c1", title = "E1"),
+                episodeId = "ep1",
+            ),
+        )
+        val vm = buildVm(repo)
+        dispatcher.scheduler.advanceUntilIdle()
+        vm.onIntent(PlayerIntent.OnEnded)
+        dispatcher.scheduler.advanceTimeBy(1)
+        assertTrue(repo.removedCwIds.contains(99L))
+        assertTrue(repo.createdEntries.none { it.episodeId == "ep1" })
+    }
+
+    @Test
+    fun `saltar creditos elimina continue watching`() = runTest(dispatcher) {
+        val repo = episodeRepo()
+        repo.cwEntries = listOf(
+            ContinueWatchingEntry(
+                id = 77L,
+                timeSeconds = 500L,
+                content = Content(id = "c1", title = "E1"),
+                episodeId = "ep1",
+            ),
+        )
+        val vm = buildVm(repo)
+        dispatcher.scheduler.advanceUntilIdle()
+        vm.onIntent(PlayerIntent.SkipCredits)
+        dispatcher.scheduler.advanceTimeBy(1)
+        assertTrue(repo.removedCwIds.contains(77L))
+    }
+
+    @Test
+    fun `fin del ultimo episodio elimina sin crear siguiente`() = runTest(dispatcher) {
+        val repo = episodeRepo().apply { next = null }
+        repo.cwEntries = listOf(
+            ContinueWatchingEntry(
+                id = 55L,
+                timeSeconds = 100L,
+                content = Content(id = "c1", title = "E1"),
+                episodeId = "ep1",
+            ),
+        )
+        val vm = buildVm(repo)
+        dispatcher.scheduler.advanceUntilIdle()
+        vm.onIntent(PlayerIntent.OnEnded)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertTrue(repo.removedCwIds.contains(55L))
+        assertTrue(repo.createdEntries.isEmpty())
+    }
+
+    private fun movieRepo() = FakeContentRepository(
+        contents = listOf(Content(id = "c1", title = "1917", endTime = 6590)),
+        seasons = emptyList(),
+    )
+
+    @Test
+    fun `pelicula carga el tiempo final marcado en el contenido`() = runTest(dispatcher) {
+        val repo = movieRepo()
+        val vm = buildVm(repo, args = mapOf("contentId" to "c1"))
+        dispatcher.scheduler.advanceUntilIdle()
+        val state = vm.uiState.value as PlayerUiState.Ready
+        assertEquals(0, state.season)
+        assertEquals(0, state.episode)
+        // 1917-style marked end (1:49:50): without this, movies never
+        // learned their end mark and CW was never dropped.
+        assertEquals(6590L, state.skipCredits)
+        assertEquals(null, state.nextEpisode)
+    }
+
+    @Test
+    fun `fin de pelicula elimina su continue watching sin crear nada`() = runTest(dispatcher) {
+        val repo = movieRepo()
+        repo.cwEntries = listOf(
+            ContinueWatchingEntry(
+                id = 88L,
+                timeSeconds = 6590L,
+                content = Content(id = "c1", title = "1917"),
+                episodeId = null,
+            ),
+        )
+        val vm = buildVm(repo, args = mapOf("contentId" to "c1"))
+        dispatcher.scheduler.advanceUntilIdle()
+        vm.onIntent(PlayerIntent.OnEnded)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertTrue(repo.removedCwIds.contains(88L))
+        assertTrue(repo.createdEntries.isEmpty())
     }
 }

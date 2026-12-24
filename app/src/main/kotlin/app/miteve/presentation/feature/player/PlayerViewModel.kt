@@ -25,11 +25,13 @@ import app.miteve.domain.model.NextEpisode
 import app.miteve.domain.session.SessionRepository
 import app.miteve.domain.usecase.CreateContinueWatchingUseCase
 import app.miteve.domain.usecase.FindLocalDownloadUseCase
+import app.miteve.domain.usecase.GetContinueWatchingEntriesUseCase
 import app.miteve.domain.usecase.GetContentUseCase
 import app.miteve.domain.usecase.GetEpisodeMetadataUseCase
 import app.miteve.domain.usecase.GetNextEpisodeUseCase
 import app.miteve.domain.usecase.GetSeasonsUseCase
 import app.miteve.domain.usecase.GetServerProfilePrefsUseCase
+import app.miteve.domain.usecase.RemoveContinueWatchingUseCase
 import app.miteve.domain.usecase.UpdateContinueWatchingTimeUseCase
 import app.miteve.BuildConfig
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -69,6 +71,8 @@ class PlayerViewModel @Inject constructor(
     private val getNextEpisode: GetNextEpisodeUseCase,
     private val createContinueWatching: CreateContinueWatchingUseCase,
     private val updateContinueWatchingTime: UpdateContinueWatchingTimeUseCase,
+    private val removeContinueWatching: RemoveContinueWatchingUseCase,
+    private val getContinueWatchingEntries: GetContinueWatchingEntriesUseCase,
     private val findLocal: FindLocalDownloadUseCase,
     private val sessionRepository: SessionRepository,
     private val getServerPrefs: GetServerProfilePrefsUseCase,
@@ -146,6 +150,12 @@ class PlayerViewModel @Inject constructor(
     private var playedSeconds: Int = 0
     private var cwId: Long? = null
     private var cwCreated: Boolean = false
+    // True once playback reached the end: the CW entry is removed and no
+    // further save may recreate it (late ticker/seek saves included).
+    private var cwFinished: Boolean = false
+    // True once the next episode's CW entry at 0 was pre-created (end mark
+    // crossed or markEnded): later paths must not POST it again.
+    private var nextCwCreatedAtZero: Boolean = false
     private var lastCwPut: Int = 0
     private val cwMutex = Mutex()
 
@@ -170,7 +180,12 @@ class PlayerViewModel @Inject constructor(
             is PlayerIntent.SelectTvQuality -> selectQuality(intent.option, tv = true)
             is PlayerIntent.ToggleSubtitles -> toggleSubtitles()
             is PlayerIntent.Seeked -> {
-                player?.currentPosition?.let { saveNow(it) }
+                player?.currentPosition?.let { pos ->
+                    // Seeked past the marked end (credits start): drop CW
+                    // now instead of saving a position at/past the mark.
+                    handleEndMarkCrossed(pos)
+                    saveNow(pos)
+                }
             }
         }
     }
@@ -210,6 +225,7 @@ class PlayerViewModel @Inject constructor(
             val initialSubs = !prefs.subtitlesOff
             when (val result = getContent(contentId)) {
                 is ApiResult.Success -> {
+                    val contentEndTime = result.data.endTime
                     var epId: String? = null
                     var epTitle: String = ""
                     var skipIntro: Pair<Long, Long>? = null
@@ -249,9 +265,17 @@ class PlayerViewModel @Inject constructor(
                             if (meta?.beginSummary != null && meta.endSummary != null) {
                                 skipRecap = meta.beginSummary to meta.endSummary
                             }
+                            // Series: marca = beginCredits de la tabla de episodios (ultimo ep. de ultima temporada
+                            // elimina sin crear siguiente). content.endTime es solo peliculas.
                             skipCredits = meta?.beginCredits
                             nextEp = (getNextEpisode(epId) as? ApiResult.Success)?.data
                         }
+                    } else {
+                        // Movie: no episode row/metadata; the marked end
+                        // time lives on the content itself (web EndTime
+                        // overlay reads content.endTime). Reaching it
+                        // (natural playback or seek) drops the CW entry.
+                        skipCredits = contentEndTime
                     }
                     episodeId = epId
                     val local = try {
@@ -496,6 +520,8 @@ class PlayerViewModel @Inject constructor(
         playedSeconds = 0
         cwId = null
         cwCreated = false
+        cwFinished = false
+        nextCwCreatedAtZero = false
         lastCwPut = 0
     }
 
@@ -519,6 +545,9 @@ class PlayerViewModel @Inject constructor(
                 }
                 playedSeconds++
                 val pos = p.currentPosition
+                // Reached the marked end time while playing (or a seek while
+                // playing jumped past it): drop CW before any save below.
+                handleEndMarkCrossed(pos)
                 if (kotlin.math.abs(pos - lastPos) > SEEK_SAVE_THRESHOLD_MS) {
                     saveNow(pos)
                 }
@@ -544,7 +573,7 @@ class PlayerViewModel @Inject constructor(
      * tick). Movies without episodeId; series with the current episode's.
      */
     private fun saveNow(timeMs: Long) {
-        if (offlineArg || timeMs < 0) {
+        if (offlineArg || cwFinished || timeMs < 0) {
             return
         }
         val episodeSnapshot = episodeId
@@ -555,6 +584,9 @@ class PlayerViewModel @Inject constructor(
 
     private suspend fun persistContinueWatching(timeMs: Long, episodeIdSnapshot: String?) {
         cwMutex.withLock {
+            // A save queued before the end must not recreate the entry
+            // after markEnded removed it.
+            if (cwFinished) return@withLock
             val profileId = try {
                 sessionRepository.session.first().profile?.id?.toLongOrNull()
             } catch (_: Exception) {
@@ -590,13 +622,82 @@ class PlayerViewModel @Inject constructor(
     }
 
     /**
+     * Playback position reached the marked end time (credits start), by
+     * natural playback or by seek — while the stream itself has not ended.
+     * Removes this entry from Continue Watching right away; for series the
+     * next episode is pre-created at 0 (guarded against duplicates).
+     * Does NOT flip the ended UI: that stays with [markEnded] (stream end
+     * or the skip-credits button). Idempotent via [cwFinished]; later
+     * saves no-op because removal sets that flag synchronously.
+     */
+    private fun handleEndMarkCrossed(posMs: Long) {
+        if (cwFinished) {
+            return
+        }
+        val state = _uiState.value as? PlayerUiState.Ready ?: return
+        if (state.ended) {
+            return
+        }
+        val creditsAt = state.skipCredits ?: return
+        if (posMs < creditsAt * 1000) {
+            return
+        }
+        removeFinishedContinueWatching()
+        state.nextEpisode?.let { saveNextEpisodeAtZero(it) }
+    }
+
+    /**
+     * Removes this content/episode's continue-watching entry at the end of
+     * playback. Uses the in-session id when known; otherwise (entry from a
+     * previous session, VM never reached the 30s POST) looks it up by
+     * content+episode. Runs under [cwMutex] so it serializes against any
+     * in-flight save, and [cwFinished] blocks later saves from recreating it.
+     */
+    private fun removeFinishedContinueWatching() {
+        if (offlineArg) {
+            return
+        }
+        cwFinished = true
+        val episodeSnapshot = episodeId
+        viewModelScope.launch {
+            cwMutex.withLock {
+                val profileId = try {
+                    sessionRepository.session.first().profile?.id?.toLongOrNull()
+                } catch (_: Exception) {
+                    null
+                } ?: return@withLock
+                val idToRemove = cwId ?: try {
+                    (getContinueWatchingEntries(profileId) as? ApiResult.Success)
+                        ?.data
+                        ?.firstOrNull { entry ->
+                            entry.content.id == contentId &&
+                                entry.episodeId == episodeSnapshot
+                        }
+                        ?.id
+                } catch (_: Exception) {
+                    null
+                }
+                if (idToRemove != null) {
+                    try {
+                        removeContinueWatching(idToRemove)
+                    } catch (_: Exception) {
+                    }
+                }
+                cwId = null
+                cwCreated = false
+            }
+        }
+    }
+
+    /**
      * Pre-creates the next episode's continue-watching at 0 (web mirror: POST
      * before navigating so it shows up in Continue Watching immediately).
      */
     private fun saveNextEpisodeAtZero(next: NextEpisode) {
-        if (offlineArg) {
+        if (offlineArg || nextCwCreatedAtZero) {
             return
         }
+        nextCwCreatedAtZero = true
         viewModelScope.launch {
             cwMutex.withLock {
                 val profileId = try {
@@ -650,6 +751,8 @@ class PlayerViewModel @Inject constructor(
         } else {
             if (state.ended) {
                 cancelAutoplay()
+                // Rewatch: allow continue-watching to register again.
+                resetContinueWatching()
                 current.seekTo(0)
                 _uiState.value = state.copy(ended = false, isPlaying = true, autoplayIn = null)
             } else {
@@ -687,16 +790,15 @@ class PlayerViewModel @Inject constructor(
         if (state is PlayerUiState.Ready && !state.ended) {
             _uiState.value = state.copy(ended = true, isPlaying = false)
             pipState.syncPlaying(false)
-            val pos = player?.currentPosition ?: C.TIME_UNSET
-            val duration = player?.duration ?: C.TIME_UNSET
-            val endMs = when {
-                pos != C.TIME_UNSET && pos > 0 -> pos
-                duration != C.TIME_UNSET && duration > 0 -> duration
-                else -> -1L
-            }
-            if (endMs > 0) {
-                saveNow(endMs)
-            }
+            stopTicker()
+            // Reached the marked end time: drop the entry from Continue
+            // Watching instead of saving the final position (which kept
+            // the finished content/episode in the rail). Series: the rail
+            // moves to the next episode at 0 right now, even if the user
+            // leaves from this screen before autoplay. Movie/finale: the
+            // entry just disappears, nothing is created.
+            removeFinishedContinueWatching()
+            state.nextEpisode?.let { saveNextEpisodeAtZero(it) }
             if (state.nextEpisode != null) {
                 startAutoplay()
             }
@@ -741,8 +843,19 @@ class PlayerViewModel @Inject constructor(
         val state = _uiState.value as? PlayerUiState.Ready ?: return
         val next = state.nextEpisode ?: return
         cancelAutoplay()
-        saveNow(player?.currentPosition ?: 0L)
-        saveNextEpisodeAtZero(next)
+        val posMs = player?.currentPosition ?: 0L
+        val creditsAt = state.skipCredits
+        if (!state.ended && creditsAt != null && posMs >= creditsAt * 1000) {
+            // "Siguiente episodio" pressed at/after the marked credits
+            // start without going through markEnded: drop CW as finished
+            // instead of saving the final position.
+            removeFinishedContinueWatching()
+        } else {
+            // No-op when already ended (cwFinished): markEnded removed it.
+            saveNow(posMs)
+        }
+        // Already ended: markEnded created the next episode at 0; don't duplicate.
+        if (!state.ended) saveNextEpisodeAtZero(next)
         resetContinueWatching()
         activeSeason = next.seasonNumber
         activeEpisode = next.episodeNumber
