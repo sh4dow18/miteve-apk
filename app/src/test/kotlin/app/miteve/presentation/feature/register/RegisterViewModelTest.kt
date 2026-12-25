@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -37,5 +38,33 @@ class RegisterViewModelTest {
             assertTrue(state.message != null)
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun `submit valido con terminos aceptados marca exito`() = runTest(dispatcher) {
+        val vm = RegisterViewModel(RegisterUseCase(FakeAuthRepository()))
+        vm.onIntent(RegisterIntent.NameChange("Ana"))
+        vm.onIntent(RegisterIntent.EmailChange("ana@example.com"))
+        vm.onIntent(RegisterIntent.PasswordChange("Password1"))
+        vm.onIntent(RegisterIntent.ToggleAgreed)
+        vm.onIntent(RegisterIntent.Submit)
+        dispatcher.scheduler.advanceUntilIdle()
+        val state = vm.uiState.value
+        assertTrue(state.success)
+        assertFalse(state.isLoading)
+        assertTrue(state.message == null)
+    }
+
+    @Test
+    fun `submit sin aceptar terminos muestra mensaje y no marca exito`() = runTest(dispatcher) {
+        val vm = RegisterViewModel(RegisterUseCase(FakeAuthRepository()))
+        vm.onIntent(RegisterIntent.NameChange("Ana"))
+        vm.onIntent(RegisterIntent.EmailChange("ana@example.com"))
+        vm.onIntent(RegisterIntent.PasswordChange("Password1"))
+        vm.onIntent(RegisterIntent.Submit)
+        dispatcher.scheduler.advanceUntilIdle()
+        val state = vm.uiState.value
+        assertTrue(state.message != null)
+        assertFalse(state.success)
     }
 }
