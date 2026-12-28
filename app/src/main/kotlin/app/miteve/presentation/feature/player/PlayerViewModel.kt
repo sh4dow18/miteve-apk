@@ -6,6 +6,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -14,6 +15,7 @@ import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -118,6 +120,13 @@ class PlayerViewModel @Inject constructor(
     // tracks arrive; see applySdLowestTrack).
     private var pendingSdOverride: Boolean = false
     private var pendingFullHdOverride: Boolean = false
+    // Issue #8: some Fire Sticks never render a video frame under Auto
+    // (audio plays, position advances, no decoder error surfaces). The
+    // watchdog below detects that and falls back once to the lowest track.
+    private var videoWatchdogJob: Job? = null
+    private var videoFrameRendered: Boolean = false
+    private var renderedVideoKey: String? = null
+    private var videoFallbackAttempted: Boolean = false
 
     /** The platform (TV/phone) is confirmed by EntryPoint; applies the initial mapping. */
     fun setTvMode(tv: Boolean) {
@@ -143,6 +152,13 @@ class PlayerViewModel @Inject constructor(
 
         /** Position jump that counts as a seek and forces a save. */
         const val SEEK_SAVE_THRESHOLD_MS = 2_000L
+
+        /** Grace while playing with advancing position before declaring
+         *  "no video frame" (issue #8 watchdog). */
+        const val VIDEO_FRAME_TIMEOUT_MS = 8_000L
+
+        /** HTTP 404 from the stream host: title manifest/file unavailable. */
+        const val HTTP_NOT_FOUND = 404
     }
 
     // ── Continue-watching (web parity: POST at 30s once + PUT/30s) ──
@@ -211,6 +227,11 @@ class PlayerViewModel @Inject constructor(
 
     private fun load() {
         resetContinueWatching()
+        videoWatchdogJob?.cancel()
+        videoWatchdogJob = null
+        videoFrameRendered = false
+        renderedVideoKey = null
+        videoFallbackAttempted = false
         if (offlineArg) {
             loadOffline()
             return
@@ -464,6 +485,14 @@ class PlayerViewModel @Inject constructor(
                 }
             }
             override fun onTracksChanged(tracks: Tracks) {
+                // New video selection (initial, ABR switch, manual pin):
+                // it has not rendered yet, so re-arm the issue #8 watchdog
+                // unless this exact track already rendered a frame.
+                val videoKey = selectedVideoKey(tracks)
+                if (videoKey != null && videoKey != renderedVideoKey) {
+                    videoFrameRendered = false
+                    armVideoWatchdog()
+                }
                 // Manifest just resolved: apply the pending override
                 // (SD or Full HD) if any, and the subtitle track if
                 // enabled and none is selected yet.
@@ -489,6 +518,10 @@ class PlayerViewModel @Inject constructor(
                                 .append(" mime=").append(f.sampleMimeType)
                                 .append(" codecs=").append(f.codecs)
                                 .append(" selFlags=").append(f.selectionFlags)
+                                .append(" w=").append(f.width)
+                                .append(" h=").append(f.height)
+                                .append(" fps=").append(f.frameRate)
+                                .append(" br=").append(f.bitrate)
                                 .append('}')
                         }
                         sb.append("] ")
@@ -501,9 +534,17 @@ class PlayerViewModel @Inject constructor(
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 if (isPlaying) {
                     startTicker()
+                    armVideoWatchdog()
                 } else {
                     stopTicker()
                 }
+            }
+
+            override fun onRenderedFirstFrame() {
+                videoFrameRendered = true
+                renderedVideoKey = player?.videoFormat?.let { videoFormatKey(it) }
+                videoWatchdogJob?.cancel()
+                videoWatchdogJob = null
             }
 
             override fun onPlayerError(error: PlaybackException) {
@@ -512,6 +553,89 @@ class PlayerViewModel @Inject constructor(
         }
         listener = l
         exo.addListener(l)
+    }
+
+    private fun videoFormatKey(format: Format): String =
+        "${format.codecs}|${format.width}x${format.height}|${format.frameRate}|${format.bitrate}"
+
+    private fun selectedVideoKey(tracks: Tracks): String? {
+        for (g in 0 until tracks.groups.size) {
+            val group = tracks.groups[g]
+            if (group.type != C.TRACK_TYPE_VIDEO || !group.isSelected) {
+                continue
+            }
+            for (i in 0 until group.length) {
+                val format = group.getTrackFormat(i)
+                return videoFormatKey(format)
+            }
+        }
+        return null
+    }
+
+    /**
+     * Issue #8 watchdog: on some Fire Sticks the selected video track never
+     * renders a frame (black video, audio plays, no decoder error), so the
+     * player looks healthy while showing nothing. If playback is advancing
+     * for [VIDEO_FRAME_TIMEOUT_MS] with no first frame, fall back once to
+     * the lowest track (decoder-safe); if that also renders nothing, surface
+     * an error instead of a permanent black screen. No-op once the current
+     * selection has rendered a frame, and re-armed per new selection.
+     */
+    private fun armVideoWatchdog() {
+        if (videoFrameRendered || videoWatchdogJob?.isActive == true || player == null) {
+            return
+        }
+        videoWatchdogJob = viewModelScope.launch {
+            var waitedMs = 0L
+            var startPos = player?.currentPosition ?: 0L
+            while (true) {
+                delay(1_000)
+                waitedMs += 1_000
+                if (videoFrameRendered) {
+                    break
+                }
+                val p = player ?: break
+                if (!p.isPlaying) {
+                    break // buffering/paused: resume re-arms via onIsPlayingChanged
+                }
+                if (waitedMs < VIDEO_FRAME_TIMEOUT_MS) {
+                    continue
+                }
+                if (p.currentPosition - startPos < VIDEO_FRAME_TIMEOUT_MS / 2) {
+                    startPos = p.currentPosition
+                    waitedMs = 0
+                    continue // stalled: restart the grace window
+                }
+                if (!videoFallbackAttempted) {
+                    videoFallbackAttempted = true
+                    Log.w(
+                        "PlayerSubs",
+                        "no video frame while playing (issue #8); falling back " +
+                            "to lowest track, selected=${p.videoFormat}",
+                    )
+                    pendingSdOverride = true
+                    applySdLowestTrack()
+                    val state = _uiState.value
+                    if (state is PlayerUiState.Ready && state.quality != QualityOption.SD) {
+                        _uiState.value = state.copy(quality = QualityOption.SD)
+                    }
+                    startPos = p.currentPosition
+                    waitedMs = 0
+                    continue // give the lowest track a full grace window
+                }
+                Log.w(
+                    "PlayerSubs",
+                    "no video frame even on lowest track (issue #8): ${p.videoFormat}",
+                )
+                val state = _uiState.value
+                if (state is PlayerUiState.Ready) {
+                    cancelAutoplay()
+                    pipState.syncPlaying(false)
+                    _uiState.value = PlayerUiState.Error("No se pudo reproducir el video")
+                }
+                break
+            }
+        }
     }
 
     /** Resets the count/record (new content or episode: new VM/route). */
@@ -810,8 +934,30 @@ class PlayerViewModel @Inject constructor(
         if (state is PlayerUiState.Ready) {
             cancelAutoplay()
             pipState.syncPlaying(false)
-            _uiState.value = PlayerUiState.Error("No se pudo reproducir (código ${error.errorCode})")
+            // A 404 from the stream host means this title's manifest/file is
+            // missing server-side: say so in user terms instead of leaking a
+            // raw numeric code (QA finding: rotating hero 404'd on cold play).
+            val message =
+                if (hasHttpStatus(error, HTTP_NOT_FOUND)) {
+                    "Este contenido no está disponible por el momento"
+                } else {
+                    "No se pudo reproducir (código ${error.errorCode})"
+                }
+            _uiState.value = PlayerUiState.Error(message)
         }
+    }
+
+    private fun hasHttpStatus(error: Throwable, status: Int): Boolean {
+        var cause: Throwable? = error
+        while (cause != null) {
+            if (cause is HttpDataSource.InvalidResponseCodeException &&
+                cause.responseCode == status
+            ) {
+                return true
+            }
+            cause = cause.cause
+        }
+        return false
     }
 
     private fun startAutoplay() {
@@ -877,10 +1023,19 @@ class PlayerViewModel @Inject constructor(
         // Re-selecting the same option reapplies the pin (ABR may have
         // moved the track); state is only emitted if it changed.
         pendingInitial = null
+        // Manual (re)selection gets a fresh issue #8 fallback chance, but a
+        // pin resolving to the already-rendered track must not trip the
+        // watchdog: keep renderedVideoKey so onTracksChanged only re-arms
+        // when the selection actually changes.
+        videoWatchdogJob?.cancel()
+        videoWatchdogJob = null
+        videoFrameRendered = renderedVideoKey != null
+        videoFallbackAttempted = false
         if (state.quality != option) {
             _uiState.value = state.copy(quality = option)
         }
         applyTrackSettings(option, state.subtitlesEnabled, tv)
+        armVideoWatchdog()
     }
 
     private fun toggleSubtitles() {
@@ -897,7 +1052,10 @@ class PlayerViewModel @Inject constructor(
             QualityOption.AUTO -> {
                 pendingSdOverride = false
                 pendingFullHdOverride = false
-                params.clearVideoSizeConstraints().clearOverridesOfType(C.TRACK_TYPE_VIDEO)
+                // Cap at the advertised ladder ceiling (1080p): never let ABR
+                // pick above it on sticks whose decoder advertises more than
+                // it can render (issue #8).
+                params.setMaxVideoSize(1920, 1080).clearOverridesOfType(C.TRACK_TYPE_VIDEO)
             }
             // TV: SD = lowest-height variant of the manifest (never fixed
             // 640x360: that cap forced a track that breaks the decoder on
@@ -1105,6 +1263,8 @@ class PlayerViewModel @Inject constructor(
     override fun onCleared() {
         autoplayJob?.cancel()
         autoplayJob = null
+        videoWatchdogJob?.cancel()
+        videoWatchdogJob = null
         stopTicker()
         player?.let {
             try {
