@@ -151,6 +151,9 @@ dependencies {
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.test.ext.junit)
     androidTestImplementation(libs.test.runner)
+    // Pin Espresso: compose ui-test (BOM 2025.04) pulls espresso 3.6.1, whose
+    // reflective InputManager.getInstance breaks on API 36 emulators.
+    androidTestImplementation(libs.test.espresso.core)
     androidTestImplementation(libs.compose.ui.test.junit4)
     debugImplementation(libs.compose.ui.test.manifest)
 }

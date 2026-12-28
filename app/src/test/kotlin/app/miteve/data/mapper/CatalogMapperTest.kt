@@ -51,8 +51,8 @@ class CatalogMapperTest {
     @Test
     fun `content resuelve cover relativo a tmdb`() {
         val content = ContentDto(id = "m1", title = "Peli", cover = "/abc.jpg").toDomain()
-        assertEquals("https://image.tmdb.org/t/p/w500/abc.jpg", content.cover)
-        assertEquals("https://image.tmdb.org/t/p/w500/abc.jpg", content.displayArtwork)
+        assertEquals("https://image.tmdb.org/t/p/w342/abc.jpg", content.cover)
+        assertEquals("https://image.tmdb.org/t/p/w342/abc.jpg", content.displayArtwork)
     }
 
     @Test
