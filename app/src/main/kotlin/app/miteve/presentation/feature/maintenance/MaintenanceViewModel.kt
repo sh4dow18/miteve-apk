@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 
 data class MaintenanceUiState(
@@ -26,7 +27,9 @@ class MaintenanceViewModel @Inject constructor(
     fun check(onHealthy: () -> Unit) {
         viewModelScope.launch {
             _uiState.update { it.copy(checking = true, healthy = null) }
-            val ok = checkHealth()
+            // Bounded: repository retries may take a few seconds on a slow
+            // backend, but the retry button must not spin forever.
+            val ok = withTimeoutOrNull(CHECK_TIMEOUT_MS) { checkHealth() } ?: false
             _uiState.update { it.copy(checking = false, healthy = ok) }
             if (ok) {
                 onHealthy()
@@ -34,4 +37,7 @@ class MaintenanceViewModel @Inject constructor(
         }
     }
 
+    private companion object {
+        const val CHECK_TIMEOUT_MS = 12_000L
+    }
 }

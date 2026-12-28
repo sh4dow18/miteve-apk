@@ -34,7 +34,8 @@ sealed interface StartupGateState {
  * 2. GitHub update check (max 3s, silent inside Checking) -> mandatory update
  *    screen only when available, otherwise straight through on up-to-date or
  *    timeout/error
- * 3. backend health check (max 3s) -> maintenance screen
+ * 3. backend health check (max 12s incl. repository retries) -> maintenance
+ *    screen only after every attempt fails
  * Only when all three pass the app moves on to profiles/home.
  */
 @HiltViewModel
@@ -81,7 +82,7 @@ class StartupViewModel @Inject constructor(
                 }
             }
             val healthyDeferred = async {
-                withTimeoutOrNull(CHECK_TIMEOUT_MS) {
+                withTimeoutOrNull(HEALTH_TIMEOUT_MS) {
                     try {
                         checkHealth()
                     } catch (e: CancellationException) {
@@ -116,6 +117,9 @@ class StartupViewModel @Inject constructor(
 
     private companion object {
         const val CHECK_TIMEOUT_MS = 3_000L
+
+        /** Covers the health repository's own retries on a slow backend. */
+        const val HEALTH_TIMEOUT_MS = 12_000L
         const val PROBE_TIMEOUT_MS = 2_500
         const val PROBE_HOST = "8.8.8.8"
         const val PROBE_PORT = 53
