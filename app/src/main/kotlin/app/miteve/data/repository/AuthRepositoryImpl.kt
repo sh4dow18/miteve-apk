@@ -13,6 +13,7 @@ import app.miteve.domain.model.Profile
 import app.miteve.domain.model.ProfilePrefs
 import app.miteve.domain.repository.AuthRepository
 import kotlinx.coroutines.flow.first
+import retrofit2.HttpException
 import javax.inject.Inject
 
 class AuthRepositoryImpl @Inject constructor(
@@ -53,7 +54,12 @@ class AuthRepositoryImpl @Inject constructor(
         api.register(RegisterRequest(roleId = 2, name = name, email = email, password = password))
         ApiResult.Success(Unit)
     } catch (throwable: Throwable) {
-        ApiResult.Error(errorHandler.userMessage(throwable), throwable)
+        val message = if (throwable is HttpException && throwable.code() == 409) {
+            "Este correo ya está registrado"
+        } else {
+            errorHandler.userMessage(throwable)
+        }
+        ApiResult.Error(message, throwable)
     }
 
     override suspend fun profiles(): ApiResult<List<Profile>> = try {

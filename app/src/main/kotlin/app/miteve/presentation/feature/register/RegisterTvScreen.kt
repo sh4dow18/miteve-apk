@@ -8,11 +8,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -44,19 +45,15 @@ import app.miteve.core.ui.theme.PrimaryBlue
 import app.miteve.core.ui.theme.StarYellow
 import app.miteve.core.ui.theme.White90
 import app.miteve.core.ui.tv.tvSafeArea
-import app.miteve.presentation.components.AuthDivider
 import app.miteve.presentation.components.AuthFieldTv
 import app.miteve.presentation.components.AuthLinkButton
-import app.miteve.presentation.components.AuthOutlinedButton
-import app.miteve.presentation.components.AuthPill
 import app.miteve.presentation.components.AuthPrimaryButton
 
 /**
- * TV Register mirroring the web: form left (40%) + marketing
- * right (60%) on near-black background. Uses the real ViewModel (name +
- * last name, email, 8+ password, eye, terms, submit). No autofocus with
- * keyboard: initial focus goes to the name field but the IME only opens when
- * pressing OK (SearchTvScreen pattern). Términos/Política links are text
+ * TV Register mirroring the web: compact single-column form on near-black
+ * background. Keeps the whole form (fields, terms, message slot, submit,
+ * login/guest links) inside the ~486dp TV safe height with no scroll.
+ * Same ViewModel/intents as [RegisterScreen]; Términos/Política links are text
  * (no routes in the domain).
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
@@ -69,6 +66,7 @@ fun RegisterTvScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val nameFocus = remember { FocusRequester() }
+    val passwordFocus = remember { FocusRequester() }
     LaunchedEffect(state.success) {
         if (state.success) {
             onSuccess()
@@ -82,28 +80,24 @@ fun RegisterTvScreen(
             .fillMaxSize()
             .background(BackgroundDeep),
     ) {
-        Row(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .tvSafeArea(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(48.dp),
+            contentAlignment = Alignment.Center,
         ) {
-            // ── Form (40%) ──
             Column(
-                modifier = Modifier.weight(2f),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier
+                    .widthIn(max = 520.dp)
+                    .fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                AuthPill(text = "Nuevo usuario")
                 Text(
                     text = "Crea tu cuenta en minutos",
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     color = OnBackgroundDark,
-                )
-                Text(
-                    text = "Gratis. Sin compromisos. Cancela cuando quieras.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Gray400,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     AuthFieldTv(
@@ -114,6 +108,7 @@ fun RegisterTvScreen(
                         keyboardType = KeyboardType.Text,
                         imeAction = ImeAction.Next,
                         focusRequester = nameFocus,
+                        compact = true,
                         modifier = Modifier.weight(1f),
                     )
                     AuthFieldTv(
@@ -123,6 +118,7 @@ fun RegisterTvScreen(
                         hint = "Opcional",
                         keyboardType = KeyboardType.Text,
                         imeAction = ImeAction.Next,
+                        compact = true,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -133,6 +129,7 @@ fun RegisterTvScreen(
                     hint = "tu@email.com",
                     keyboardType = KeyboardType.Email,
                     imeAction = ImeAction.Next,
+                    compact = true,
                 )
                 AuthFieldTv(
                     label = "Contraseña",
@@ -145,12 +142,20 @@ fun RegisterTvScreen(
                     password = true,
                     showPassword = state.showPassword,
                     onTogglePassword = { viewModel.onIntent(RegisterIntent.TogglePassword) },
+                    focusRequester = passwordFocus,
+                    compact = true,
                 )
-                PasswordStrengthBar(password = state.password)
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                if (state.password.isNotEmpty()) {
+                    PasswordStrengthBar(password = state.password)
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Checkbox(
                         checked = state.agreed,
                         onCheckedChange = { viewModel.onIntent(RegisterIntent.ToggleAgreed) },
+                        modifier = Modifier.size(48.dp),
                     )
                     Text(
                         text = buildAnnotatedString {
@@ -169,64 +174,57 @@ fun RegisterTvScreen(
                         modifier = Modifier.padding(start = 8.dp),
                     )
                 }
-                state.message?.let {
-                    Text(
-                        text = it,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
-                    )
+                // Fixed-height slot so validation/errors never shift the form.
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 20.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    state.message?.let {
+                        Text(
+                            text = it,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
                 AuthPrimaryButton(
                     text = "Crear cuenta gratis",
                     loading = state.isLoading,
                     onClick = { viewModel.onIntent(RegisterIntent.Submit) },
+                    modifier = Modifier.heightIn(min = 48.dp),
                 )
-            }
-            // ── Marketing (60%) ──
-            Column(
-                modifier = Modifier.weight(3f),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                AuthPill(text = "Tu cuenta, tu ritmo")
-                Text(
-                    text = buildAnnotatedString {
-                        append("Descubre el cine como ")
-                        withStyle(SpanStyle(color = PrimaryBlue)) {
-                            append("nunca antes.")
-                        }
-                    },
-                    style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
-                    color = OnBackgroundDark,
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MarketingCheck(text = "Guarda películas y series favoritas")
-                    MarketingCheck(text = "Recomendaciones personalizadas")
-                    MarketingCheck(text = "Continúa donde lo dejaste")
-                    MarketingCheck(text = "Acceso sin anuncios")
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AuthLinkButton(
+                        text = buildAnnotatedString {
+                            withStyle(SpanStyle(textDecoration = TextDecoration.Underline)) {
+                                append("Ya tengo cuenta")
+                            }
+                        },
+                        contentDescription = "Ya tengo cuenta",
+                        onClick = onLogin,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    )
+                    AuthLinkButton(
+                        text = buildAnnotatedString {
+                            withStyle(SpanStyle(textDecoration = TextDecoration.Underline)) {
+                                append("Seguir como invitado")
+                            }
+                        },
+                        contentDescription = "Seguir como invitado",
+                        onClick = onGuest,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    )
                 }
-                AuthOutlinedButton(
-                    text = "Seguir como invitado →",
-                    onClick = onGuest,
-                )
             }
         }
-    }
-}
-
-@Composable
-private fun MarketingCheck(text: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(
-            imageVector = Icons.Filled.Check,
-            contentDescription = null,
-            tint = AccentRed,
-            modifier = Modifier.padding(end = 12.dp),
-        )
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = White90,
-        )
     }
 }
 

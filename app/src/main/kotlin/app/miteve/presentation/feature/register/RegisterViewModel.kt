@@ -38,6 +38,10 @@ class RegisterViewModel @Inject constructor(
             _uiState.update { it.copy(message = "Completa nombre, correo y clave de 8+") }
             return
         }
+        if (!EMAIL_REGEX.matches(s.email.trim())) {
+            _uiState.update { it.copy(message = "Ingresa un correo válido") }
+            return
+        }
         if (!s.agreed) {
             _uiState.update { it.copy(message = "Acepta los términos") }
             return
@@ -50,5 +54,9 @@ class RegisterViewModel @Inject constructor(
                 is ApiResult.Loading -> _uiState.update { it.copy(isLoading = true) }
             }
         }
+    }
+
+    private companion object {
+        val EMAIL_REGEX = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+\$")
     }
 }
