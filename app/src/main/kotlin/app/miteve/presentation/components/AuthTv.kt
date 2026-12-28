@@ -166,20 +166,20 @@ fun AuthFieldTv(
         .heightIn(min = if (compact) 48.dp else 56.dp)
         // The text consumes RIGHT to move the cursor and never releases
         // focus toward the eye: it is intercepted and focus is moved there.
-        .then(
-            if (password) {
-                Modifier.onPreviewKeyEvent { event ->
-                    if (event.key == Key.DirectionRight && event.type == KeyEventType.KeyDown) {
-                        eyeFocusRequester.requestFocus()
-                        true
-                    } else {
-                        false
-                    }
+        // DOWN exits the field (single-line: no vertical cursor movement to
+        // preserve); with the IME open this event may not reach the field,
+        // in which case the keyboard's Next action still advances focus.
+        .onPreviewKeyEvent { event ->
+            when {
+                event.type != KeyEventType.KeyDown -> false
+                event.key == Key.DirectionDown -> focusManager.moveFocus(FocusDirection.Down)
+                password && event.key == Key.DirectionRight -> {
+                    eyeFocusRequester.requestFocus()
+                    true
                 }
-            } else {
-                Modifier
-            },
-        )
+                else -> false
+            }
+        }
         .onFocusChanged { focused = it.isFocused }
         .border(
             width = if (focused) 2.dp else 0.dp,

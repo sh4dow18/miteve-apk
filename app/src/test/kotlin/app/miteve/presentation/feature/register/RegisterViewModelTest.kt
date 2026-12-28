@@ -56,6 +56,21 @@ class RegisterViewModelTest {
     }
 
     @Test
+    fun `submit con correo invalido muestra mensaje y no llama al registro`() = runTest(dispatcher) {
+        val vm = RegisterViewModel(RegisterUseCase(FakeAuthRepository()))
+        vm.onIntent(RegisterIntent.NameChange("Ana"))
+        vm.onIntent(RegisterIntent.EmailChange("notanemail"))
+        vm.onIntent(RegisterIntent.PasswordChange("Password1"))
+        vm.onIntent(RegisterIntent.ToggleAgreed)
+        vm.onIntent(RegisterIntent.Submit)
+        dispatcher.scheduler.advanceUntilIdle()
+        val state = vm.uiState.value
+        assertTrue(state.message == "Ingresa un correo válido")
+        assertFalse(state.success)
+        assertFalse(state.isLoading)
+    }
+
+    @Test
     fun `submit sin aceptar terminos muestra mensaje y no marca exito`() = runTest(dispatcher) {
         val vm = RegisterViewModel(RegisterUseCase(FakeAuthRepository()))
         vm.onIntent(RegisterIntent.NameChange("Ana"))
